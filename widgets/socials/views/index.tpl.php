@@ -42,6 +42,7 @@
 			$button = $this	->html('a')
 							->attr('href',   $this->config->$var)
 							->attr('target', '_blank')
+							->attr('rel',    'noopener') // la page ouverte ne pilote pas celle-ci (audit du 2026-11-02)
 							->attr('class',  $settings['social_style'])
 							->append_attr_if(!$is_list,                            'class', 'd-block w-100')
 							->attr_if($settings['social_style'] != 'btn btn-link', 'style', 'background-color: '.$bgcolor)

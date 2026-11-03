@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace NF\Widgets\Teamspeak\Controllers;
 
 use NF\NeoFrag\Loadables\Controllers\Widget as Controller_Widget;
+use NF\Widgets\Teamspeak\Lib\Secrets;
 use PlanetTeamSpeak\TeamSpeak3Framework\TeamSpeak3;
 
 class Index extends Controller_Widget
@@ -39,7 +40,8 @@ class Index extends Controller_Widget
 		// TREE mode = ServerQuery + viewer
 		$query_port = (int)($settings['query_port'] ?? 10011);
 		$query_user = trim($settings['query_user'] ?? '');
-		$query_pass = trim($settings['query_pass'] ?? '');
+		// Chiffré au repos ; une valeur encore en clair, d'avant le chiffrement, se lit telle quelle (audit du 2026-11-02).
+		$query_pass = Secrets::lire($this, $settings['query_pass'] ?? '');
 
 		$tree_data = $this->_fetch_tree($host, $voice_port, $query_port, $query_user, $query_pass);
 
@@ -52,7 +54,9 @@ class Index extends Controller_Widget
 		$this->css('teamspeak');
 
 		return $this->panel()
-					->heading($label ?: ($tree_data['server_name'] ?: $host), 'fas fa-microphone')
+					// Le nom vient du serveur TeamSpeak : il s'échappe, et ne se traduit pas (audit du 2026-11-02).
+					// Le titre personnalisé aussi : c'est un contenu, pas une chaîne du produit (audit du 2026-11-02).
+					->heading($this->no_translate(nf_texte($label ?: ($tree_data['server_name'] ?: $host))), 'fas fa-microphone')
 					->body($this->view('tree', [
 						'host'         => $host,
 						'voice_port'   => $voice_port,
@@ -68,7 +72,8 @@ class Index extends Controller_Widget
 	{
 		$this->css('teamspeak');
 		return $this->panel()
-					->heading($name, 'fas fa-microphone')
+					// Le titre personnalisé ou l'hôte : un contenu, échappé et jamais traduit (audit du 2026-11-02).
+					->heading($this->no_translate(nf_texte($name)), 'fas fa-microphone')
 					->body($this->view('simple', [
 						'name'   => $name,
 						'host'   => $host,
@@ -102,13 +107,24 @@ class Index extends Controller_Widget
 			return ['error' => $this->lang('Connexion impossible.')];
 		}
 
+		// L'hôte enregistré a été vérifié à l'enregistrement, mais un nom peut changer d'adresse depuis : avant CHAQUE
+		// connexion, il doit encore résoudre vers une adresse publique, et c'est à CETTE adresse qu'on se connecte —
+		// pas au nom, qu'une seconde résolution pourrait faire pointer ailleurs (audit du 2026-11-02).
+		if (!($ip = nf_resolve_public_ip((string) $host)))
+		{
+			if (!is_dir($cache_dir)) @mkdir($cache_dir, 0775, TRUE);
+			@touch($fail_file);
+
+			return ['error' => $this->lang('Adresse refusée : elle ne mène pas à un serveur public.')];
+		}
+
 		try
 		{
 			$uri = sprintf(
 				'serverquery://%s:%s@%s:%d/?server_port=%d&blocking=0&timeout=4&use_offline_as_virtual=0&nickname=%s',
 				rawurlencode($query_user),
 				rawurlencode($query_pass),
-				$host,
+				str_contains($ip, ':') ? '['.$ip.']' : $ip,
 				$query_port,
 				$voice_port,
 				rawurlencode('NeoFrag-Viewer-'.bin2hex(random_bytes(2)))

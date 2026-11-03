@@ -313,4 +313,7 @@ return [
 	'cc6f1e04' => '%d fichier(s) orphelin(s) dans /upload/forum/ : plus aucun message ne les joint, ou le site ne les connaît pas.',
 	'92641492' => 'Effacer les fichiers cochés',
 	'4c523dac' => 'Ce message est signalé : il ne peut pas être supprimé tant que la modération ne l’a pas examiné.',
+	'346622f5' => 'Ce sujet a des réponses d’autres membres : seule la modération peut le supprimer.',
+	'dae320c0' => 'Le fichier n’a pas pu être envoyé.',
+	'496e4f81' => 'Tu publies trop vite sur le forum. Réessaye dans %d minute(s).',
 ];

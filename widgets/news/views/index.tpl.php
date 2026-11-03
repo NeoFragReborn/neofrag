@@ -6,8 +6,8 @@
 	</div>
 	<?php endif ?>
 	<div class="flex-grow-1">
-		<a href="<?php echo url('news/category/'.$news['category_id'].'/'.$news['category_name']) ?>" class="badge text-bg-dark"><?php echo $news['category_title'] ?></a><br />
-		<a href="<?php echo url('news/'.$news['news_id'].'/'.url_title($news['title'])) ?>"><?php echo $news['title'] ?></a><br />
+		<a href="<?php echo url('news/category/'.$news['category_id'].'/'.$news['category_name']) ?>" class="badge text-bg-dark"><?php echo nf_texte($news['category_title']) /* échappé (audit du 2026-11-02) */ ?></a><br />
+		<a href="<?php echo url('news/'.$news['news_id'].'/'.url_title($news['title'])) ?>"><?php echo nf_texte($news['title']) /* échappé (audit du 2026-11-02) */ ?></a><br />
 	</div>
 </div>
 <?php endforeach ?>

@@ -93,7 +93,8 @@ class Admin extends Controller_Module
 				'start_at'    => $journee ? nf_heure_affichee($post['start_at']) : $post['start_at'],
 				'end_at'      => !empty($post['end_at']) ? ($journee ? nf_heure_affichee($post['end_at']) : $post['end_at']) : NULL,
 				'all_day'     => $journee ? 1 : 0,
-				'color'       => $post['color'] ?? NULL,
+				// Une couleur #rgb/#rrggbb, ou rien (audit du 2026-11-02).
+				'color'       => \NF\Modules\Calendar\Calendar::couleur_sure($post['color'] ?? ''),
 				'published'   => in_array('1', $post['published'] ?? []) ? 1 : 0
 			];
 

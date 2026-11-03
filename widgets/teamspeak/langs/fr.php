@@ -36,4 +36,8 @@ return [
 	'eb9c9a62' => 'Le port 10011 (TCP) doit être ouvert depuis votre hébergement web. Si non, restez en mode "Simple".',
 	'9f6837b7' => 'Serveur TeamSpeak 3',
 	'bac4720e' => 'Affiche les channels et clients connectés à un serveur TeamSpeak 3, avec un bouton "Se connecter".',
+	'd0fa95ef' => 'Une valeur est enregistrée, chiffrée. Laissez vide pour la garder.',
+	'ddb5f763' => 'Effacer la valeur enregistrée',
+	'556c3635' => 'Une adresse locale ou privée (localhost, 127.0.0.1, 192.168…, 10…) est refusée : le serveur doit être joignable sur Internet.',
+	'18db32e2' => 'Adresse refusée : elle ne mène pas à un serveur public.',
 ];

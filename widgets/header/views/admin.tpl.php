@@ -25,7 +25,7 @@
 		<div class="nf-field row">
 			<label for="settings-title" class="col-12 col-lg-3 col-form-label"><?php echo $this->lang('Titre du site') ?></label>
 			<div class="col-12 col-lg-6">
-				<input type="text" class="form-control" name="settings[title]" value="<?php if (isset($title)) echo $title ?>" id="settings-title" placeholder="<?php echo $this->lang('Titre par défaut') ?>" />
+				<input type="text" class="form-control" name="settings[title]" value="<?php if (isset($title)) echo nf_texte($title) ?>" id="settings-title" placeholder="<?php echo $this->lang('Titre par défaut') ?>" />
 			</div>
 			<div class="col-12 col-lg-3">
 				<div class="input-group">

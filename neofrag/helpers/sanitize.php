@@ -52,6 +52,11 @@ function sanitize_html($html): string
 			'font-size', 'font-family'
 		]);
 
+		// Les classes : celles du greffon « codesample » seulement. `div[class]` et `span[class]` laissaient un membre habiller
+		// son contenu des classes du thème — un calque plein écran, une fausse fenêtre (audit du 2026-11-02).
+		$config->set('Attr.AllowedClasses', array_map(static fn (string $langage): string => 'language-'.$langage,
+			['markup', 'javascript', 'css', 'php', 'ruby', 'python', 'java', 'c', 'csharp', 'cpp', 'sql', 'bash', 'json']));
+
 		// Schemes d'URL autorisés (href/src) : tout le reste est supprimé.
 		$config->set('URI.AllowedSchemes', ['http' => TRUE, 'https' => TRUE, 'mailto' => TRUE]);
 

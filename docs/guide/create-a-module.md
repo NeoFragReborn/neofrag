@@ -192,8 +192,8 @@ et les autres schémas exécutables (cf. [Le framework](framework.md#sécurité-
 **Le front est Bootstrap 5, sans jQuery, sous une CSP stricte.**
 - Les classes de grille s'écrivent `col-12 col-lg-8`, jamais `col-8` seul (qui s'applique dès 0 px et
   casse le téléphone) ; `tools/check-classes-bs4.php` refuse les classes Bootstrap 4 disparues.
-- Un `<script>` inline dans une vue reçoit automatiquement le **nonce** de la réponse (filtre
-  d'`index.php`) ; un fichier JS se charge par `->js('nom')` (dossier `js/` du module).
+- Un `<script>` inline dans une vue porte le **nonce** de la réponse,
+  `<script<?php echo nf_nonce_attr() ?>>` — sans lui, le navigateur le refuse ; un fichier JS se charge par `->js('nom')` (dossier `js/` du module).
 - Écris le JavaScript avec les primitives du cœur — `NF.ready`, `NF.data(el, 'clé')`,
   `NF.ajax({url, method, data, dataType})`, `NF.post(url, data)`, `NF.setHtml`, `NF.insertHtml`,
   `NF.replaceHtml` — jamais `$(…)` : jQuery n'est plus chargé, et `tools/check-js-sources.php`

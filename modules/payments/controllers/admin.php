@@ -35,7 +35,7 @@ class Admin extends Controller_Module
 					'label'       => $this->lang('Secret de signature du webhook'),
 					'type'        => 'password',
 					'value'       => '',
-					'description' => $this->lang('Dans Stripe, crée un webhook sur <code>%s</code> pour l\'événement <code>checkout.session.completed</code>, et colle ici son secret de signature.', absolute_url('payments/webhook'))
+					'description' => $this->lang('Dans Stripe, crée un webhook sur <code>%s</code> pour les événements <code>checkout.session.completed</code> et <code>checkout.session.async_payment_succeeded</code>, et colle ici son secret de signature.', absolute_url('payments/webhook'))
 						.($this->config->pay_stripe_webhook_secret ? ' '.$this->lang('Une clé est enregistrée, chiffrée. Laissez vide pour la garder.') : ''),
 				],
 			])

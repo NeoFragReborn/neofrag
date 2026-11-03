@@ -139,6 +139,31 @@ class Network extends Library
 		curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, $this->_timeout);
 		curl_setopt($ch, CURLOPT_FOLLOWLOCATION, TRUE);
 
+		// Les redirections étaient suivies sans garde : une réponse `Location: file:///…`, `gopher://…` ou `dict://…`
+		// faisait lire au serveur ce qu'il ne devait pas lire, et une boucle de redirections le tenait occupé. Elles ne
+		// mènent plus qu'à du http(s), et cinq sauts au plus (audit du 2026-11-02). `CURLOPT_REDIR_PROTOCOLS_STR`
+		// (PHP 8.3+, libcurl 7.85+) remplace le masque `CURLOPT_REDIR_PROTOCOLS`, que libcurl déprécie ; le masque
+		// reste pour un PHP 8.2 ou une libcurl plus ancienne.
+		curl_setopt($ch, CURLOPT_MAXREDIRS, 5);
+
+		if (!defined('CURLOPT_REDIR_PROTOCOLS_STR') || !curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS_STR, 'http,https'))
+		{
+			curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+		}
+
+		// Et jamais une adresse privée, réservée ou locale, à aucun saut : l'adresse REELLEMENT contactée est jugée juste
+		// avant chaque requête, redirections et nouvelle résolution DNS comprises (PHP 8.4+, libcurl 7.80+). Un service
+		// tiers compromis ne renvoie plus le site vers son propre réseau (audit du 2026-11-02). Sur un PHP plus ancien,
+		// restent les protocoles et le nombre de sauts.
+		if (defined('CURLOPT_PREREQFUNCTION'))
+		{
+			curl_setopt($ch, CURLOPT_PREREQFUNCTION, static function ($ch, string $ip): int {
+				return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === FALSE
+					? CURL_PREREQFUNC_ABORT
+					: CURL_PREREQFUNC_OK;
+			});
+		}
+
 		// User-Agent par défaut : sans lui, les API derrière Cloudflare (ex. mcsrvstat.us) renvoient 403.
 		// Un header User-Agent explicite (->header('User-Agent: …')) reste prioritaire.
 		curl_setopt($ch, CURLOPT_USERAGENT, 'NeoFrag/'.(defined('NEOFRAG_VERSION') ? NEOFRAG_VERSION : '1.0').' (+https://neofr.ag)');

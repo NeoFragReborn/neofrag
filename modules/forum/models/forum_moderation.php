@@ -27,8 +27,17 @@ trait Forum_Moderation
 			return FALSE;
 		}
 
+		// Seuls les messages du sujet scindé : les numéros postés désignaient n'importe quel message du forum, qu'un
+		// modérateur d'une catégorie arrachait ainsi d'un sujet qu'il ne pouvait pas modérer (audit du 2026-11-02).
+		// Une requête à UNE colonne rend des scalaires (`Db::get()`).
+		$message_ids = array_map('intval', (array) $this->db	->select('message_id')
+																->from('nf_forum_messages')
+																->where('topic_id', (int)$source_topic_id)
+																->where('message_id', array_values($message_ids))
+																->get());
+
 		// Sécurité : on ne permet pas de split le starter (il deviendrait orphelin de topic)
-		$message_ids = array_diff($message_ids, [(int)$source['starter_id']]);
+		$message_ids = array_values(array_diff($message_ids, [(int)$source['starter_id']]));
 		if (empty($message_ids))
 		{
 			return FALSE;

@@ -18,6 +18,13 @@ class Index extends Controller_Widget
 
 	public function html($settings = [])
 	{
-		return $this->panel()->body($settings['content']);
+		// Le code d'un administrateur (seul le Live Editor l'écrit) : ses scripts EN LIGNE reçoivent le nonce de la page, que
+		// le filtre de sortie ne pose plus de lui-même (audit du 2026-11-02). Un script d'un autre site (`src` en http(s))
+		// n'en reçoit pas : il ne passe que si son origine est dans la politique, comme avant.
+		$contenu = (string) preg_replace_callback('/<script(?=[\s>])(?![^>]*\bnonce=)([^>]*)>/i', static function (array $m): string {
+			return preg_match('#\bsrc\s*=\s*["\']?\s*(?:https?:)?//#i', $m[1]) ? $m[0] : '<script'.nf_nonce_attr().$m[1].'>';
+		}, (string) $settings['content']);
+
+		return $this->panel()->body($contenu);
 	}
 }

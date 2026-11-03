@@ -94,6 +94,8 @@
 			<div class="card-footer">
 				<?php if ($is_staff_audience): ?>
 					<form method="post" action="<?php echo url('talks/'.(int)$talk_id.'/'.\url_title($title)) ?>" enctype="multipart/form-data" id="nf-talks-staff-form">
+						<?php // Le jeton de session, vérifié à l'envoi (audit du 2026-11-02). ?>
+						<input type="hidden" name="_" value="<?php echo $csrf ?? '' ?>" />
 						<textarea name="talk_message" id="nf-talks-staff-editor" placeholder="<?php echo $this->lang('Ton message...') ?>"></textarea>
 						<div class="d-flex justify-content-between align-items-center mt-2">
 							<small class="form-text text-muted">
@@ -107,7 +109,7 @@
 						</div>
 					</form>
 					<script src="<?php echo js('tinymce/tinymce.min.js') ?>"></script>
-					<script>(function(){
+					<script<?php echo nf_nonce_attr() ?>>(function(){
 						function init(){
 							if (typeof tinymce === "undefined") { setTimeout(init, 100); return; }
 							tinymce.init({
@@ -130,6 +132,7 @@
 					})();</script>
 				<?php else: ?>
 					<form method="post" action="<?php echo url('talks/'.(int)$talk_id.'/'.\url_title($title)) ?>" enctype="multipart/form-data">
+						<input type="hidden" name="_" value="<?php echo $csrf ?? '' ?>" />
 						<div class="input-group">
 							<label class="btn btn-light mb-0" style="cursor:pointer;" data-bs-toggle="tooltip" title="<?php echo $this->lang('Joindre un fichier') ?>">
 								<?php echo \icon('fas fa-paperclip') ?>

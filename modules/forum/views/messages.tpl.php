@@ -1,5 +1,5 @@
 <?php $title = $title ?? ''; $solution_id = $solution_id ?? 0; ?>
-<script>(function(){
+<script<?php echo nf_nonce_attr() ?>>(function(){
 	function init(){
 		if (typeof bootstrap === "undefined" || !bootstrap.Popover) { setTimeout(init, 100); return; }
 		document.querySelectorAll(".forum-profile-has-popover").forEach(function(el){

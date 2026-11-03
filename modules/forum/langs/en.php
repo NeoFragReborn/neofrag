@@ -317,4 +317,7 @@ return [
 	'cc6f1e04' => '%d orphan file(s) in /upload/forum/: no message attaches them any more, or the site does not know them.',
 	'92641492' => 'Delete the ticked files',
 	'4c523dac' => 'This message has been reported: it cannot be deleted until the moderators have reviewed it.',
+	'346622f5' => 'This topic has replies from other members: only the moderators can delete it.',
+	'dae320c0' => 'The file could not be uploaded.',
+	'496e4f81' => 'You are posting too fast on the forum. Try again in %d minute(s).',
 ];

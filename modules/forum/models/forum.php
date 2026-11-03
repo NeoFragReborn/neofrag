@@ -826,6 +826,31 @@ class Forum extends Model
 	}
 
 	/**
+	 * Un AUTRE membre que celui qui regarde peut-il lire cette catégorie ? Comme la lecture d'un sujet : le droit
+	 * `category_read` jugé pour lui, et la réserve VIP — un administrateur passe, un membre doit être VIP. Pour ne
+	 * notifier une mention qu'à qui peut lire le message (audit du 2026-11-02) : la cloche et le courriel livraient
+	 * le titre d'un sujet d'une catégorie privée à n'importe quel membre cité.
+	 *
+	 * @param array{category_id: int, vip_only: bool} $categorie  cf. categorie_du_forum()
+	 */
+	public function membre_peut_lire(int $user_id, array $categorie): bool
+	{
+		if ($user_id <= 0 || !$this->access->can('forum.category_read', $categorie['category_id'], $user_id))
+		{
+			return FALSE;
+		}
+
+		if (!$categorie['vip_only'] || (string) $this->db->select('admin')->from('nf_user')->where('id', $user_id)->row() === '1')
+		{
+			return TRUE;
+		}
+
+		$vip = \NF\NeoFrag\Addons\Module::__load(\NeoFrag(), ['gamification']);
+
+		return $vip instanceof \NF\Modules\Gamification\Gamification && $vip->is_vip($user_id); // couplage: gamification — sans lui, personne n'est VIP
+	}
+
+	/**
 	 * Les catégories que celui qui regarde peut lire : le droit de lecture, et pas de réserve VIP qui l'en écarte. La
 	 * recherche, l'onglet « Forum » d'un profil et l'activité d'un membre ne testaient que le droit : les messages d'une
 	 * catégorie réservée au VIP s'y lisaient, en visiteur comme en membre (audit du 2026-10-09).
@@ -932,7 +957,7 @@ class Forum extends Model
 
 	public function check_message($message_id, $title)
 	{
-		$message = $this->db	->select('m.message_id', 't.topic_id', 't.title', 't.message_id = m.message_id as is_topic', 'm.message', 'IFNULL(f2.parent_id, f.parent_id) as category_id', 't.forum_id', 'm.user_id', 't.status IN ("-2", "-1") as locked')
+		$message = $this->db	->select('m.message_id', 't.topic_id', 't.title', 't.message_id = m.message_id as is_topic', 'm.message', 'IFNULL(f2.parent_id, f.parent_id) as category_id', 't.forum_id', 'm.user_id', 'm.deleted_at', 't.status IN ("-2", "-1") as locked')
 								->from('nf_forum_messages m')
 								->join('nf_forum_topics   t',  'm.topic_id = t.topic_id')
 								->join('nf_forum          f',  't.forum_id = f.forum_id')
@@ -1064,7 +1089,9 @@ class Forum extends Model
 			'mentioned_users' => $mentioned_users
 		]);
 
-		if ($wh = $this->module('webhooks'))
+		// Le sujet d'un auteur sous shadow ban ne part pas aux webhooks, pas plus qu'aux événements (Events::PUBLICATIONS ;
+		// audit du 2026-11-02).
+		if (($wh = $this->module('webhooks')) && !($uid && $this->moderation->est_masque((int) $uid)))
 		{
 			$wh->trigger('forum.topic', [
 				'topic_id' => $topic_id,

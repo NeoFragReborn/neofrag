@@ -20,15 +20,29 @@
 		<div class="nf-field row">
 			<label for="settings-tw-csecret" class="col-12 col-lg-4 col-form-label"><i class="fab fa-twitch"></i> <?php echo $this->lang('Client Secret') ?></label>
 			<div class="col-12 col-lg-7">
-				<input type="password" class="form-control" name="settings[client_secret]" id="settings-tw-csecret" value="<?php echo nf_texte($client_secret) ?>" autocomplete="new-password" />
-				<small class="form-text text-muted"><?php echo $this->lang('Identifiants Twitch (onglet Aide). Requis pour le statut des chaînes Twitch.') ?></small>
+				<?php /* Les secrets ne sont jamais réaffichés : le champ part vide, et vide il garde la valeur enregistrée (audit du 2026-11-02). */ ?>
+				<input type="password" class="form-control" name="settings[client_secret]" id="settings-tw-csecret" value="" autocomplete="new-password" />
+				<input type="hidden" name="settings[secrets_de]" value="<?php echo (int)($secrets_de ?? 0) ?>" />
+				<small class="form-text text-muted"><?php echo $this->lang('Identifiants Twitch (onglet Aide). Requis pour le statut des chaînes Twitch.') ?><?php if (!empty($client_secret_enregistre)) echo ' '.$this->lang('Une valeur est enregistrée, chiffrée. Laissez vide pour la garder.') ?></small>
+				<?php if (!empty($client_secret_enregistre)): ?>
+				<div class="form-check mt-1">
+					<input type="checkbox" class="form-check-input" name="settings[client_secret_effacer]" id="settings-tw-csecret-effacer" value="1" />
+					<label class="form-check-label" for="settings-tw-csecret-effacer"><?php echo $this->lang('Effacer la valeur enregistrée') ?></label>
+				</div>
+				<?php endif ?>
 			</div>
 		</div>
 		<div class="nf-field row">
 			<label for="settings-tw-ytkey" class="col-12 col-lg-4 col-form-label"><i class="fab fa-youtube"></i> <?php echo $this->lang('Clé API YouTube') ?></label>
 			<div class="col-12 col-lg-7">
-				<input type="password" class="form-control" name="settings[api_key]" id="settings-tw-ytkey" value="<?php echo nf_texte($api_key) ?>" autocomplete="new-password" />
-				<small class="form-text text-muted"><?php echo $this->lang('Clé YouTube Data API v3 (Google Cloud). Requise pour le statut des chaînes YouTube. Quota strict.') ?></small>
+				<input type="password" class="form-control" name="settings[api_key]" id="settings-tw-ytkey" value="" autocomplete="new-password" />
+				<small class="form-text text-muted"><?php echo $this->lang('Clé YouTube Data API v3 (Google Cloud). Requise pour le statut des chaînes YouTube. Quota strict.') ?><?php if (!empty($api_key_enregistre)) echo ' '.$this->lang('Une valeur est enregistrée, chiffrée. Laissez vide pour la garder.') ?></small>
+				<?php if (!empty($api_key_enregistre)): ?>
+				<div class="form-check mt-1">
+					<input type="checkbox" class="form-check-input" name="settings[api_key_effacer]" id="settings-tw-ytkey-effacer" value="1" />
+					<label class="form-check-label" for="settings-tw-ytkey-effacer"><?php echo $this->lang('Effacer la valeur enregistrée') ?></label>
+				</div>
+				<?php endif ?>
 			</div>
 		</div>
 		<div class="nf-field row">

@@ -31,4 +31,5 @@ return [
 	'48b614a4' => 'Offline',
 	'f0fd889d' => 'giocatori',
 	'808ea154' => 'Elenco giocatori',
+	'556c3635' => 'Un indirizzo locale o privato (localhost, 127.0.0.1, 192.168…, 10…) viene rifiutato: il server deve essere raggiungibile da Internet.',
 ];

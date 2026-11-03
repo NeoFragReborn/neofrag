@@ -262,7 +262,7 @@ if (!$is_dashboard) {
 	</div>
 </div>
 
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 window.nfHomeUrl = <?php echo json_encode(url(), JSON_UNESCAPED_SLASHES) ?>;
 window.nfLogoutUrl = <?php echo json_encode(nf_url_action('user/logout'), JSON_UNESCAPED_SLASHES) ?>;
 window.nfSidebarData = <?php

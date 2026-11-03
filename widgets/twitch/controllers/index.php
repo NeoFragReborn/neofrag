@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace NF\Widgets\Twitch\Controllers;
 
 use NF\NeoFrag\Loadables\Controllers\Widget as Controller_Widget;
+use NF\Widgets\Twitch\Lib\Secrets;
 use NF\Widgets\Twitch\Lib\Twitch_Provider;
 use NF\Widgets\Twitch\Lib\Youtube_Provider;
 
@@ -31,8 +32,9 @@ class Index extends Controller_Widget
 
 		$creds = [
 			'client_id'     => trim($settings['client_id']     ?? ''),
-			'client_secret' => trim($settings['client_secret'] ?? ''),
-			'api_key'       => trim($settings['api_key']       ?? ''),
+			// Chiffrés au repos ; une valeur encore en clair, d'avant le chiffrement, se lit telle quelle (audit du 2026-11-02).
+			'client_secret' => Secrets::lire($this, $settings['client_secret'] ?? ''),
+			'api_key'       => Secrets::lire($this, $settings['api_key']       ?? ''),
 		];
 
 		$show_offline = ($settings['show_offline'] ?? '1') === '1';

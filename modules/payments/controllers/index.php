@@ -64,7 +64,11 @@ class Index extends Controller_Module
 
 		$event = json_decode($payload, TRUE);
 
-		if (($event['type'] ?? '') === 'checkout.session.completed')
+		// Ne se crédite qu'un paiement ENCAISSÉ : une session « completed » d'un moyen à encaissement différé (prélèvement
+		// SEPA, virement) arrive avec `payment_status = unpaid`, et le membre gardait son crédit si le prélèvement échouait
+		// ensuite. Celle-là se crédite à `async_payment_succeeded`, sous un autre identifiant d'événement (audit du 2026-11-02).
+		if (in_array($event['type'] ?? '', ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], TRUE)
+			&& ($event['data']['object']['payment_status'] ?? '') === 'paid')
 		{
 			$session  = $event['data']['object'] ?? [];
 			$metadata = $session['metadata'] ?? [];

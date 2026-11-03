@@ -7,7 +7,7 @@
 define('NEOFRAG_MEMORY',  memory_get_usage());
 define('NEOFRAG_TIME',    microtime(TRUE));
 define('NEOFRAG_CMS',     __DIR__);
-define('NEOFRAG_VERSION', '1.2.54');
+define('NEOFRAG_VERSION', '1.2.55');
 
 error_reporting(E_ALL);
 
@@ -264,10 +264,18 @@ if (($schema = (string) NeoFrag()->config->nf_migrations_version) !== NEOFRAG_VE
 	}
 }
 
-// CSP stricte : un nonce par requête, injecté sur TOUS les <script> du HTML final + dans l'en-tête CSP
-// (servie ici, plus dans .htaccess). Permet de retirer 'unsafe-inline' du script-src sans noncer chaque
-// template à la main, et couvre aussi le JS inline généré dynamiquement (qui lit window.__nfNonce).
-$GLOBALS['nf_csp_nonce'] = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
+// CSP stricte : un nonce par requête, dans l'en-tête et sur chaque <script> en ligne que le code ÉCRIT (nf_nonce_attr()).
+// Jusqu'au 2026-11-02, le filtre plus bas le posait sur tout <script> du HTML final : un script injecté par une faille le
+// recevait aussi, et la politique n'arrêtait rien (audit du 2026-11-02).
+//
+// Un fragment demandé par la page (une fenêtre, une liste rechargée) reprend le nonce de cette page, qu'elle envoie dans
+// l'en-tête X-NF-Nonce : ses scripts portent ainsi le nonce que NF.runScripts() connaît, et lui seul s'exécute. Seul un
+// script du site lui-même peut poser cet en-tête (un autre site déclencherait une requête préalable, refusée) ; on exige
+// en plus que le navigateur dise la requête du même site.
+$nf_nonce_page = (string) ($_SERVER['HTTP_X_NF_NONCE'] ?? '');
+$GLOBALS['nf_csp_nonce'] = preg_match('/^[A-Za-z0-9_-]{16,64}$/', $nf_nonce_page) && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin'
+	? $nf_nonce_page
+	: rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
 
 ob_start(function($html){
 	$nonce = $GLOBALS['nf_csp_nonce'];
@@ -318,7 +326,9 @@ ob_start(function($html){
 		}
 	}
 
-	if (!$is_html || stripos($html, '<script') === FALSE)
+	// La politique part sur TOUTE page HTML : elle ne partait que sur celles qui portent un <script>, et une page sans
+	// script n'avait ni `frame-ancestors` ni `form-action` (audit du 2026-11-02).
+	if (!$is_html)
 	{
 		return $html;
 	}
@@ -398,21 +408,9 @@ ob_start(function($html){
 			"frame-src 'self' ".nf_consentement_cadres()."{$captcha['frame']}; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 	}
 
-	// Le nonce va aux scripts du site, écrits dans la page ou servis par lui ; jamais à un script d'un autre site
-	// (`<script src="https://…">`), qui ne s'exécute donc que si son origine est dans script-src — Analytics,
-	// le captcha. Avant le 2026-10-08, chaque <script> recevait le nonce : un script tiers collé dans un widget
-	// « Code HTML » ou une publicité s'exécutait quelle que soit son origine, et la liste ne servait à rien.
-	$hote = strtolower((string) parse_url(site_origin(), PHP_URL_HOST));
-
-	return (string) preg_replace_callback('/<script(?=[\s>])(?![^>]*\bnonce=)([^>]*)>/i', function(array $m) use ($nonce, $hote): string {
-		if (preg_match('#\bsrc\s*=\s*(["\']?)\s*((?:https?:)?//[^"\'\s>]+)#i', $m[1], $src)
-			&& strtolower((string) parse_url(str_starts_with($src[2], '//') ? 'https:'.$src[2] : $src[2], PHP_URL_HOST)) !== $hote)
-		{
-			return $m[0];
-		}
-
-		return '<script nonce="'.$nonce.'"'.$m[1].'>';
-	}, $html);
+	// Plus aucune réécriture des <script> : le nonce est posé à l'écriture (cf. plus haut). Un script tiers (`src` d'un autre
+	// site) n'en a jamais eu besoin ni reçu : il ne passe que si son origine est dans script-src — Analytics, le captcha.
+	return $html;
 });
 
 NeoFrag()->output();

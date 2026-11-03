@@ -50,7 +50,7 @@ générique, news/articles) · `trash` (corbeille soft-delete cross-module : new
 `webhooks` (webhooks sortants signés HMAC déclenchés par les événements) · `api` (l'API REST `/api/v1` : clés d'accès hachées et révocables, droits par clé, débit limité ; pour le bot Discord et les intégrations — optionnel) · `discord` (le bot Discord du site, réglé depuis l'administration : sa clé gardée chiffrée, marche/pause, redémarrage, état, journal, correspondances salons ↔ forums et groupes ↔ rôles — optionnel, demande `api`) · `marketplace` (catalogue public
 d'addons et téléchargement).
 
-**Contenu (15)** — `news` · `articles` (blog) · `wiki` (+ révisions) · `faq` · `downloads` · `links` ·
+**Contenu (18)** — `news` · `articles` (blog) · `wiki` (+ révisions) · `faq` · `downloads` · `links` ·
 `gallery` · `media` (bibliothèque d'uploads) · `slider` · `guestbook` · `calendar` (+ export iCal) ·
 `feeds` (flux RSS 2.0 des news et articles) · `quotes` (citations classées, avec auteur et source) ·
 `recipes` (recettes : ingrédients et étapes une par ligne, durées, balisage `schema.org/Recipe`) ·

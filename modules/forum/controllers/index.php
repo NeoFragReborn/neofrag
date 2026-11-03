@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace NF\Modules\Forum\Controllers;
 
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
+use NF\NeoFrag\Models\File;
 
 class Index extends Controller_Module
 {
@@ -136,8 +137,9 @@ class Index extends Controller_Module
 			return $this->moderation->panneau($bloque, (string) $this->lang('Nouveau sujet'), 'fas fa-pencil-alt');
 		}
 
-		// Sans le droit d'envoyer des fichiers, pas de champ de pièce jointe : le fichier serait enregistré à la
-		// validation du formulaire, avant tout refus.
+		// Sans le droit d'envoyer des fichiers, pas de champ de pièce jointe. Le fichier n'est plus une règle du
+		// formulaire : il se lit à part et ne s'enregistre qu'une fois le message accepté (_piece_jointe_envoyee() ;
+		// audit du 2026-11-02).
 		$fichiers = !$this->moderation->is_blocked_for((int) $this->user->id, 'forum.message_attach');
 
 		$this->form()->add_rules([
@@ -152,7 +154,7 @@ class Index extends Controller_Module
 						'type'   => 'select',
 						'values' => ['' => ''] + array_column($this->_modele_forum()->prefixes(), 'title', 'prefix_id')
 					]
-				] + ($fichiers ? ['attachment' => ['type' => 'file']] : []));
+				]);
 
 		if ($this->access('forum', 'category_announce', $category_id))
 		{
@@ -165,11 +167,21 @@ class Index extends Controller_Module
 
 		if ($this->form()->is_valid($post))
 		{
+			$piece = $this->_piece_jointe_envoyee($fichiers);
+
 			if ($refus = $this->moderation->lien_refuse((int) $this->user->id, $post['title'], $post['message']))
 			{
-				// Le texte reste dans le formulaire, à corriger ; la pièce jointe déjà enregistrée repart.
-				$this->_jeter_piece_jointe($post);
+				// Le texte reste dans le formulaire, à corriger.
 				notify($refus['message'], 'danger');
+			}
+			else if (isset($piece['erreur']))
+			{
+				// Une pièce jointe refusée : rien n'est publié, le texte reste à renvoyer (audit du 2026-11-02).
+				notify($piece['erreur'], 'danger');
+			}
+			else if ($trop = $this->_debit_depasse('sujet'))
+			{
+				notify($trop, 'danger');
 			}
 			else
 			{
@@ -178,7 +190,11 @@ class Index extends Controller_Module
 														$post['message'],
 														!empty($post['announce']) && in_array('on', $post['announce']));
 
-				$this->_attach_to_last_message($topic_id, $post);
+				if ($piece)
+				{
+					// Le message d'ouverture du sujet porte la pièce jointe.
+					$this->_joindre_piece_jointe((int) $this->db->select('message_id')->from('nf_forum_topics')->where('topic_id', (int) $topic_id)->row(), $piece);
+				}
 
 				$this->_modele_forum()->set_prefix((int) $topic_id, (int) ($post['prefix'] ?? 0) ?: NULL);
 
@@ -408,23 +424,33 @@ class Index extends Controller_Module
 		{
 			$fichiers = !$this->moderation->is_blocked_for((int) $this->user->id, 'forum.message_attach');
 
+			// La pièce jointe n'est plus une règle du formulaire (cf. _new() ; audit du 2026-11-02).
 			$this	->form()
 					->add_rules([
 						'message' => [
 							'type'  => 'editor',
 							'rules' => 'required'
 						]
-					] + ($fichiers ? ['attachment' => ['type' => 'file']] : []))
+					])
 					->add_submit($this->lang('Répondre'), 'fas fa-reply');
 
 			$refus = NULL;
 
 			if ($this->form()->is_valid($post))
 			{
+				$piece = $this->_piece_jointe_envoyee($fichiers);
+				$trop  = NULL;
+
 				if ($refus = $this->moderation->lien_refuse((int) $this->user->id, $post['message']))
 				{
-					// La réponse reste dans le formulaire, à corriger ; la pièce jointe déjà enregistrée repart.
-					$this->_jeter_piece_jointe($post);
+					// La réponse reste dans le formulaire, à corriger.
+					notify($refus['message'], 'danger');
+				}
+				else if (isset($piece['erreur']) || ($trop = $this->_debit_depasse('reponse')))
+				{
+					// Pièce jointe refusée ou trop de réponses d'affilée : rien n'est publié, la réponse reste dans le
+					// formulaire (audit du 2026-11-02).
+					$refus = ['message' => $piece['erreur'] ?? $trop];
 					notify($refus['message'], 'danger');
 				}
 				else
@@ -432,7 +458,10 @@ class Index extends Controller_Module
 					$reply_to = !empty($_GET['reply_to']) ? (int)$_GET['reply_to'] : NULL;
 					$message_id = $this->model()->add_message($topic_id, $post['message'], $reply_to);
 
-					$this->_attach_file_to_message($message_id, $post);
+					if ($piece)
+					{
+						$this->_joindre_piece_jointe((int) $message_id, $piece);
+					}
 
 					//notify('success', $this->lang('Réponse ajoutée avec succès'));
 
@@ -546,67 +575,98 @@ class Index extends Controller_Module
 		return ($espace = $this->module('user')) instanceof \NF\Modules\User\User ? $espace->espace($liste, 'forum/subscriptions') : $liste;
 	}
 
-	/** La pièce jointe d'un envoi refusé, déjà enregistrée par la validation du formulaire : retirée du disque et de la base. */
-	private function _jeter_piece_jointe($post): void
+	/**
+	 * La pièce jointe envoyée avec un sujet ou une réponse (`$_FILES['attachment']`), contrôlée AVANT toute publication,
+	 * comme la messagerie : NULL quand il n'y en a pas (ou que le membre n'a pas le droit d'en envoyer) ; sinon
+	 * `['erreur' => …]`, ou le type lu dans le fichier et sa taille. La chaîne était morte (audit du 2026-11-02) : le
+	 * champ était hors du tableau du formulaire, la règle sans dossier aurait rangé le fichier dans `upload/unknow/`, et
+	 * le rattachement recevait un numéro au lieu du fichier et sortait aussitôt.
+	 *
+	 * @return array{erreur: string}|array{mime: string, taille: int}|null
+	 */
+	private function _piece_jointe_envoyee(bool $fichiers): ?array
 	{
-		if (is_object($post['attachment'] ?? NULL) && !empty($post['attachment']->id))
+		$envoi = $_FILES['attachment'] ?? NULL;
+
+		if (!$fichiers || !is_array($envoi) || !is_string($envoi['name'] ?? NULL) || $envoi['name'] === '' || ($envoi['error'] ?? NULL) === UPLOAD_ERR_NO_FILE)
 		{
-			$post['attachment']->delete();
+			return NULL;
 		}
+
+		$maximum = (int) $this->model()->get_max_size_bytes();
+
+		if (in_array($envoi['error'] ?? NULL, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], TRUE))
+		{
+			return ['erreur' => (string) $this->lang('Fichier trop volumineux (%s, max %s)', human_size((int) ($envoi['size'] ?? 0)), human_size($maximum))];
+		}
+
+		if (($envoi['error'] ?? NULL) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $envoi['tmp_name']) || !($taille = (int) filesize((string) $envoi['tmp_name'])))
+		{
+			return ['erreur' => (string) $this->lang('Le fichier n’a pas pu être envoyé.')];
+		}
+
+		// La taille du fichier reçu, pas celle qu'annonce le navigateur.
+		if (!\NF\Modules\Forum\Lib\Forum_Attachment_Rules::is_within_size($taille, $maximum))
+		{
+			return ['erreur' => (string) $this->lang('Fichier trop volumineux (%s, max %s)', human_size($taille), human_size($maximum))];
+		}
+
+		// Le type lu dans le fichier, ET l'extension de son nom : un script étiqueté « texte » passait (nf_piece_jointe_refusee()).
+		$mime = function_exists('finfo_open') && ($finfo = finfo_open(FILEINFO_MIME_TYPE)) ? (string) finfo_file($finfo, (string) $envoi['tmp_name']) : '';
+
+		if ($mime === '' || !\NF\Modules\Forum\Lib\Forum_Attachment_Rules::is_allowed_mime($mime, $this->model()->get_allowed_mimes()) || nf_piece_jointe_refusee($envoi['name']))
+		{
+			return ['erreur' => (string) $this->lang('Type de fichier non autorisé : %s', $mime !== '' ? $mime : '?')];
+		}
+
+		return ['mime' => $mime, 'taille' => $taille];
 	}
 
-	private function _attach_to_last_message($topic_id, $post)
+	/**
+	 * Range la pièce jointe contrôlée dans `upload/forum/` — que le serveur web ne sert pas : le site la donne lui-même
+	 * à qui peut lire le sujet (forum/piece-jointe, Checker::_piece_jointe()) — et la rattache au message (audit du
+	 * 2026-11-02). Sur la démonstration, File::uploaded_file() refuse tout fichier.
+	 *
+	 * @param array{mime: string, taille: int} $piece
+	 */
+	private function _joindre_piece_jointe(int $message_id, array $piece): void
 	{
-		if (empty($post['attachment']))
+		$fichier = $message_id ? File::uploaded_file($_FILES['attachment'], 'forum') : NULL;
+
+		if (!$fichier || empty($fichier->id))
 		{
+			notify($this->lang('Le fichier n’a pas pu être envoyé.'), 'danger');
 			return;
 		}
 
-		// Le starter post du topic
-		$message_id = $this->db	->select('message_id')
-								->from('nf_forum_topics')
-								->where('topic_id', (int)$topic_id)
-								->row();
-
-		if ($message_id)
-		{
-			$this->_attach_file_to_message($message_id, $post);
-		}
+		$this->model()->attach_file($message_id, (int) $fichier->id, $piece['taille'], $piece['mime']);
 	}
 
-	private function _attach_file_to_message($message_id, $post)
+	/**
+	 * La limite de débit des sujets et des réponses, dans l'esprit de la messagerie et des commentaires (audit du
+	 * 2026-11-02) : le forum n'en avait aucune. NULL quand l'envoi peut partir — il est alors compté —, sinon le refus.
+	 * Sujets : 5 en 10 minutes, puis 10 minutes d'attente ; réponses : 10 par minute, puis 5 minutes.
+	 */
+	private function _debit_depasse(string $quoi): ?string
 	{
-		if (empty($post['attachment']) || !is_object($post['attachment']) || empty($post['attachment']->id))
+		$cle  = 'forum:'.($quoi === 'sujet' ? 'sujet' : 'reponse').':user:'.(int) $this->user->id;
+		$etat = $this->rate_limit->check($cle);
+
+		if (!$etat['allowed'])
 		{
-			return;
+			return (string) $this->lang('Tu publies trop vite sur le forum. Réessaye dans %d minute(s).', (int) max(1, ceil($etat['retry_after'] / 60)));
 		}
 
-		$file          = $post['attachment'];
-		$allowed_mimes = $this->model()->get_allowed_mimes();
-		$max_size      = $this->model()->get_max_size_bytes();
-
-		$disk_path = $file->path;
-		$size      = file_exists($disk_path) ? filesize($disk_path) : 0;
-		$mime      = (file_exists($disk_path) && function_exists('mime_content_type'))
-				? mime_content_type($disk_path)
-				: 'application/octet-stream';
-
-		// Le type lu dans le fichier, ET son extension : un script étiqueté « texte » passait (nf_piece_jointe_refusee()).
-		if (!\NF\Modules\Forum\Lib\Forum_Attachment_Rules::is_allowed_mime($mime, $allowed_mimes) || nf_piece_jointe_refusee(basename($disk_path)))
+		if ($quoi === 'sujet')
 		{
-			$file->delete();
-			notify($this->lang('Type de fichier non autorisé : %s', $mime), 'danger');
-			return;
+			$this->rate_limit->hit($cle, 5, 600, 600);
+		}
+		else
+		{
+			$this->rate_limit->hit($cle, 10, 60, 300);
 		}
 
-		if (!\NF\Modules\Forum\Lib\Forum_Attachment_Rules::is_within_size($size, $max_size))
-		{
-			$file->delete();
-			notify($this->lang('Fichier trop volumineux (%s, max %s)', human_size($size), human_size($max_size)), 'danger');
-			return;
-		}
-
-		$this->model()->attach_file($message_id, (int)$file->id, $size, $mime);
+		return NULL;
 	}
 
 	public function _topic_announce($topic_id, $title, $is_announce, $is_locked)
@@ -690,7 +750,7 @@ class Index extends Controller_Module
 							'message' => $post['message']
 						]);
 
-			// Re-record mentions (efface les anciennes, recrée les nouvelles)
+			// Les mentions du texte modifié : seuls les membres NOUVELLEMENT cités sont rendus, donc notifiés (audit du 2026-11-02).
 			$mentioned_users = $this->model()->record_mentions($message_id, $this->user->id, $post['message']);
 
 			$this->events->fire('forum.post.edited', [
@@ -758,6 +818,17 @@ class Index extends Controller_Module
 			if ($is_self_delete && $this->moderation->is_message_locked('forum', (int) $message_id))
 			{
 				notify($this->lang('Ce message est signalé : il ne peut pas être supprimé tant que la modération ne l’a pas examiné.'), 'warning');
+				redirect('forum/topic/'.$topic_id.'/'.url_title($title));
+			}
+
+			// Le sujet entier part avec ses réponses, sans corbeille : son auteur ne l'efface donc que s'il n'y a écrit que
+			// lui, et pas une fois verrouillé. Il effaçait le fil d'une dispute, réponses signalées comprises (audit du
+			// 2026-11-02).
+			if ($is_self_delete && $is_topic && !$this->access('forum', 'category_delete', (int) $this->db->select('parent_id')->from('nf_forum')->where('forum_id', $forum_id)->row())
+				&& ($this->db->select('COUNT(*)')->from('nf_forum_messages')->where('topic_id', $topic_id)->where('user_id !=', (int) $this->user->id)->row()
+					|| in_array((string) $this->db->select('status')->from('nf_forum_topics')->where('topic_id', $topic_id)->row(), ['-2', '-1'], TRUE)))
+			{
+				notify($this->lang('Ce sujet a des réponses d’autres membres : seule la modération peut le supprimer.'), 'warning');
 				redirect('forum/topic/'.$topic_id.'/'.url_title($title));
 			}
 

@@ -32,7 +32,8 @@ class Index extends Controller_Widget
 			$body = '<ul class="list-unstyled mb-0">';
 			foreach ($events as $e)
 			{
-				$color = $e['color'] ? $e['color'] : '#03c1a2';
+				// Une couleur sûre seulement (#rgb, #rrggbb) : celles déjà en base n'ont pas été nettoyées (audit du 2026-11-02).
+				$color = \NF\Modules\Calendar\Calendar::couleur_sure($e['color']) ?? '#03c1a2';
 				$body .= '<li class="py-1 border-bottom" style="border-left:3px solid '.nf_texte($color).';padding-left:0.5rem">';
 				$body .= '<a href="'.url('calendar/'.$e['id'].'/'.url_title($e['title'])).'"><i class="far fa-calendar me-1"></i>'.nf_texte($e['title']).'</a>';
 				$body .= '<br><small class="text-muted">'.\NF\Modules\Calendar\Calendar::format_dt($e['start_at'], !empty($e['all_day'])).'</small>';

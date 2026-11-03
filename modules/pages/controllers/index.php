@@ -15,13 +15,18 @@ class Index extends Controller_Module
 	{
 		$this->title($this->lang('Pages'));
 
-		$pages = $this->db	->select('p.page_id', 'p.name', 'pl.title', 'pl.subtitle')
-							->from('nf_pages p')
-							->join('nf_pages_lang pl', 'p.page_id = pl.page_id')
-							->where('pl.lang', $this->config->lang->info()->name)
-							->where('p.published', '1')
-							->order_by('pl.title')
-							->get();
+		// Une page programmée n'apparaît qu'à sa date, sauf pour qui la gère (audit du 2026-11-02).
+		$parues_seules = !$this->model()->peut_gerer();
+
+		$this->db	->select('p.page_id', 'p.name', 'pl.title', 'pl.subtitle')
+					->from('nf_pages p')
+					->join('nf_pages_lang pl', 'p.page_id = pl.page_id')
+					->where('pl.lang', $this->config->lang->info()->name)
+					->where('p.published', '1');
+
+		$this->model()->filtrer_parues($parues_seules, 'p');
+
+		$pages = $this->db->order_by('pl.title')->get();
 
 		// Filtre par ACL access_page si défini par page
 		$pages = array_values(array_filter($pages, function($p){

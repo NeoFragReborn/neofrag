@@ -34,4 +34,8 @@ return [
 	'ea11cf85' => 'Tools → ServerQuery Login → enter a name (e.g. <code>neofrag_viewer</code>) and copy the generated password.',
 	'eb9c9a62' => 'Port 10011 (TCP) must be open from your web hosting. If not, stay in \'Simple\' mode.',
 	'00c82e74' => 'clients',
+	'd0fa95ef' => 'A value is saved, encrypted. Leave blank to keep it.',
+	'ddb5f763' => 'Erase the saved value',
+	'556c3635' => 'A local or private address (localhost, 127.0.0.1, 192.168…, 10…) is refused: the server must be reachable on the Internet.',
+	'18db32e2' => 'Address refused: it does not lead to a public server.',
 ];

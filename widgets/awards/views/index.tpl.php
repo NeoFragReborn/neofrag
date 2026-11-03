@@ -22,7 +22,7 @@
 	<li class="list-group-item d-flex align-items-center gap-3">
 		<span class="text-nowrap" data-bs-toggle="tooltip" title="<?php echo $sur ?>"><?php echo $coupe ? icon('fas fa-trophy '.$coupe).' ' : '' ?><strong><?php echo $place ?></strong></span>
 		<span class="flex-grow-1 text-truncate">
-			<a href="<?php echo url('awards/'.$award['award_id'].'/'.url_title($award['name'])) ?>"><?php echo $award['name'] ?></a>
+			<a href="<?php echo url('awards/'.$award['award_id'].'/'.url_title($award['name'])) ?>"><?php echo nf_texte($award['name']) /* échappé (audit du 2026-11-02) */ ?></a>
 			<?php if ($infos): ?><small class="d-block text-muted text-truncate"><?php echo implode(' · ', $infos) ?></small><?php endif ?>
 		</span>
 	</li>

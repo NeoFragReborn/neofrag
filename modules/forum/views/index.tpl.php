@@ -14,7 +14,8 @@
 				{
 					echo icon('fas fa-bars').' ';
 				}
-				echo $title;
+				// Les titres passent par nf_texte() : ils comptaient sur le codage à l'enregistrement, fragile (audit du 2026-11-02).
+				echo nf_texte($title);
 			?></h5></th>
 			<th><h5 class="m-0"><?php echo icon('fas fa-signal') ?><span class="d-none d-sm-inline-block ms-1"><?php echo $this->lang('Statistiques') ?></span></h5></th>
 			<th><h5 class="m-0"><?php echo icon('far fa-comment') ?><span class="d-none d-sm-inline-block ms-1"><?php echo $this->lang('Dernier message') ?></span></h5></th>
@@ -34,7 +35,7 @@
 				<?php echo $this->url->admin ? icon('fas fa-arrows-alt-v') : $forum['icon'] ?>
 			</td>
 			<td>
-				<h5 class="m-0"><a href="<?php echo url('forum/'.$forum['forum_id'].'/'.url_title($forum['title'])) ?>"><?php echo $forum['title'] ?></a></h5>
+				<h5 class="m-0"><a href="<?php echo url('forum/'.$forum['forum_id'].'/'.url_title($forum['title'])) ?>"><?php echo nf_texte($forum['title']) ?></a></h5>
 				<?php if ($forum['description']) echo '<div>'.$forum['description'].'</div>' ?>
 				<?php
 				if (!empty($forum['subforums']) || $this->url->admin):
@@ -42,7 +43,7 @@
 					foreach ($forum['subforums'] as $subforum):
 						echo '<li'.($this->url->admin ? ' data-forum-id="'.$subforum['forum_id'].'" class="list-group-item p-2"' : ' class="list-inline-item"').'>'.
 								($this->url->admin ? '<div class="float-end">'.$this->button_update('admin/forum/'.$subforum['forum_id'].'/'.url_title($subforum['title'])).' '.$this->button_delete('admin/forum/delete/'.$subforum['forum_id'].'/'.url_title($subforum['title'])).'</div>' : '')
-								.($this->url->admin ? icon('fas fa-arrows-alt-v') : $subforum['icon']).' <a href="'.url('forum/'.$subforum['forum_id'].'/'.url_title($subforum['title'])).'">'.$subforum['title'].'</a>'.
+								.($this->url->admin ? icon('fas fa-arrows-alt-v') : $subforum['icon']).' <a href="'.url('forum/'.$subforum['forum_id'].'/'.url_title($subforum['title'])).'">'.nf_texte($subforum['title']).'</a>'.
 							'</li>';
 					endforeach;
 					echo '</ul>';
@@ -65,7 +66,7 @@
 			<td>
 				<?php if (!$forum['url']): ?>
 				<?php if ($forum['last_title']): ?>
-					<div><a href="<?php echo url('forum/topic/'.$forum['topic_id'].'/'.url_title($forum['last_title']).($forum['last_count_messages'] > $this->config->forum_messages_per_page ? '/page/'.ceil($forum['last_count_messages'] / $this->config->forum_messages_per_page) : '').'#'.$forum['last_message_id']) ?>"><?php echo icon('far fa-comment').' '.str_shortener($forum['last_title'], 40) ?></a></div>
+					<div><a href="<?php echo url('forum/topic/'.$forum['topic_id'].'/'.url_title($forum['last_title']).($forum['last_count_messages'] > $this->config->forum_messages_per_page ? '/page/'.ceil($forum['last_count_messages'] / $this->config->forum_messages_per_page) : '').'#'.$forum['last_message_id']) ?>"><?php echo icon('far fa-comment').' '.nf_texte($forum['last_title'], 40) ?></a></div>
 					<div><small><?php echo icon('fas fa-user').' '.($forum['user_id'] ? $this->user->link($forum['user_id'], $forum['username']) : $this->output->module()->auteur_sans_compte($forum['identity_name'] ?? NULL)).' '.icon('far fa-clock').' '.time_span($forum['last_message_date']) ?></small></div>
 				<?php else: ?>
 					<?php echo $this->lang('Aucun message') ?>

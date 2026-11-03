@@ -332,12 +332,22 @@ function nf_session_membre(mysqli $db): string
     return nf_session_ouvrir($db, (int) $membre, 'de membre');
 }
 
-/** Ouvre la session de `$utilisateur` et l'inscrit pour être effacée à la fin de l'outil. */
+/**
+ * Ce que `nf_session` garde d'un cookie de session : son empreinte, comme Session::empreinte() du cœur (2026-11-02). Le
+ * cookie porte le jeton ; la base, jamais.
+ */
+function nf_session_empreinte(string $jeton): string
+{
+    return substr(hash('sha256', $jeton), 0, 32);
+}
+
+/** Ouvre la session de `$utilisateur` et l'inscrit pour être effacée à la fin de l'outil. Rend le JETON, celui du cookie. */
 function nf_session_ouvrir(mysqli $db, int $utilisateur, string $quoi): string
 {
-    $session = bin2hex(random_bytes(16));
-    $requete = $db->prepare("INSERT INTO nf_session (id, user_id, remember, data) VALUES (?, ?, '0', '')");
-    $requete->bind_param('si', $session, $utilisateur);
+    $session   = bin2hex(random_bytes(16));
+    $empreinte = nf_session_empreinte($session);
+    $requete   = $db->prepare("INSERT INTO nf_session (id, user_id, remember, data) VALUES (?, ?, '0', '')");
+    $requete->bind_param('si', $empreinte, $utilisateur);
 
     if (!$requete->execute())
     {
@@ -357,7 +367,7 @@ function nf_session_fermer(mysqli $db, string $session): void
 {
     if ($session !== '')
     {
-        @$db->query("DELETE FROM nf_session WHERE id = '".$db->real_escape_string($session)."'");
+        @$db->query("DELETE FROM nf_session WHERE id = '".$db->real_escape_string(nf_session_empreinte($session))."'");
     }
 }
 

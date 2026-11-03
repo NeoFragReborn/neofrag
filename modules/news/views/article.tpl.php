@@ -11,8 +11,9 @@ $cover = $image ? NeoFrag()->model2('file', $image)->path() : NULL;
 	<?php endif ?>
 
 	<header class="news-article-head">
-		<a class="news-article-cat" href="<?php echo url('news/category/'.$category_id.'/'.$category_name) ?>"><?php echo $category_title ?></a>
-		<h1 class="news-article-title"><?php echo $title ?></h1>
+		<?php /* Titres saisis : échappés à l'affichage (audit du 2026-11-02). */ ?>
+		<a class="news-article-cat" href="<?php echo url('news/category/'.$category_id.'/'.$category_name) ?>"><?php echo nf_texte($category_title) ?></a>
+		<h1 class="news-article-title"><?php echo nf_texte($title) ?></h1>
 		<div class="news-article-meta">
 			<span><i class="far fa-user"></i> <?php echo $user_id ? $this->user->link($user_id, $username) : $this->lang('Visiteur') ?></span>
 			<span><i class="far fa-clock"></i> <?php echo timetostr('j F Y', $date) ?></span>
@@ -24,7 +25,7 @@ $cover = $image ? NeoFrag()->model2('file', $image)->path() : NULL;
 
 	<?php if ($tags): ?>
 	<div class="news-article-tags">
-		<?php foreach (explode(',', $tags) as $tag): ?><a href="<?php echo url('news/tag/'.url_title($tag)) ?>">#<?php echo trim($tag) ?></a><?php endforeach ?>
+		<?php foreach (explode(',', $tags) as $tag): ?><a href="<?php echo url('news/tag/'.url_title($tag)) ?>">#<?php echo nf_texte(trim($tag)) ?></a><?php endforeach ?>
 	</div>
 	<?php endif ?>
 

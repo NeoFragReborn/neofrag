@@ -54,6 +54,35 @@ if (empty($_SESSION['nf_install_csrf'])) {
 }
 $CSRF = $_SESSION['nf_install_csrf'];
 
+// --- L'installation appartient au navigateur qui l'a commencée -----------------------------------------------------
+// Tant que le site n'était pas installé, n'importe quel visiteur pouvait finir l'installation d'un autre : pointer
+// config/db.php vers sa propre base, ou créer le super-administrateur (audit du 2026-11-02). Le premier navigateur reçoit
+// un jeton (cookie), dont config/installation.php garde l'empreinte ; les autres sont refusés. Une installation
+// abandonnée se libère d'elle-même au bout de six heures — sauf si sa base est déjà écrite : il faut alors effacer ce
+// fichier par FTP, ce qu'un visiteur ne peut pas.
+$nf_fiche  = $NF_CONFIG . '/installation.php';
+$nf_proprio = is_file($nf_fiche) ? (include $nf_fiche) : NULL;
+$nf_jeton  = (string) ($_COOKIE['nf_installation'] ?? '');
+$nf_perime = !is_array($nf_proprio) || time() - (int) ($nf_proprio['vu'] ?? 0) > 6 * 3600;
+
+if (is_array($nf_proprio) && $nf_jeton !== '' && hash_equals((string) ($nf_proprio['jeton'] ?? ''), hash('sha256', $nf_jeton))) {
+	// Le bon navigateur : son passage repousse l'échéance.
+	@file_put_contents($nf_fiche, '<?php return ' . var_export(['jeton' => hash('sha256', $nf_jeton), 'vu' => time()], TRUE) . ';' . "\n", LOCK_EX);
+} elseif (!is_array($nf_proprio) || ($nf_perime && $nf_etat === 'vierge')) {
+	$nf_jeton = bin2hex(random_bytes(32));
+
+	if (@file_put_contents($nf_fiche, '<?php return ' . var_export(['jeton' => hash('sha256', $nf_jeton), 'vu' => time()], TRUE) . ';' . "\n", LOCK_EX) !== FALSE) {
+		setcookie('nf_installation', $nf_jeton, ['path' => '/', 'httponly' => TRUE, 'samesite' => 'Strict',
+			'secure' => (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')]);
+	}
+} else {
+	http_response_code(403);
+	echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NeoFrag Reborn</title>'
+		. '<p style="font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;line-height:1.5">'
+		. nf_e(lang('Une installation est déjà en cours depuis un autre navigateur. Si c’est la vôtre et que vous l’avez perdue, supprimez le fichier config/installation.php du serveur (par FTP), puis rechargez cette page.')) . '</p>';
+	exit;
+}
+
 // L'étape « Profil » choisit ce que l'installation embarque en plus du cœur ; l'installation
 // proprement dite se fait à l'étape « Base de données » (Installer::install_complete), à laquelle
 // on passe la sélection retenue. Sans sélection en session, le profil « Complet » s'applique —
@@ -128,6 +157,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		if (!$errors) {
 			$done = true;
 			$step = 'finish';
+			@unlink($nf_fiche);
 		}
 	}
 }

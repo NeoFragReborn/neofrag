@@ -9,7 +9,7 @@
 				<select class="form-select" name="settings[type_id]" id="settings-events">
 					<option value="0"<?php if ($type_id == 0) echo ' selected="selected"' ?>><?php echo $this->lang('Tous') ?></option>
 					<?php foreach ($types as $type): ?>
-						<option value="<?php echo $type['type_id'] ?>"<?php if ($type_id == $type['type_id']) echo ' selected="selected"' ?>><?php echo $type['title'] ?></option>
+						<option value="<?php echo $type['type_id'] ?>"<?php if ($type_id == $type['type_id']) echo ' selected="selected"' ?>><?php echo nf_texte($type['title']) /* échappé (audit du 2026-11-02) */ ?></option>
 					<?php endforeach ?>
 				</select>
 			</div>

@@ -204,4 +204,6 @@ return [
 	'3e30f3e2' => 'Questo sito ha già un amministratore: l\'installazione è completata.',
 	'5c71bd6a' => 'Notizie, forum di discussione, gallerie ed eventi. Quanto serve per far vivere una community, senza l’armamentario eSport.',
 	'29d4b6b2' => 'Notizie, forum, gallerie, calendario, eventi, donazioni, newsletter, wiki e FAQ. Quanto serve per far vivere un’associazione o un club, senza l’armamentario eSport.',
+	'35dc041c' => 'Un\'installazione è già in corso da un altro browser. Se è la vostra e l\'avete persa, eliminate il file config/installation.php dal server (via FTP), poi ricaricate questa pagina.',
+	'865c8fb2' => 'L’indirizzo del sito (%s) è obbligatorio: senza di esso, i link delle e-mail si costruirebbero sull’indirizzo di ogni visitatore.',
 ];

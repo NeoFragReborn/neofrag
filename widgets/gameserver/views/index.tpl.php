@@ -88,7 +88,7 @@ $ip_string = $host.':'.$port;
 	<?php endif ?>
 </div>
 
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 (function(){
 	document.querySelectorAll('.widget-gs-copy').forEach(function(btn){
 		if (btn.dataset.bound) return;

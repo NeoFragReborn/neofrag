@@ -115,7 +115,8 @@ class Index extends Controller_Module
 		return $this->array()
 					->append($this->row($this->col(
 						$this	->panel()
-								->heading($title, 'far fa-image')
+								// Le titre saisi, échappé et hors traduction (audit du 2026-11-02).
+								->heading($this->no_translate(nf_texte($title)), 'far fa-image')
 								->body($this->view('image', [
 									'original_file_id' => $original_file_id
 								]).($description ? '<p class="mt-3 mb-0">'.bbcode($description).'</p>' : '')

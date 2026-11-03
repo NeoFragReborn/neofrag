@@ -13,4 +13,5 @@ return [
 	'c11d9f28' => 'Tutti i risultati',
 	'fadfe229' => 'Vedi tutti i risultati',
 	'620fbadf' => 'Motore di ricerca trasversale del sito.',
+	'3f1b09c4' => 'Troppe ricerche di fila: attendi un minuto prima di riprovare.',
 ];

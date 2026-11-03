@@ -43,7 +43,7 @@
 		</tbody>
 	</table>
 </form>
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 document.getElementById('trash-select-all')?.addEventListener('change', function(e){
 	var checked = e.target.checked;
 	document.querySelectorAll('.trash-row-cb').forEach(function(cb){ cb.checked = checked; });

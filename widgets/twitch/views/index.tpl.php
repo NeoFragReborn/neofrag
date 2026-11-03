@@ -66,7 +66,7 @@ $embed_full = function($c) use ($host) {
 
 <!-- Lecteur intégré (modal) — une instance partagée par page. Le lecteur vient de Twitch ou de YouTube : il ne
      se charge qu'une fois le service accepté par le visiteur (js/consentement.js) ; jusque-là, son avis. -->
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 (function(){
 	if (window._nfLivePlayerInit) return;
 	window._nfLivePlayerInit = true;

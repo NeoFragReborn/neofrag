@@ -163,8 +163,19 @@ final class Installer
 			return 'injoignable';
 		}
 
-		// Une table absente est une installation qui s'est arrêtée avant le schéma : elle reprend.
-		$res  = @$db->query('SELECT COUNT(*) FROM nf_user');
+		// Une table absente (erreur 1146) est une installation qui s'est arrêtée avant le schéma : elle reprend. Toute AUTRE
+		// erreur (droits retirés, table abîmée) n'en est pas une : elle rouvrait l'assistant, qui réécrit config/db.php
+		// (audit du 2026-11-02).
+		$res = @$db->query('SELECT COUNT(*) FROM nf_user');
+
+		if ($res === FALSE && $db->errno !== 1146)
+		{
+			error_log('[install] nf_user illisible ('.$db->errno.') : '.$db->error);
+			$db->close();
+
+			return 'injoignable';
+		}
+
 		$etat = $res && ($row = $res->fetch_row()) && (int) $row[0] >= 1 ? 'installe' : 'en_cours';
 		$db->close();
 
@@ -1123,6 +1134,39 @@ final class Installer
 	// donc une seconde occasion de laisser passer une origine que l'on ne controle pas.
 	const UPDATE_URL_DEFAULT = 'https://neofrag-reborn.xyz/update';
 
+	/**
+	 * La clé publique Ed25519 qui signe les manifestes de la mise à jour et le catalogue du marketplace (audit de
+	 * sécurité du 2026-11-02). L'empreinte SHA-256 de chaque archive venait du même serveur que l'archive : qui le
+	 * prenait faisait installer son code partout. La clé privée ne vit jamais sur ce serveur ; un fichier sans
+	 * signature valide est refusé.
+	 */
+	const CLE_SIGNATURE = 'zO9YBACDz2zw583UFE8EEWPNtT1IvNwo8kV1TdVXKyg=';
+
+	/** La signature `$sig` (base64, le contenu de `<fichier>.sig`) vaut-elle pour `$corps` ? */
+	public static function signature_valide(string $corps, string $sig): bool
+	{
+		$brute = base64_decode(trim($sig), TRUE);
+		$cle   = base64_decode(self::CLE_SIGNATURE, TRUE);
+
+		return function_exists('sodium_crypto_sign_verify_detached')
+			&& $brute !== FALSE && strlen($brute) === SODIUM_CRYPTO_SIGN_BYTES
+			&& $cle !== FALSE && strlen($cle) === SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES
+			&& sodium_crypto_sign_verify_detached($brute, $corps, $cle);
+	}
+
+	/** Va chercher `<adresse>.sig` et la juge contre `$corps`. Une signature absente vaut une signature fausse. */
+	private static function signature_distante_valide(string $adresse, string $corps): bool
+	{
+		try
+		{
+			return self::signature_valide($corps, self::http_get($adresse.'.sig', 1024));
+		}
+		catch (\Throwable $e)
+		{
+			return FALSE;
+		}
+	}
+
 	/** Ce qu'apporte chaque version : le journal des versions, dans le wiki du site officiel. */
 	const CHANGELOG_URL = 'https://neofrag-reborn.xyz/wiki/journal-des-versions';
 
@@ -1223,7 +1267,7 @@ final class Installer
 	{
 		try
 		{
-			$json = self::http_get(rtrim($base_url, '/').'/'.$name, self::UPDATE_MAX_MANIFEST);
+			$json = self::http_get($adresse = rtrim($base_url, '/').'/'.$name, self::UPDATE_MAX_MANIFEST);
 		}
 		catch (\Throwable $e)
 		{
@@ -1247,6 +1291,13 @@ final class Installer
 		if (!is_array($data) || !$valide($data))
 		{
 			error_log('[update] '.$name.' ignore : contenu inattendu a cette origine');
+			return NULL;
+		}
+
+		// Signé par le projet, ou rien : un manifeste sans signature valide ne propose aucune mise à jour.
+		if (!self::signature_distante_valide($adresse, $json))
+		{
+			error_log('[update] '.$name.' refuse : signature absente ou fausse');
 			return NULL;
 		}
 
@@ -1825,11 +1876,18 @@ final class Installer
 	{
 		try
 		{
-			$json = self::http_get(rtrim($base_url, '/').'/catalog.json', self::MARKETPLACE_MAX_CATALOG);
+			$json = self::http_get($adresse = rtrim($base_url, '/').'/catalog.json', self::MARKETPLACE_MAX_CATALOG);
 		}
 		catch (\Throwable $e)
 		{
 			error_log('[marketplace] catalogue injoignable : '.$e->getMessage());
+			return NULL;
+		}
+
+		// Signé par le projet, ou rien : les empreintes des archives viennent de ce catalogue.
+		if (!self::signature_distante_valide($adresse, $json))
+		{
+			error_log('[marketplace] catalogue refuse : signature absente ou fausse');
 			return NULL;
 		}
 

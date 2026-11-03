@@ -34,4 +34,8 @@ return [
 	'ea11cf85' => 'Tools → ServerQuery Login → gib einen Namen ein (z.B. <code>neofrag_viewer</code>) und kopiere das generierte Passwort.',
 	'eb9c9a62' => 'Port 10011 (TCP) muss von deinem Webhosting geöffnet sein. Andernfalls bleibe im \'Einfach\'-Modus.',
 	'00c82e74' => 'Clients',
+	'd0fa95ef' => 'Ein Wert ist verschlüsselt gespeichert. Leer lassen, um ihn zu behalten.',
+	'ddb5f763' => 'Gespeicherten Wert löschen',
+	'556c3635' => 'Eine lokale oder private Adresse (localhost, 127.0.0.1, 192.168…, 10…) wird abgelehnt: Der Server muss über das Internet erreichbar sein.',
+	'18db32e2' => 'Adresse abgelehnt: Sie führt nicht zu einem öffentlichen Server.',
 ];

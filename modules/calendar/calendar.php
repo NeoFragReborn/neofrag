@@ -115,6 +115,18 @@ class Calendar extends Module
 		];
 	}
 
+	/**
+	 * La couleur d'un événement, si c'est bien une couleur `#rgb` ou `#rrggbb` ; NULL sinon. Le champ était du texte
+	 * libre posé tel quel dans un `style` : un `;` y ajoutait n'importe quelle déclaration CSS (audit du 2026-11-02).
+	 * Vérifiée à l'enregistrement ET au rendu (les valeurs déjà en base).
+	 */
+	public static function couleur_sure($couleur): ?string
+	{
+		$couleur = trim((string) $couleur);
+
+		return preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/iD', $couleur) ? strtolower($couleur) : NULL;
+	}
+
 	public static function format_dt($dt, $all_day = FALSE, $end_dt = NULL)
 	{
 		// Méthode statique : pas de $this. Les clés vivent dans les langs du module, pas dans celles du cœur —

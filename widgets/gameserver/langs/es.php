@@ -31,4 +31,5 @@ return [
 	'48b614a4' => 'Desconectado',
 	'f0fd889d' => 'jugadores',
 	'808ea154' => 'Lista de jugadores',
+	'556c3635' => 'Se rechaza una dirección local o privada (localhost, 127.0.0.1, 192.168…, 10…): el servidor debe ser accesible desde Internet.',
 ];

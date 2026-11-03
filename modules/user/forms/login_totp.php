@@ -56,10 +56,18 @@ $this	->compact()
 
 			$verified = FALSE;
 
-			// Si le code ressemble à un TOTP (6 chiffres) → vérifier TOTP
+			// Si le code ressemble à un TOTP (6 chiffres) → vérifier TOTP, une seule fois par code : le pas accepté est
+			// retenu, et le même code — ou un plus ancien — ne rouvre plus de session (audit du 2026-11-02).
 			if (preg_match('/^\d{6}$/', $code))
 			{
-				$verified = $totp->verify($this->crypt->decrypt_secret($user->totp_secret), $code);
+				$dernier = $this->db->select('totp_last_step')->from('nf_user')->where('id', (int) $user->id)->row();
+				$pas     = $totp->verify_step($this->crypt->decrypt_secret($user->totp_secret), $code, $dernier === NULL ? NULL : (int) $dernier);
+
+				if ($pas !== FALSE)
+				{
+					$this->db->where('id', (int) $user->id)->update('nf_user', ['totp_last_step' => $pas]);
+					$verified = TRUE;
+				}
 			}
 			// Sinon, tenter un code de récupération
 			else

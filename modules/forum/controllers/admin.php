@@ -359,7 +359,16 @@ class Admin extends Controller_Module
 		{
 			$target_id = (int)$post['target_topic_id'];
 
-			if ($this->model()->merge_topics($topic_id, $target_id))
+			// La cible doit être un sujet que ce modérateur peut modérer — droit `category_modify` sur SA catégorie, qu'il
+			// peut lire (réserve VIP comprise) : le numéro posté visait n'importe quel sujet du site (audit du 2026-11-02).
+			$cible_forum = (int) $this->db->select('forum_id')->from('nf_forum_topics')->where('topic_id', $target_id)->row();
+			$categorie   = $cible_forum ? $this->model()->categorie_du_forum($cible_forum) : NULL;
+
+			if (!$categorie || !$this->access('forum', 'category_modify', $categorie['category_id']) || !in_array($categorie['category_id'], $this->model()->categories_lisibles(), TRUE))
+			{
+				notify($this->lang('Erreur lors de la fusion'), 'danger');
+			}
+			else if ($this->model()->merge_topics($topic_id, $target_id))
 			{
 				$target = $this->db->select('title')->from('nf_forum_topics')->where('topic_id', $target_id)->row();
 				$target_title = is_array($target) ? (string) ($target['title'] ?? '') : (string) $target;

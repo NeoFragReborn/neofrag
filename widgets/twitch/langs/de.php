@@ -57,4 +57,6 @@ return [
 	'f7e50b21' => 'Erstelle einen <strong>API-Schlüssel</strong> (Anmeldedaten) und füge ihn oben ein. Für den Kanal die <code>channelId</code> (UC...) verwenden.',
 	'364d1ba1' => 'Ohne Zugangsdaten werden Kanäle weiterhin mit Status „nicht verfügbar" und einem Direktlink gelistet.',
 	'ed9e84ae' => 'Kanal öffnen',
+	'd0fa95ef' => 'Ein Wert ist verschlüsselt gespeichert. Leer lassen, um ihn zu behalten.',
+	'ddb5f763' => 'Gespeicherten Wert löschen',
 ];

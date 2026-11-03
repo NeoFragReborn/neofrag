@@ -21,7 +21,9 @@ function url($url = ''): string
  */
 function nf_url_sure(string $url): bool
 {
-	$nette = (string) preg_replace('/[\x00-\x20\x7f]+/', '', $url);
+	// L'adresse DÉCODÉE : rangée codée (`javascript&#58;…`, par l'API ou un import), elle passait le contrôle, puis
+	// nf_texte() la décodait dans le href (audit du 2026-11-02).
+	$nette = (string) preg_replace('/[\x00-\x20\x7f]+/', '', nf_texte_brut(nf_texte_brut($url)));
 
 	if (preg_match('#^([a-z][a-z0-9+.\-]*):#i', $nette, $schema))
 	{

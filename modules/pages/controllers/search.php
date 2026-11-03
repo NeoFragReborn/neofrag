@@ -27,7 +27,13 @@ class Search extends Controller_Module
 	{
 		// ACL par page (access_page) : ne pas exposer titre/URL des pages restreintes dans la recherche
 		// (le contenu reste protégé par le checker, mais titre+URL fuiteraient sinon). Cf. index.php.
-		$pages = array_filter($this->db->select('page_id')->from('nf_pages')->where('published', TRUE)->get(), function($page_id){
+		// Une page programmée ne se trouve qu'à sa date, sauf pour qui la gère (audit du 2026-11-02).
+		$parues_seules = !$this->model('pages')->peut_gerer();
+
+		$this->db->select('page_id')->from('nf_pages')->where('published', TRUE);
+		$this->model('pages')->filtrer_parues($parues_seules);
+
+		$pages = array_filter($this->db->get(), function($page_id){
 			return $this->access('pages', 'access_page', $page_id);
 		});
 

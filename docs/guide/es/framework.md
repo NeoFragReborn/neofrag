@@ -223,11 +223,11 @@ sitio (`nf_timezone`), si no la zona horaria de almacenamiento. Todo está en `n
 
 - **Bootstrap 5.3**, **sin jQuery**. Las clases de rejilla llevan siempre un punto de ruptura (`col-12 col-lg-8`);
   `tools/check-classes-bs4.php` rechaza las clases de Bootstrap 4.
-- **CSP estricta basada en nonce**: cada respuesta HTML lleva un nonce aleatorio, puesto en cada `<script>` en línea por
-  el filtro de `index.php`, y `script-src` solo permite `'self'`, ese nonce, los orígenes del proveedor de captcha
+- **CSP estricta basada en nonce**: cada respuesta HTML lleva un nonce aleatorio, que lleva cada `<script>` en línea,
+  puesto por el código que lo escribe (`nf_nonce_attr()`), y `script-src` solo permite `'self'`, ese nonce, los orígenes del proveedor de captcha
   **activo** — ninguno con ALTCHA, el predeterminado — y Google Analytics **si** hay un ID configurado. **Ningún script
-  desde un CDN.** El JS insertado dinámicamente pasa por `NF.setHtml` / `NF.insertHtml` / `NF.replaceHtml`, que vuelven
-  a ejecutar los `<script>` añadidos con el nonce correcto, también en el iframe del Editor en vivo.
+  desde un CDN.** El JS insertado dinámicamente pasa por `NF.setHtml` / `NF.insertHtml` / `NF.replaceHtml`, que solo
+  ejecutan los `<script>` añadidos que llevan el nonce de la página (un fragmento AJAX lo retoma), también en el iframe del Editor en vivo.
 - **`window.NF`**, definido en la plantilla principal, sustituye las pocas primitivas que hacían falta — y nada más (no
   es un mini-jQuery):
 

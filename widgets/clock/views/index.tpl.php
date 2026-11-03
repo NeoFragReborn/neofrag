@@ -35,7 +35,7 @@
 </ul>
 
 <?php if ($clock || $calendar): ?>
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 (function(){
 	// Jour et mois dans la langue de la page (<html lang>), par le navigateur : « Dimanche 5 janvier 2026 »,
 	// « Sunday, January 5, 2026 », « Sonntag, 5. Januar 2026 »… Première lettre en capitale, comme avant.

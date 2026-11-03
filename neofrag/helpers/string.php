@@ -252,6 +252,23 @@ function nf_texte(mixed $texte, int $max = 0): string
 }
 
 /**
+ * Une adresse e-mail laissée par un visiteur, telle que l'administration peut la montrer : entière, sauf sur une
+ * démonstration — tout visiteur y est administrateur, et lisait les adresses que d'autres avaient laissées dans la
+ * newsletter ou une candidature jusqu'à la remise à zéro (audit du 2026-11-02). `a•••@exemple.org` y suffit.
+ */
+function nf_email_visible(string $email): string
+{
+	if (!function_exists('nf_demo') || !nf_demo())
+	{
+		return $email;
+	}
+
+	[$local, $domaine] = array_pad(explode('@', $email, 2), 2, '');
+
+	return mb_substr($local, 0, 1).'•••'.($domaine !== '' ? '@'.$domaine : '');
+}
+
+/**
  * Un CONTENU — ce qu'un administrateur a écrit, le nom d'un groupe… — passé là où l'on attend un texte de l'interface,
  * comme le titre d'un libellé, que sa bibliothèque traduit. Rendu tel quel : lang() laisse passer un objet.
  *

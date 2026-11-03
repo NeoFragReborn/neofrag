@@ -40,6 +40,7 @@ CREATE TABLE `nf_user` (
   `deleted` enum('0','1') NOT NULL DEFAULT '0',
   `totp_secret` varchar(255) DEFAULT NULL,
   `totp_enabled` tinyint(1) NOT NULL DEFAULT 0,
+  `totp_last_step` int(10) unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `username` (`username`),
   KEY `email` (`email`),
@@ -1124,7 +1125,11 @@ INSERT INTO `nf_migrations` (`id`, `name`, `batch`, `applied_at`) VALUES
 
 -- Les sanctions reliées à Discord : la colonne `origine` de nf_sanctions (site ou discord).
 -- Cf. migrations/2026_10_16_sanctions_discord.
-('73', '2026_10_16_sanctions_discord', '61', '2026-10-16 00:00:00');
+('73', '2026_10_16_sanctions_discord', '61', '2026-10-16 00:00:00'),
+
+-- La double authentification sans rejeu : la colonne `totp_last_step` de nf_user.
+-- Cf. migrations/2026_11_02_totp_anti_rejeu.
+('74', '2026_11_02_totp_anti_rejeu', '62', '2026-11-02 00:00:00');
 
 
 SET FOREIGN_KEY_CHECKS = 1;

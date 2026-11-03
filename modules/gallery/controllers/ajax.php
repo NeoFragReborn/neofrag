@@ -46,7 +46,8 @@ class Ajax extends Controller_Module
 
 	public function image($image)
 	{
-		return $this->modal($image['title'], 'far fa-image')
+		// Le titre saisi, échappé et hors traduction (audit du 2026-11-02).
+		return $this->modal($this->no_translate(nf_texte($image['title'])), 'far fa-image')
 					->large()
 					->body($this->view('image', [
 						'original_file_id' => $image['original_file_id']

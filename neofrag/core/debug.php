@@ -139,7 +139,7 @@ class Debug extends Core
 	}
 
 	static function debug_to_console($data) {
-		echo "<script>console.log('Debug Objects: " . json_encode($data) . "' );</script>";
+		echo '<script'.nf_nonce_attr().'>console.log("Debug Objects:", '.json_encode($data, JSON_HEX_TAG).');</script>';
 	}
 
 	public function timeline()

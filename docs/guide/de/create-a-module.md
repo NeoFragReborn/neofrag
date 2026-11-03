@@ -187,7 +187,8 @@ anderen ausführbaren Schemata ablehnt (siehe [Das Framework](framework.md#siche
 **Das Frontend ist Bootstrap 5, ohne jQuery, unter strikter CSP.**
 - Grid-Klassen schreibt man `col-12 col-lg-8`, nie `col-8` allein (das ab 0 px gilt und das Telefon bricht);
   `tools/check-classes-bs4.php` lehnt verschwundene Klassen von Bootstrap 4 ab.
-- Ein Inline-`<script>` in einer View erhält automatisch das **Nonce** der Antwort (Filter von `index.php`); eine
+- Ein Inline-`<script>` in einer View trägt das **Nonce** der Antwort,
+  `<script<?php echo nf_nonce_attr() ?>>` — ohne es lehnt der Browser es ab; eine
   JS-Datei lädt man mit `->js('name')` (Ordner `js/` des Moduls).
 - Schreibe das JavaScript mit den Primitiven des Kerns — `NF.ready`, `NF.data(el, 'schlüssel')`,
   `NF.ajax({url, method, data, dataType})`, `NF.post(url, data)`, `NF.setHtml`, `NF.insertHtml`, `NF.replaceHtml` —,

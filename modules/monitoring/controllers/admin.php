@@ -168,7 +168,7 @@ class Admin extends Controller_Module
 			.'<button type="button" class="btn btn-primary btn-sm" id="wm-sudo-ok">'.$this->lang('Valider').'</button></div>'
 			.'</div></div></div>';
 
-		$script = '<script>document.addEventListener("DOMContentLoaded",function(){'
+		$script = '<script'.nf_nonce_attr().'>document.addEventListener("DOMContentLoaded",function(){'
 			.'var SU='.json_encode((string) url('admin/ajax/monitoring/sudo')).',PENDING='.json_encode($pending).';'
 			.'var pass=document.getElementById("wm-sudo-pass"),err=document.getElementById("wm-sudo-err"),modalEl=document.getElementById("wm-sudo-modal");'
 			.'function submit(){NF.post(SU,{password:pass.value}).then(function(r){'

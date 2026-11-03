@@ -39,7 +39,8 @@ class Ajax extends Controller_Module
 
 			foreach (NeoFrag()->model2('addon')->get('module') as $module)
 			{
-				if (!($sc = @$module->controller('search')) || !method_exists($sc, 'suggest') || !($columns = $sc->search()))
+				// Un module désactivé ne se cherche plus (audit du 2026-11-02).
+				if (!$module->is_enabled() || !($sc = @$module->controller('search')) || !method_exists($sc, 'suggest') || !($columns = $sc->search()))
 				{
 					continue;
 				}

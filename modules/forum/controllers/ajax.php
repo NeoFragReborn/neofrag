@@ -24,9 +24,13 @@ class Ajax extends Controller_Module
 
 	public function _topic_move($topic_id, $forum_id)
 	{
+		// Seuls les forums des catégories où ce modérateur peut déplacer (droit `category_move`) : la liste montrait — et
+		// l'action acceptait — tous les forums qu'il pouvait lire (audit du 2026-11-02). Le formulaire n'accepte que les
+		// valeurs de cette liste (`data()`), et la vérification ci-dessous le redit.
 		$forums = [];
+		$arbre  = array_filter($this->model()->get_forums_tree(), fn ($category_id) => $this->access('forum', 'category_move', $category_id), ARRAY_FILTER_USE_KEY);
 
-		foreach ($this->model()->get_forums_tree() as $category_id => $category)
+		foreach ($arbre as $category_id => $category)
 		{
 			foreach ($category['forums'] as $f_id => $forum)
 			{
@@ -38,13 +42,18 @@ class Ajax extends Controller_Module
 					->body($this->view('move', [
 						'topic_id'   => $topic_id,
 						'current'    => $forum_id,
-						'categories' => $this->model()->get_forums_tree()
+						'categories' => $arbre
 					]))
 					->callback($this->form2()
 									->rule($this->form_radio('forum_id')
 												->data(array_flip($forums))
-												->check(function($post) use ($forum_id){
+												->check(function($post) use ($forum_id, $forums){
 													if ($forum_id == $post['forum_id'])
+													{
+														return $this->lang('Veuillez choisir un forum différent');
+													}
+
+													if (!in_array((int) $post['forum_id'], array_map('intval', $forums), TRUE))
 													{
 														return $this->lang('Veuillez choisir un forum différent');
 													}

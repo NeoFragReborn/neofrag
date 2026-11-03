@@ -36,11 +36,11 @@
 					{
 					?>
 					<div class="col-<?php echo ceil(12 / $display_number) ?> partner-item">
-						<a href="<?php echo url('partners/'.$partners[$i]['partner_id'].'/'.$partners[$i]['name']) ?>" target="_blank">
+						<a href="<?php echo url('partners/'.$partners[$i]['partner_id'].'/'.$partners[$i]['name']) ?>" target="_blank"<?php /* la page ouverte ne pilote pas celle-ci (audit du 2026-11-02) */ ?> rel="noopener">
 							<?php if ($image_id = $partners[$i]['logo_'.$display_style]): ?>
 							<img class="logo" src="<?php echo NeoFrag()->model2('file', $image_id)->path() ?>" alt="" />
 							<?php else: ?>
-							<?php echo $partners[$i]['title'] ?>
+							<?php echo nf_texte($partners[$i]['title']) /* échappé (audit du 2026-11-02) */ ?>
 							<?php endif ?>
 						</a>
 					</div>

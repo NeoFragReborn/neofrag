@@ -96,6 +96,8 @@ class Admin extends Controller_Module
 })();
 </script>
 JS;
+		// Le nonce, posé à l'écriture (audit du 2026-11-02).
+		$preset_js = '<script'.nf_nonce_attr().'>'.substr($preset_js, strlen('<script>'));
 
 		return $cards.$filter_card.$chart_card.$preset_js;
 	}

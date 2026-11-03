@@ -230,7 +230,9 @@ class Webhooks extends Module
 		$host  = $parts['host'] ?? '';
 		$port  = $parts['port'] ?? (strtolower($parts['scheme'] ?? '') === 'https' ? 443 : 80);
 
-		if (!$host || !($ip = $this->_resolve_public_ip($host)))
+		// Les ports du web seulement, comme nf_fetch_public_url() : un autre faisait du bouton « Tester » une sonde des
+		// ports de n'importe quelle machine publique (audit du 2026-11-02).
+		if (!$host || !in_array((int)$port, [80, 443], TRUE) || !($ip = $this->_resolve_public_ip($host)))
 		{
 			return ['ok' => FALSE, 'status' => NULL, 'error' => 'ssrf_blocked'];
 		}

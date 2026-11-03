@@ -24,7 +24,8 @@
 			<?php echo $comment->user() ? $comment->user->link() : $this->lang('Visiteur') ?>
 			<small><?php echo icon('far fa-clock').' '.$comment->date ?></small>
 		</h6>
-		<?php echo !$comment->deleted_at ? strtolink(sanitize_html(nl2br($comment->content)), TRUE) : '<i>'.$this->lang('Message supprimé').'</i>' ?>
+		<?php /* bbcode() fait les liens AVANT le nettoyage : après, un « " » resté brut dans le texte sortait dans href="…" et
+		   y posait ses attributs (audit du 2026-11-02) */ echo !$comment->deleted_at ? bbcode($comment->content) : '<i>'.$this->lang('Message supprimé').'</i>' ?>
 		<?php if (!$comment->deleted_at && ($r = $this->module('reactions'))): ?>
 		<div class="mt-2"><?php echo $r->bar('comment', $comment->id) ?></div>
 		<?php endif ?>

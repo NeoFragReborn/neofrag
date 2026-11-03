@@ -31,4 +31,5 @@ return [
 	'48b614a4' => 'Offline',
 	'f0fd889d' => 'players',
 	'808ea154' => 'Player list',
+	'556c3635' => 'A local or private address (localhost, 127.0.0.1, 192.168…, 10…) is refused: the server must be reachable on the Internet.',
 ];

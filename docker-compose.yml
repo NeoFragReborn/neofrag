@@ -1,8 +1,11 @@
+# Un poste de DÉVELOPPEMENT, jamais un serveur : mots de passe connus, phpMyAdmin ouvert en root, boîte à e-mails
+# sans accès. Chaque port n'écoute donc que sur la machine elle-même (127.0.0.1) — publiés sur toutes ses adresses, ils
+# s'ouvraient au réseau entier si quelqu'un le lançait sur un serveur (audit du 2026-11-02).
 services:
   web:
     build: .
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./:/var/www/html
       - php-errors:/var/log
@@ -35,7 +38,7 @@ services:
       PMA_PASSWORD: rootpass
       UPLOAD_LIMIT: 64M
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     depends_on:
       - db
     restart: unless-stopped
@@ -43,8 +46,8 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
     restart: unless-stopped
 
 volumes:

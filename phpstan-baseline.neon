@@ -255,7 +255,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property NF\\Modules\\Addons\\Controllers\\Admin_Ajax\:\:\$modal\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 5
 			path: modules/addons/controllers/admin_ajax.php
 
 		-
@@ -266,6 +266,12 @@ parameters:
 
 		-
 			message: '#^Call to an undefined method NF\\Modules\\Addons\\Controllers\\Admin_Ajax\:\:form_file\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/addons/controllers/admin_ajax.php
+
+		-
+			message: '#^Call to an undefined method NF\\Modules\\Addons\\Controllers\\Admin_Ajax\:\:form_password\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: modules/addons/controllers/admin_ajax.php
@@ -811,6 +817,30 @@ parameters:
 			path: modules/classifieds/controllers/index.php
 
 		-
+			message: '#^Call to an undefined method NF\\NeoFrag\\Addons\\Module\:\:veut\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/classifieds/controllers/index.php
+
+		-
+			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:create_conversation\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/classifieds/controllers/index.php
+
+		-
+			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:send_message\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/classifieds/controllers/index.php
+
+		-
+			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
+			identifier: arguments.count
+			count: 2
+			path: modules/classifieds/controllers/index.php
+
+		-
 			message: '#^Variable \$annonces might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
@@ -1145,12 +1175,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: modules/donations/views/index.tpl.php
-
-		-
-			message: '#^Access to an undefined property NF\\Modules\\Emails\\Controllers\\Admin\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 3
-			path: modules/emails/controllers/admin.php
 
 		-
 			message: '#^Call to an undefined method NF\\Modules\\Emails\\Controllers\\Admin\:\:form_email\(\)\.$#'
@@ -1843,6 +1867,18 @@ parameters:
 			path: modules/forum/controllers/admin.php
 
 		-
+			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:categorie_du_forum\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/forum/controllers/admin.php
+
+		-
+			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:categories_lisibles\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/forum/controllers/admin.php
+
+		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:delete_attachment\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -1947,7 +1983,7 @@ parameters:
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 21
+			count: 23
 			path: modules/forum/controllers/admin.php
 
 		-
@@ -2025,7 +2061,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_forums_tree\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 1
 			path: modules/forum/controllers/ajax.php
 
 		-
@@ -2043,7 +2079,7 @@ parameters:
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 6
+			count: 5
 			path: modules/forum/controllers/ajax.php
 
 		-
@@ -2249,12 +2285,6 @@ parameters:
 			identifier: arguments.count
 			count: 17
 			path: modules/forum/controllers/index.php
-
-		-
-			message: '#^Access to an undefined property NF\\Modules\\Forum\\Forum\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 2
-			path: modules/forum/forum.php
 
 		-
 			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$forum_attachments_mimes\.$#'
@@ -3643,12 +3673,6 @@ parameters:
 			path: modules/moderation/controllers/index.php
 
 		-
-			message: '#^Access to an undefined property NF\\Modules\\Moderation\\Moderation\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/moderation/moderation.php
-
-		-
 			message: '#^Variable \$stats might not be defined\.$#'
 			identifier: variable.undefined
 			count: 8
@@ -3887,12 +3911,6 @@ parameters:
 			identifier: arguments.count
 			count: 1
 			path: modules/monitoring/controllers/index.php
-
-		-
-			message: '#^Access to an undefined property NF\\Modules\\Monitoring\\Models\\Monitoring\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/monitoring/models/monitoring.php
 
 		-
 			message: '#^Variable \$backups might not be defined\.$#'
@@ -4435,18 +4453,6 @@ parameters:
 			path: modules/news/views/search/index.tpl.php
 
 		-
-			message: '#^Access to an undefined property NF\\Modules\\Newsletter\\Controllers\\Index\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/newsletter/controllers/index.php
-
-		-
-			message: '#^Access to an undefined property NF\\Modules\\Newsletter\\Models\\Newsletter\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/newsletter/models/newsletter.php
-
-		-
 			message: '#^Call to an undefined method NF\\Modules\\Notifications\\Controllers\\Ajax_Checker\:\:ajax\(\)\.$#'
 			identifier: method.notFound
 			count: 4
@@ -4555,6 +4561,18 @@ parameters:
 			path: modules/pages/controllers/admin_checker.php
 
 		-
+			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:filtrer_parues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/pages/controllers/index.php
+
+		-
+			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:peut_gerer\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/pages/controllers/index.php
+
+		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:render_block\(\)\.$#'
 			identifier: method.notFound
 			count: 2
@@ -4569,8 +4587,20 @@ parameters:
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 3
+			count: 5
 			path: modules/pages/controllers/index.php
+
+		-
+			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:filtrer_parues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/pages/controllers/search.php
+
+		-
+			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:peut_gerer\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/pages/controllers/search.php
 
 		-
 			message: '#^Variable \$page_id might not be defined\.$#'
@@ -4792,12 +4822,6 @@ parameters:
 			message: '#^Access to an undefined property NF\\Modules\\Recruits\\Controllers\\Admin\:\:\$array\.$#'
 			identifier: property.notFound
 			count: 2
-			path: modules/recruits/controllers/admin.php
-
-		-
-			message: '#^Access to an undefined property NF\\Modules\\Recruits\\Controllers\\Admin\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
 			path: modules/recruits/controllers/admin.php
 
 		-
@@ -5839,12 +5863,6 @@ parameters:
 			path: modules/talks/controllers/index.php
 
 		-
-			message: '#^Access to an undefined property NF\\Modules\\Talks\\Talks\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/talks/talks.php
-
-		-
 			message: '#^Variable \$conversations might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
@@ -6363,12 +6381,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property NF\\Modules\\User\\Controllers\\Ajax\:\:\$modal\.$#'
 			identifier: property.notFound
-			count: 1
-			path: modules/user/controllers/ajax.php
-
-		-
-			message: '#^Call to an undefined method NF\\Modules\\User\\Controllers\\Ajax\:\:anti_flood\(\)\.$#'
-			identifier: method.notFound
 			count: 1
 			path: modules/user/controllers/ajax.php
 
@@ -7393,12 +7405,6 @@ parameters:
 			path: neofrag/libraries/mysqldump.php
 
 		-
-			message: '#^Variable \$i might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: neofrag/libraries/mysqldump.php
-
-		-
 			message: '#^Access to an undefined property NF\\NeoFrag\\Addons\\Module\:\:\$pagination\.$#'
 			identifier: property.notFound
 			count: 1
@@ -7755,7 +7761,7 @@ parameters:
 		-
 			message: '#^Variable \$settings might not be defined\.$#'
 			identifier: variable.undefined
-			count: 35
+			count: 27
 			path: widgets/about/views/about.tpl.php
 
 		-
@@ -9271,12 +9277,6 @@ parameters:
 			path: widgets/teamspeak/views/admin.tpl.php
 
 		-
-			message: '#^Variable \$query_pass might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: widgets/teamspeak/views/admin.tpl.php
-
-		-
 			message: '#^Variable \$query_port might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
@@ -9355,12 +9355,6 @@ parameters:
 			path: widgets/twitch/controllers/index.php
 
 		-
-			message: '#^Variable \$api_key might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: widgets/twitch/views/admin.tpl.php
-
-		-
 			message: '#^Variable \$channels might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
@@ -9368,12 +9362,6 @@ parameters:
 
 		-
 			message: '#^Variable \$client_id might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: widgets/twitch/views/admin.tpl.php
-
-		-
-			message: '#^Variable \$client_secret might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
 			path: widgets/twitch/views/admin.tpl.php

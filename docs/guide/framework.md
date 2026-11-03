@@ -236,11 +236,11 @@ membre (`nf_user_profile.timezone`, appliqué à l'ouverture de la session), sin
 
 - **Bootstrap 5.3**, **sans jQuery**. Les classes de grille portent toujours un point de rupture
   (`col-12 col-lg-8`) ; `tools/check-classes-bs4.php` refuse les classes de Bootstrap 4.
-- **CSP stricte à nonce** : chaque réponse HTML porte un nonce aléatoire, posé sur tous les `<script>`
-  inline par le filtre d'`index.php`, et `script-src` n'autorise que `'self'`, ce nonce, les origines
+- **CSP stricte à nonce** : chaque réponse HTML porte un nonce aléatoire, porté par chaque `<script>`
+  inline, posé par le code qui l'écrit (`nf_nonce_attr()`), et `script-src` n'autorise que `'self'`, ce nonce, les origines
   du fournisseur de captcha **actif** — aucune avec ALTCHA, le défaut — et Google Analytics **si** un
   identifiant est configuré. **Aucun script depuis un CDN.** Le JS inséré dynamiquement passe par `NF.setHtml` / `NF.insertHtml` / `NF.replaceHtml`, qui
-  ré-exécutent les `<script>` ajoutés avec le bon nonce, y compris dans l'iframe de l'éditeur en direct.
+  n'exécutent que les `<script>` ajoutés qui portent le nonce de la page (un fragment AJAX le reprend), y compris dans l'iframe de l'éditeur en direct.
 - **`window.NF`**, défini dans le gabarit principal, remplace les quelques primitives dont on avait
   besoin — et rien de plus (ce n'est pas un mini-jQuery) :
 

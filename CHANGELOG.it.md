@@ -13,6 +13,64 @@ Michaël BILCOT e Jérémy VALENTIN — un progetto open source con licenza LGPL
 
 ---
 
+## [1.2.55] — 2026-11-02
+
+### Sicurezza
+
+Una revisione di sicurezza completa del nucleo, dei moduli, dei widget e dei temi. Nessuna falla critica; tutto ciò
+che ha trovato è corretto in questa versione.
+
+- **Aggiornamenti e marketplace firmati.** I manifesti dell'aggiornamento del nucleo e il catalogo del marketplace sono
+  ora firmati (Ed25519); un sito rifiuta un file la cui firma manca o non corrisponde. Finora si verificava solo
+  l'impronta di ogni archivio, e veniva dallo stesso server dell'archivio.
+- **La politica di sicurezza dei contenuti ferma uno script iniettato.** Il nonce non viene più aggiunto a ogni
+  `<script>` della pagina: lo portano solo gli script scritti dal sito, e le finestre e gli elenchi ricaricati eseguono
+  solo quelli. La politica è inviata anche sulle pagine senza script.
+- **File caricati.** Un `.js` o un `.css` depositato nei caricamenti non viene mai interpretato dal server;
+  un'immagine viene salvata con l'estensione del suo tipo reale; i file che un browser eseguirebbe (`.js`, `.css`,
+  `.xml`…) sono rifiutati; una rinomina nel gestore file non può più impostare un'estensione rifiutata; i file del
+  gestore non sono più serviti direttamente, ma dal sito, secondo il diritto di leggerli.
+- **Installazione.** La procedura di installazione appartiene al browser che l'ha iniziata: un altro visitatore non
+  può più completarla al suo posto.
+- **Accesso e sessioni.** Un codice di autenticazione a due fattori vale una sola volta, in una finestra più stretta;
+  il database non conserva più l'identificativo di sessione, solo la sua impronta, che cambia alla disconnessione; i
+  limiti di tentativi contano correttamente anche con tentativi simultanei; dietro un proxy dichiarato, l'indirizzo
+  del visitatore non è più falsificabile.
+- **Amministrazione.** Installare un addon da un archivio chiede la password webmaster; i link delle e-mail partono
+  sempre dall'indirizzo del sito fissato all'installazione.
+- **Pagamenti Stripe.** Un pagamento viene accreditato solo quando il denaro è incassato: un addebito SEPA o un
+  bonifico al suo arrivo, non più appena termina il pagamento.
+- **Forum e messaggi.** Un messaggio rimosso dalla moderazione non può più essere ripubblicato dal suo autore, né un
+  messaggio segnalato modificato prima dell'esame; una discussione con risposte di altri membri può essere eliminata
+  solo dalla moderazione; le menzioni sono limitate e avvisano solo chi può leggere la discussione; la pubblicazione ha
+  un limite di frequenza; non si può più invitare un terzo in una conversazione a due.
+- **Sondaggi.** Il voto è riservato ai membri connessi.
+- **Widget.** Il nome annunciato da un server di gioco o da TeamSpeak viene sanificato; un server di gioco spento non
+  rallenta più le pagine; i segreti di TeamSpeak, Twitch e YouTube sono salvati cifrati e non più mostrati; i widget
+  server di gioco e TeamSpeak rifiutano un indirizzo privato.
+- **Inoltre**: testi sanificati alla visualizzazione (galleria, commenti, titoli, nomi utente); un annuncio approvato
+  che viene modificato torna in moderazione; una pagina programmata resta nascosta fino alla sua data; i contatori di
+  clic non si possono più gonfiare; l'esportazione CSV dei membri non lascia più passare formule; il libro degli ospiti
+  non conserva più l'indirizzo IP; la ricerca ha un limite di frequenza; i webhook puntano solo alle porte 80 e 443.
+
+### Modificato
+
+- **Da fare dopo l'aggiornamento**:
+  - ogni membro accede di nuovo una volta: le sessioni aperte prima dell'aggiornamento non sono più riconosciute;
+  - se accettate pagamenti Stripe, aggiungete l'evento `checkout.session.async_payment_succeeded` al webhook
+    dichiarato su Stripe (l'amministrazione dei pagamenti lo ricorda).
+- L'installazione da riga di comando richiede `--site-url`.
+- Per gli autori di temi e addon: uno `<script>` scritto in una vista porta il nonce,
+  `<script<?php echo nf_nonce_attr() ?>>`; senza, il browser lo rifiuta. Gli script serviti dal sito (`src`) non ne
+  hanno bisogno.
+- Dipendenze aggiornate (league/commonmark 2.10.7 e le librerie che usa); `docker-compose.yml`, pensato per lo
+  sviluppo, ascolta ora solo sulla macchina stessa.
+
+### Documentazione
+
+- La pagina iniziale della documentazione non ripete più cinque volte la riga «Leggi in un'altra
+  lingua»; il controllo della documentazione ora rifiuta un paragrafo che copia il precedente.
+
 ## [1.2.54] — 2026-10-17
 
 ### Sicurezza
@@ -1128,7 +1186,7 @@ un membro connesso può di nuovo leggere e scrivere nel forum.
   fumetto di un grado non rivela più il punteggio di karma.
 - **Su un sito demo, il widget «Attività del forum» non mostra più l'account amministratore creato all'installazione**
   tra i membri online; «Chi è online?» lo lasciava già fuori.
-- **Un sito web inserito senza «https://» in un profilo porta ora a quel sito web**: diventava un link a una pagina del
+- **Un sito web inserito senza «`https://`» in un profilo porta ora a quel sito web**: diventava un link a una pagina del
   sito stesso.
 - **Un aggiornamento non sovrascrive più il catalogo del sito che serve il marketplace.** Il pacchetto di aggiornamento
   portava un vecchio catalogo, generato alla 1.2.22: messo su quel sito, non corrispondeva più agli archivi, e ogni

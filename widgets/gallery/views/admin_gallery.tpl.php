@@ -8,7 +8,7 @@
 			<div class="col-12 col-lg-6">
 				<select class="form-select" name="settings[category_id]" id="settings-category">
 					<?php foreach ($categories as $category): ?>
-						<option value="<?php echo $category['category_id'] ?>"<?php if ($category_id == $category['category_id']) echo ' selected="selected"' ?>><?php echo $category['title'] ?></option>
+						<option value="<?php echo $category['category_id'] ?>"<?php if ($category_id == $category['category_id']) echo ' selected="selected"' ?>><?php echo nf_texte($category['title']) /* échappé (audit du 2026-11-02) */ ?></option>
 					<?php endforeach ?>
 				</select>
 			</div>

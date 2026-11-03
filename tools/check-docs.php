@@ -35,7 +35,17 @@ declare(strict_types=1);
  *      nomme pas le mainteneur par son pseudo, hors de son crédit (« maintenue par … ») : la copie
  *      publique ne les porte pas, le renvoi y serait mort. Le 2026-10-04, la politique de sécurité
  *      publique renvoyait encore à un audit et à une fiche internes, et annonçait comme limite une
- *      purge faite depuis un mois.
+ *      purge faite depuis un mois ;
+ *   8. aucune ADRESSE COLLÉE à un guillemet typographique hors du code : « «https://» » ou « „https://“ »
+ *      se lit, pour le vérificateur de liens de la CI publique (lychee), comme une adresse dont le site
+ *      serait le guillemet — `https://xn--yba/`. Les journaux traduits en portaient quatre : la CI
+ *      publique de `neofrag` est restée rouge du 12 au 20 octobre 2026 sans que personne le voie. Entre
+ *      accents graves (`https://`), l'adresse est du code et le vérificateur la laisse ;
+ *   9. aucun PARAGRAPHE RÉPÉTÉ dans un même document : deux paragraphes qui se suivent ne se recopient
+ *      pas, ni à l'identique ni en s'allongeant. Chacune des quatre traductions du wiki (2026-10-14) a
+ *      AJOUTÉ sa ligne « Lire dans une autre langue » au lieu de remplacer la précédente : l'accueil du
+ *      guide public, et donc du wiki, l'a portée cinq fois jusqu'au 2026-10-20 — la règle 5 ne compare
+ *      que des documents différents, et des phrases de plus de 80 caractères.
  *
  * Usage
  * -----
@@ -522,6 +532,92 @@ foreach ($documents as $fichier)
             {
                 $erreurs[] = sprintf("%s:%d — %s : la copie publique ne l'a pas", $rel($fichier), $i + 1, $quoi);
             }
+        }
+    }
+}
+
+// ══ 8. Aucune adresse collée à un guillemet typographique ══════════════════════════════════════════
+// Les guillemets ASCII et les espaces terminent une adresse pour lychee ; les guillemets typographiques, non.
+const ADRESSE_COLLEE = '/https?:\/\/(?=[«»“”„‟‘’‚‹›])/u';
+
+foreach ($documents as $fichier)
+{
+    if (str_contains($fichier, '/docs/internal/'))
+    {
+        continue;
+    }
+
+    $bloc = FALSE;
+
+    foreach (file($fichier, FILE_IGNORE_NEW_LINES) ?: [] as $i => $ligne)
+    {
+        if (preg_match('/^\s*(```|~~~)/', $ligne))
+        {
+            $bloc = !$bloc;
+            continue;
+        }
+
+        $verifie++;
+
+        if (!$bloc && preg_match(ADRESSE_COLLEE, (string) preg_replace('/`[^`]*`/', '', $ligne)))
+        {
+            $erreurs[] = sprintf("%s:%d — une adresse collée à un guillemet (« «https://» ») : le vérificateur de liens la lit comme un site ; l'écrire entre accents graves", $rel($fichier), $i + 1);
+        }
+    }
+}
+
+// ══ 9. Aucun paragraphe répété dans un même document ═════════════════════════════════════════════
+// Un paragraphe = des lignes entre deux lignes vides, hors des blocs de code et des tableaux.
+foreach ($documents as $fichier)
+{
+    $paragraphes = [];   // [ligne de début, texte normalisé]
+    $courant     = '';
+    $debut       = 0;
+    $bloc        = FALSE;
+
+    foreach (file($fichier, FILE_IGNORE_NEW_LINES) ?: [] as $i => $ligne)
+    {
+        $nue = trim($ligne);
+
+        if (preg_match('/^(```|~~~)/', $nue))
+        {
+            $bloc = !$bloc;
+        }
+
+        if ($bloc || $nue === '' || str_starts_with($nue, '|') || preg_match('/^(```|~~~)/', $nue))
+        {
+            if ($courant !== '')
+            {
+                $paragraphes[] = [$debut, $courant];
+            }
+
+            $courant = '';
+            continue;
+        }
+
+        if ($courant === '')
+        {
+            $debut = $i + 1;
+        }
+
+        $courant = trim($courant.' '.(string) preg_replace('/\s+/', ' ', $nue));
+    }
+
+    if ($courant !== '')
+    {
+        $paragraphes[] = [$debut, $courant];
+    }
+
+    for ($n = 1, $total = count($paragraphes); $n < $total; $n++)
+    {
+        [, $avant]          = $paragraphes[$n - 1];
+        [$ligne, $celui_ci] = $paragraphes[$n];
+        $verifie++;
+
+        if (mb_strlen($avant) >= 20 && str_starts_with($celui_ci, $avant))
+        {
+            $erreurs[] = sprintf("%s:%d — ce paragraphe recopie le précédent%s : garder la dernière version, retirer l'autre\n      > %s",
+                $rel($fichier), $ligne, $celui_ci === $avant ? '' : ' en l\'allongeant', mb_strimwidth($avant, 0, 110, '…'));
         }
     }
 }

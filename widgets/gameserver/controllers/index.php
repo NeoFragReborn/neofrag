@@ -7,12 +7,14 @@ declare(strict_types=1);
 namespace NF\Widgets\Gameserver\Controllers;
 
 use NF\NeoFrag\Loadables\Controllers\Widget as Controller_Widget;
+use NF\Widgets\Gameserver\Lib\Adresse;
 use xPaw\SourceQuery\SourceQuery;
 use xPaw\SourceQuery\Exception\SourceQueryException;
 
 class Index extends Controller_Widget
 {
-	const CACHE_TTL = 60;
+	const CACHE_TTL     = 60;
+	const NEG_CACHE_TTL = 60; // après un échec, ne pas refaire la requête bloquante à chaque rendu
 
 	public function index($settings = [])
 	{
@@ -41,7 +43,8 @@ class Index extends Controller_Widget
 		if (!$data || empty($data['online']))
 		{
 			return $this->panel()
-						->heading($label ?: $this->lang('Serveur de jeu'), $this->_engine_icon($engine))
+						// Le titre personnalisé est un contenu : échappé, jamais traduit (audit du 2026-11-02).
+						->heading($label !== '' ? $this->no_translate(nf_texte($label)) : $this->lang('Serveur de jeu'), $this->_engine_icon($engine))
 						->body($this->view('index', [
 							'engine'  => $engine,
 							'host'    => $host,
@@ -53,7 +56,8 @@ class Index extends Controller_Widget
 		}
 
 		return $this->panel()
-					->heading($label ?: ($data['name'] ?? $host.':'.$port), $this->_engine_icon($engine))
+					// Le nom vient du serveur de jeu, qui l'annonce comme il veut : il s'échappe, et ne se traduit pas (audit du 2026-11-02).
+					->heading($this->no_translate(nf_texte($label ?: ($data['name'] ?? $host.':'.$port))), $this->_engine_icon($engine))
 					->body($this->view('index', [
 						'engine'  => $engine,
 						'host'    => $host,
@@ -78,6 +82,7 @@ class Index extends Controller_Widget
 	{
 		$cache_dir  = 'cache/widget_gameserver';
 		$cache_file = $cache_dir.'/'.md5($engine.'|'.$host.'|'.$port).'.json';
+		$fail_file  = $cache_dir.'/'.md5($engine.'|'.$host.'|'.$port).'.fail';
 
 		// Use cache if fresh
 		if (is_file($cache_file) && (time() - filemtime($cache_file)) < self::CACHE_TTL)
@@ -85,6 +90,25 @@ class Index extends Controller_Widget
 			$json = file_get_contents($cache_file);
 			$cached = @json_decode($json, TRUE);
 			if (is_array($cached)) return $cached;
+		}
+
+		// Cache négatif, comme TeamSpeak : un serveur éteint faisait attendre la fin du délai UDP à CHAQUE page qui porte
+		// le widget, l'ancien cache rendu sans être daté de nouveau (audit du 2026-11-02).
+		if (is_file($fail_file) && (time() - filemtime($fail_file)) < self::NEG_CACHE_TTL)
+		{
+			$cached = is_file($cache_file) ? @json_decode((string)file_get_contents($cache_file), TRUE) : NULL;
+			return is_array($cached) ? $cached : ['online' => FALSE];
+		}
+
+		// Avant CHAQUE requête, l'hôte doit encore mener à une adresse publique : il a été vérifié à l'enregistrement,
+		// mais un nom peut changer d'adresse depuis. La requête A2S part vers l'adresse vérifiée, pas vers le nom
+		// (lib/adresse.php, audit du 2026-11-02).
+		if (!($ip = Adresse::publique((string) $engine, (string) $host)))
+		{
+			if (!is_dir($cache_dir)) @mkdir($cache_dir, 0775, TRUE);
+			@touch($fail_file);
+
+			return ['online' => FALSE];
 		}
 
 		// Live query
@@ -100,11 +124,15 @@ class Index extends Controller_Widget
 			}
 			else // source / goldsource
 			{
-				$data = $this->_query_a2s($host, $port, $engine === 'goldsource' ? SourceQuery::GOLDSOURCE : SourceQuery::SOURCE);
+				$data = $this->_query_a2s($ip, $port, $engine === 'goldsource' ? SourceQuery::GOLDSOURCE : SourceQuery::SOURCE);
+				$data['host'] = $host; // l'adresse montrée reste celle que l'administrateur a saisie
 			}
 		}
 		catch (\Throwable $e)
 		{
+			if (!is_dir($cache_dir)) @mkdir($cache_dir, 0775, TRUE);
+			@touch($fail_file);
+
 			// On error, return stale cache if available
 			if (is_file($cache_file))
 			{
@@ -117,6 +145,11 @@ class Index extends Controller_Widget
 
 		if (!is_dir($cache_dir)) @mkdir($cache_dir, 0775, TRUE);
 		@file_put_contents($cache_file, json_encode($data));
+
+		if (empty($data['error']))
+		{
+			@unlink($fail_file);
+		}
 
 		return $data;
 	}

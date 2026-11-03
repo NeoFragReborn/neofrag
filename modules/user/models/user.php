@@ -103,7 +103,7 @@ class User extends Model2
 
 		$this->js('popover');
 
-		return '<a data-popover-ajax="'.url('ajax/user/'.$user_id.'/'.url_title($username)).'" href="'.url('///user/'.$user_id.'/'.url_title($username)).'">'.$prefix.$username.'</a>';
+		return '<a data-popover-ajax="'.url('ajax/user/'.$user_id.'/'.url_title($username)).'" href="'.url('///user/'.$user_id.'/'.url_title($username)).'">'.$prefix.nf_texte($username).'</a>'; // échappé à la sortie (audit du 2026-11-02)
 	}
 
 	/**

@@ -15,13 +15,38 @@ class Admin_Ajax extends Controller_Module
 {
 	public function install()
 	{
-		return $this->form2()
+		// Installer un addon, c'est exécuter son code : le mot de passe webmaster est exigé, comme pour modifier les
+		// fichiers du site dans Monitoring. Un administrateur sans lui — une session volée — passait par ici (audit du
+		// 2026-11-02). Une fenêtre sudo déjà ouverte suffit ; sans mot de passe webmaster configuré, rien ne change.
+		$webmaster = new \NF\NeoFrag\Libraries\Webmaster($this);
+		$sudo      = $webmaster->is_configured() && !$webmaster->sudo_active();
+		$form      = $this->form2()
 					->rule($this->form_file('addon')
 								->mime('application/x-zip-compressed')
 								->mime('application/zip')
 								->temp()
-					)
-					->success(function($data){
+					);
+
+		if ($sudo)
+		{
+			$form->rule($this->form_password('webmaster')
+								->title('Action sensible : confirme avec ton mot de passe webmaster.')
+								->value('')
+								->required());
+		}
+
+		return $form
+					->success(function($data) use ($webmaster, $sudo){
+						if ($sudo && empty(($essai = $webmaster->attempt((string) ($data['webmaster'] ?? '')))['ok']))
+						{
+							@unlink((string) $data['addon']);
+							notify(!empty($essai['locked'])
+								? $this->lang('Trop de tentatives. Réessaie dans %d min.', (int) ceil(($essai['retry_after'] ?? 0) / 60))
+								: $this->lang('Mot de passe webmaster incorrect.'), 'danger');
+							$this->modal->dispose();
+							return;
+						}
+
 						$zip = new ZipArchive;
 						if ($zip->open($tmp_file = $data['addon']) === TRUE)
 						{

@@ -57,4 +57,6 @@ return [
 	'f7e50b21' => 'Crea una <strong>clave API</strong> (Credenciales) y pégala arriba. Para el canal, usa su <code>channelId</code> (UC...).',
 	'364d1ba1' => 'Sin credenciales, los canales se listan igualmente con estado «no disponible» y un enlace directo.',
 	'ed9e84ae' => 'Abrir el canal',
+	'd0fa95ef' => 'Hay un valor guardado, cifrado. Déjalo vacío para conservarlo.',
+	'ddb5f763' => 'Borrar el valor guardado',
 ];

@@ -233,7 +233,9 @@ class Gallery extends Model
 		image_resize($thumbnail, 300);
 		image_resize($file['path'], 1250);
 
-		$title = empty($title) ? $file['name'] : $title;
+		// Un titre s'enregistre codé, comme ceux des formulaires : le nom du fichier envoyé, que le membre choisit, sortait
+		// brut en titre de la page, de la fenêtre et du carrousel (audit du 2026-11-02).
+		$title = empty($title) ? utf8_htmlentities(basename((string) $file['name'])) : $title;
 
 		$this->db->insert('nf_gallery_images', [
 			'thumbnail_file_id' => NeoFrag()->model2('file')->static_add($thumbnail, $title)->id,

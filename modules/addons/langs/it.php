@@ -104,4 +104,7 @@ return [
 	'49b5c9a9' => 'Disinstallare il modulo <b>%s</b>?<br />I suoi dati (%d riga/righe) e i suoi file vengono rimossi. I link di menu che vi portano restano: rimuovili in Menu.<br />Subito prima viene fatto un backup delle sue tabelle e dei suoi file nella cartella backups/addons del server.',
 	'3c474181' => '<b>%s</b> disinstallato. Backup: %s',
 	'e431357b' => 'Disinstallare il widget <b>%s</b>?<br />I suoi file vengono rimossi; una copia resta nella cartella backups/addons del server. Dove è posizionato non viene più mostrato — e ritorna se lo reinstalli.',
+	'842f36fc' => 'Azione sensibile: conferma con la tua password webmaster.',
+	'13819793' => 'Password webmaster errata.',
+	'7e5cf42e' => 'Troppi tentativi. Riprova tra %d min.',
 ];

@@ -13,6 +13,64 @@ Michaël BILCOT e Jérémy VALENTIN — um projeto de código aberto com licenç
 
 ---
 
+## [1.2.55] — 2026-11-02
+
+### Segurança
+
+Uma revisão de segurança completa do núcleo, dos módulos, dos widgets e dos temas. Nenhuma falha crítica; tudo o que
+encontrou está corrigido nesta versão.
+
+- **Atualizações e marketplace assinados.** Os manifestos da atualização do núcleo e o catálogo do marketplace são
+  agora assinados (Ed25519); um site recusa um ficheiro cuja assinatura falta ou não corresponde. Até aqui só se
+  verificava a impressão digital de cada arquivo, e vinha do mesmo servidor que o arquivo.
+- **A política de segurança de conteúdo trava um script injetado.** O nonce já não é acrescentado a cada `<script>`
+  da página: só o levam os scripts escritos pelo site, e as janelas e listas recarregadas só executam esses. A
+  política é também enviada nas páginas sem script.
+- **Ficheiros enviados.** Um `.js` ou `.css` depositado nos envios nunca é interpretado pelo servidor; uma imagem é
+  guardada com a extensão do seu tipo real; os ficheiros que um navegador executaria (`.js`, `.css`, `.xml`…) são
+  recusados; uma mudança de nome no gestor de ficheiros já não pode pôr uma extensão recusada; os ficheiros do gestor
+  já não são servidos diretamente, mas pelo site, conforme o direito de os ler.
+- **Instalação.** O assistente de instalação pertence ao navegador que o começou: outro visitante já não a pode
+  terminar no seu lugar.
+- **Ligação e sessões.** Um código de dupla autenticação só serve uma vez, numa janela mais curta; a base já não
+  guarda o identificador de sessão em si, só a sua impressão digital, e muda ao terminar a sessão; os limites de
+  tentativas contam bem mesmo com tentativas simultâneas; atrás de um proxy declarado, o endereço do visitante já não
+  se pode falsificar.
+- **Administração.** Instalar um addon a partir de um arquivo pede a palavra-passe webmaster; as ligações dos e-mails
+  partem sempre do endereço do site fixado na instalação.
+- **Pagamentos Stripe.** Um pagamento só é creditado quando o dinheiro é recebido: um débito SEPA ou uma
+  transferência à chegada, já não logo no fim do pagamento.
+- **Fórum e mensagens.** O autor já não pode voltar a publicar uma mensagem retirada pela moderação, nem alterar uma
+  mensagem denunciada antes da análise; um tópico com respostas de outros membros só pode ser eliminado pela
+  moderação; as menções são limitadas e só avisam quem pode ler o tópico; a publicação tem um limite de ritmo; já não
+  se pode convidar um terceiro para uma conversa a dois.
+- **Sondagens.** O voto está reservado aos membros com sessão iniciada.
+- **Widgets.** O nome anunciado por um servidor de jogo ou TeamSpeak é escapado; um servidor de jogo desligado já não
+  torna as páginas lentas; os segredos de TeamSpeak, Twitch e YouTube são guardados cifrados e já não são mostrados;
+  os widgets de servidor de jogo e TeamSpeak recusam um endereço privado.
+- **E ainda**: textos escapados ao serem mostrados (galeria, comentários, títulos, nomes de utilizador); um anúncio
+  validado que é alterado volta à moderação; uma página programada fica escondida até à sua data; os contadores de
+  cliques já não se podem inflacionar; a exportação CSV dos membros já não deixa passar fórmulas; o livro de visitas já
+  não guarda o endereço IP; a pesquisa tem um limite de ritmo; os webhooks só visam as portas 80 e 443.
+
+### Alterado
+
+- **A fazer depois da atualização**:
+  - cada membro inicia sessão de novo uma vez: as sessões abertas antes da atualização já não são reconhecidas;
+  - se aceita pagamentos Stripe, acrescente o evento `checkout.session.async_payment_succeeded` ao webhook declarado
+    no Stripe (a administração dos pagamentos lembra-o).
+- A instalação por linha de comandos exige `--site-url`.
+- Para autores de temas e addons: um `<script>` escrito numa vista leva o nonce,
+  `<script<?php echo nf_nonce_attr() ?>>`; sem ele, o navegador recusa-o. Os scripts servidos pelo site (`src`) não
+  precisam dele.
+- Dependências atualizadas (league/commonmark 2.10.7 e as bibliotecas que usa); `docker-compose.yml`, pensado para o
+  desenvolvimento, já só escuta na própria máquina.
+
+### Documentação
+
+- A página inicial da documentação já não repete cinco vezes a linha «Ler noutra língua»; a verificação
+  da documentação rejeita agora um parágrafo que copia o anterior.
+
 ## [1.2.54] — 2026-10-17
 
 ### Segurança
@@ -1112,7 +1170,7 @@ um membro com sessão iniciada volta a poder ler e escrever no fórum.
   dica de uma posição já não revela a pontuação de karma.
 - **Num site de demonstração, o widget «Atividade do fórum» já não mostra a conta de administrador criada na
   instalação** entre os membros online; «Quem está online?» já a deixava de fora.
-- **Um sítio web introduzido sem «https://» num perfil leva agora a esse sítio web**: tornava-se uma ligação para uma
+- **Um sítio web introduzido sem «`https://`» num perfil leva agora a esse sítio web**: tornava-se uma ligação para uma
   página do próprio site.
 - **Uma atualização já não substitui o catálogo do site que serve o marketplace.** O pacote de atualização trazia um
   catálogo antigo, gerado na 1.2.22: colocado nesse site, já não correspondia aos arquivos, e toda a instalação de addon

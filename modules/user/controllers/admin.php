@@ -233,7 +233,9 @@ class Admin extends Controller_Module
 
 			foreach ($members as $m)
 			{
-				fputcsv($out, array_map(static fn($c) => $m[$c] ?? '', $columns), ',', '"', '\\');
+				// Une cellule qui commence par = + - @ ou une tabulation, un tableur l'exécute comme une formule : un pseudo
+				// `=HYPERLINK(…)` s'ouvrait ainsi chez l'administrateur. L'apostrophe la garde en texte (audit du 2026-11-02).
+				fputcsv($out, array_map(static fn($c) => (string) preg_replace('/^[=+\-@\t\r]/', "'$0", (string) ($m[$c] ?? '')), $columns), ',', '"', '\\');
 			}
 
 			rewind($out);

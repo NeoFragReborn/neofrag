@@ -63,7 +63,7 @@ class Admin extends Controller_Module
 					: '<span class="badge text-bg-warning"><span class="dot"></span> '.$this->lang('En attente').'</span>';
 				$body .= '<tr>'
 					.'<td style="font-family:\'JetBrains Mono\',monospace;font-size:12px;color:var(--nf-text-muted);">#'.(int)$s['id'].'</td>'
-					.'<td><strong>'.nf_texte($s['email']).'</strong></td>'
+					.'<td><strong>'.nf_texte(nf_email_visible((string)$s['email'])).'</strong></td>'
 					.'<td>'.$status.'</td>'
 					.'<td style="color:var(--nf-text-muted);font-feature-settings:\'tnum\';">'.nf_date_heure($s['ts']).'</td>'
 					.'<td class="text-end"><a class="btn btn-sm btn-outline-danger" href="'.$this->csrf_url('admin/newsletter/subscribers/delete/'.$s['id']).'" data-confirm="'.nf_texte($this->lang('Supprimer cet abonné ?')).'" title="'.$this->lang('Supprimer').'"><i class="far fa-trash-alt"></i></a></td>'

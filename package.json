@@ -10,5 +10,8 @@
     },
     "scripts": {
         "lint": "php tools/check-js-lint.php"
+    },
+    "overrides": {
+        "minimatch": "^11.0.1"
     }
 }

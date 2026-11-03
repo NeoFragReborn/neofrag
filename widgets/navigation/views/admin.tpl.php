@@ -201,7 +201,7 @@ $current_menu = isset($menu) ? $menu : '';
 </div>
 
 <?php NeoFrag()->js('sortable.lib.min') ?>
-<script type="text/javascript">
+<script type="text/javascript"<?php echo nf_nonce_attr() ?>>
 	document.addEventListener('DOMContentLoaded', function(){
 		function setInvalid(sel, invalid){
 			var el = document.querySelector(sel);

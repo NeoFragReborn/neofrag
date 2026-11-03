@@ -13,4 +13,5 @@ return [
 	'c11d9f28' => 'Alle Ergebnisse',
 	'fadfe229' => 'Alle Ergebnisse anzeigen',
 	'620fbadf' => 'Site-weite Suchmaschine.',
+	'3f1b09c4' => 'Zu viele Suchanfragen hintereinander: Bitte warte eine Minute, bevor du es erneut versuchst.',
 ];

@@ -84,7 +84,7 @@
 		</div>
 	</form>
 
-	<script>
+	<script<?php echo nf_nonce_attr() ?>>
 	(function(){
 		// Drag-drop sortable simple sans dépendance lourde
 		var rows = document.querySelectorAll('.slider-sortable tr');

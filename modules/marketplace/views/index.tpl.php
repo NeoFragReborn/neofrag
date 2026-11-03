@@ -97,7 +97,7 @@ $labels = [
 	</div>
 </div>
 
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 (function () {
 	var btns  = document.querySelectorAll('.mkt-filter');
 	var cards = document.querySelectorAll('.mkt-card');

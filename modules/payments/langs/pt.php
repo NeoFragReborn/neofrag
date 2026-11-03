@@ -8,7 +8,7 @@ return [
 	'cec4214e' => 'Chave pública (publishable)',
 	'fea72cd8' => 'Chave secreta',
 	'c1446ab6' => 'Secret de assinatura do webhook',
-	'386c889f' => 'No Stripe, cria um webhook em <code>%s</code> para o evento <code>checkout.session.completed</code> e cola aqui o seu secret de assinatura.',
+	'773a8abc' => 'No Stripe, cria um webhook em <code>%s</code> para os eventos <code>checkout.session.completed</code> e <code>checkout.session.async_payment_succeeded</code> e cola aqui o seu secret de assinatura.',
 	'00c0150a' => 'Definições Stripe guardadas',
 	'0c5dfba5' => 'VIP (%d dias)',
 	'230b6b15' => '%d pontos',

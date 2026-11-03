@@ -90,7 +90,7 @@ class Session extends Core
 
 			$cookie_name = $this->nom_du_cookie();
 
-			$this->_session = $this->model2('session', isset($_COOKIE[$cookie_name]) ? $_COOKIE[$cookie_name] : NULL);
+			$this->_session = $this->model2('session', isset($_COOKIE[$cookie_name]) && is_string($_COOKIE[$cookie_name]) ? self::empreinte($_COOKIE[$cookie_name]) : NULL);
 
 			$this->_data = $this->_session->data->__extends($this);
 
@@ -238,14 +238,15 @@ class Session extends Core
 
 			for ($essai = 0; $essai < 5; $essai++)
 			{
-				$this->_session->set('id', unique_id());
+				$jeton = unique_id();
+				$this->_session->set('id', self::empreinte($jeton));
 
 				if ($this->_session->commit())
 				{
 					// Jusqu'à la fermeture du navigateur ; un an pour « Se souvenir de moi » (2026-10-08). Le
 					// cookie vivait un an pour tout le monde, visiteurs compris, alors que le site oubliait la
 					// session au bout de `nf_cookie_expire` sans activité : il durait onze mois de trop.
-					setcookie($cookie_name, $this->_session->id, $this->_attributs_du_cookie($this->_session->remember ? strtotime('+1 year') : 0));
+					setcookie($cookie_name, $jeton, $this->_attributs_du_cookie($this->_session->remember ? strtotime('+1 year') : 0));
 
 					return;
 				}
@@ -408,6 +409,16 @@ class Session extends Core
 	 * qu'à lui : un sous-domaine (une démo, un webmail) ne peut ni le recevoir ni en poser un à sa place pour imposer une
 	 * session. Ailleurs — en HTTP, ou pour un site dans un sous-dossier, que ce préfixe n'admet pas —, le nom d'avant.
 	 */
+	/**
+	 * Ce que la base garde d'un cookie de session : son empreinte, jamais le jeton lui-même. Une copie de `nf_session` —
+	 * une sauvegarde qui traîne, une injection SQL en lecture — donnait de quoi ouvrir la session de chacun (audit du
+	 * 2026-11-02). 128 bits de SHA-256 tiennent dans la colonne de 32 caractères.
+	 */
+	public static function empreinte(string $jeton): string
+	{
+		return substr(hash('sha256', $jeton), 0, 32);
+	}
+
 	public function nom_du_cookie(): string
 	{
 		$nom = (string) $this->config->nf_cookie_name;
@@ -457,7 +468,11 @@ class Session extends Core
 
 	public function logout()
 	{
-		$this->_session->set('user', NULL)->update();
+		// Nouvel identifiant à la sortie comme à l'entrée : l'ancien cookie, s'il a été copié, ne désigne plus rien
+		// (audit du 2026-11-02). Le commit du nouvel identifiant persiste aussi l'utilisateur retiré.
+		$this->_session->set('user', NULL);
+		$this->_renew_id();
+
 		return $this;
 	}
 

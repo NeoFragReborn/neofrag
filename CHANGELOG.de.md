@@ -13,6 +13,66 @@ Michaël BILCOT und Jérémy VALENTIN — ein Open-Source-Projekt unter der Lize
 
 ---
 
+## [1.2.55] — 2026-11-02
+
+### Sicherheit
+
+Eine vollständige Sicherheitsprüfung von Kern, Modulen, Widgets und Themes. Keine kritische Lücke; alles Gefundene ist
+in dieser Version behoben.
+
+- **Signierte Updates und Marketplace.** Die Manifeste des Kern-Updates und der Katalog des Marketplace sind jetzt
+  signiert (Ed25519); eine Website lehnt eine Datei ab, deren Signatur fehlt oder nicht passt. Bisher wurde nur der
+  Hash jedes Archivs geprüft, und er kam vom selben Server wie das Archiv.
+- **Die Content Security Policy stoppt ein eingeschleustes Skript.** Die Nonce wird nicht mehr jedem `<script>` der
+  Seite hinzugefügt: Nur die von der Website geschriebenen Skripte tragen sie, und neu geladene Fenster und Listen
+  führen nur diese aus. Die Richtlinie wird jetzt auch bei Seiten ohne Skript gesendet.
+- **Hochgeladene Dateien.** Eine in den Uploads abgelegte `.js`- oder `.css`-Datei wird vom Server nie interpretiert;
+  ein Bild wird unter der Endung seines tatsächlichen Typs gespeichert; Dateien, die ein Browser ausführen würde
+  (`.js`, `.css`, `.xml`…), werden abgelehnt; eine Umbenennung im Dateimanager kann keine abgelehnte Endung mehr
+  setzen; Dateien des Dateimanagers werden nicht mehr direkt ausgeliefert, sondern von der Website, je nach
+  Leserecht.
+- **Installation.** Der Installationsassistent gehört dem Browser, der ihn begonnen hat: Ein anderer Besucher kann
+  ihn nicht mehr an seiner Stelle abschließen.
+- **Anmeldung und Sitzungen.** Ein Code der Zwei-Faktor-Authentifizierung gilt nur einmal, in einem engeren Zeitfenster;
+  die Datenbank speichert nicht mehr die Sitzungskennung selbst, nur ihren Hash, und sie ändert sich bei der
+  Abmeldung; Versuchslimits zählen auch bei gleichzeitigen Versuchen richtig; hinter einem deklarierten Proxy lässt
+  sich die Adresse des Besuchers nicht mehr fälschen.
+- **Verwaltung.** Die Installation eines Addons aus einem Archiv verlangt das Webmaster-Passwort; Links in E-Mails
+  gehen immer von der bei der Installation festgelegten Adresse der Website aus.
+- **Stripe-Zahlungen.** Eine Zahlung wird erst gutgeschrieben, wenn das Geld eingegangen ist: eine SEPA-Lastschrift
+  oder Überweisung bei Eingang, nicht mehr gleich am Ende des Bezahlvorgangs.
+- **Forum und Nachrichten.** Eine von der Moderation entfernte Nachricht kann ihr Autor nicht mehr erneut
+  veröffentlichen, eine gemeldete Nachricht nicht mehr vor der Prüfung ändern; ein Thema mit Antworten anderer
+  Mitglieder kann nur noch die Moderation löschen; Erwähnungen sind begrenzt und benachrichtigen nur, wer das Thema
+  lesen darf; das Veröffentlichen ist mengenbegrenzt; in eine Unterhaltung zu zweit lässt sich niemand mehr einladen.
+- **Umfragen.** Abstimmen ist angemeldeten Mitgliedern vorbehalten.
+- **Widgets.** Der von einem Spielserver oder TeamSpeak gemeldete Name wird maskiert; ein abgeschalteter Spielserver
+  verlangsamt die Seiten nicht mehr; die Geheimnisse von TeamSpeak, Twitch und YouTube werden verschlüsselt
+  gespeichert und nicht mehr angezeigt; Spielserver- und TeamSpeak-Widgets lehnen eine private Adresse ab.
+- **Außerdem**: bei der Anzeige maskierte Texte (Galerie, Kommentare, Titel, Benutzernamen); eine freigegebene
+  Kleinanzeige geht nach einer Änderung zurück in die Moderation; eine geplante Seite bleibt bis zu ihrem Datum
+  verborgen; Klickzähler lassen sich nicht mehr aufblähen; der CSV-Export der Mitglieder lässt keine Formel mehr
+  durch; das Gästebuch speichert die IP-Adressen nicht mehr; die Suche ist mengenbegrenzt; Webhooks zielen nur noch
+  auf die Ports 80 und 443.
+
+### Geändert
+
+- **Nach dem Update zu tun**:
+  - jedes Mitglied meldet sich einmal neu an: vor dem Update geöffnete Sitzungen werden nicht mehr erkannt;
+  - wenn Sie Stripe-Zahlungen annehmen, fügen Sie dem bei Stripe angelegten Webhook das Ereignis
+    `checkout.session.async_payment_succeeded` hinzu (die Zahlungsverwaltung erinnert daran).
+- Die Installation über die Kommandozeile verlangt `--site-url`.
+- Für Autoren von Themes und Addons: Ein in einer Ansicht geschriebenes `<script>` trägt die Nonce,
+  `<script<?php echo nf_nonce_attr() ?>>`; ohne sie lehnt der Browser es ab. Von der Website ausgelieferte Skripte
+  (`src`) brauchen sie nicht.
+- Abhängigkeiten aktualisiert (league/commonmark 2.10.7 und die von ihr verwendeten Bibliotheken);
+  `docker-compose.yml`, für die Entwicklung gedacht, lauscht nur noch auf dem Rechner selbst.
+
+### Dokumentation
+
+- Die Startseite der Dokumentation wiederholt die Zeile „In einer anderen Sprache lesen“ nicht mehr
+  fünfmal; die Dokumentationsprüfung lehnt jetzt einen Absatz ab, der den vorherigen wiederholt.
+
 ## [1.2.54] — 2026-10-17
 
 ### Sicherheit
@@ -1175,7 +1235,7 @@ Korrektur, die zählt: Ein angemeldetes Mitglied kann wieder im Forum lesen und 
   Und der Tooltip eines Rangs verrät die Karma-Punktzahl nicht mehr.
 - **Auf einer Demo-Website zeigt das Widget „Forum-Aktivität“ das bei der Installation angelegte
   Administratorkonto nicht mehr** unter den Online-Mitgliedern; „Wer ist online?“ ließ es bereits aus.
-- **Eine in einem Profil ohne „https://“ eingegebene Website führt jetzt zu dieser Website**: Sie wurde zu einem Link
+- **Eine in einem Profil ohne „`https://`“ eingegebene Website führt jetzt zu dieser Website**: Sie wurde zu einem Link
   auf eine Seite der Website selbst.
 - **Ein Update überschreibt nicht mehr den Katalog der Website, die den Marketplace ausliefert.** Das Update-Paket
   trug einen alten Katalog, gebaut zur 1.2.22: Auf dieser Website abgelegt, passte er nicht mehr zu den Archiven, und

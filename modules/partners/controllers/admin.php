@@ -33,7 +33,12 @@ class Admin extends Controller_Module
 				$body .= '<div class="nf-content-card-meta">';
 				if (!empty($p['website'])) {
 					$host = parse_url($p['website'], PHP_URL_HOST) ?: $p['website'];
-					$body .= '<span><i class="fas fa-globe"></i> <a href="'.nf_texte($p['website']).'" target="_blank" rel="noopener">'.nf_texte($host).'</a></span>';
+					// Une adresse au schéma douteux (`javascript:`…) reste du texte : elle partait telle quelle
+					// dans le `href`. Le contrôle porte sur la valeur DÉCODÉE, celle que nf_texte() rend au
+					// navigateur (audit du 2026-11-02).
+					$body .= nf_url_sure(nf_texte_brut($p['website']))
+						? '<span><i class="fas fa-globe"></i> <a href="'.nf_texte($p['website']).'" target="_blank" rel="noopener">'.nf_texte($host).'</a></span>'
+						: '<span><i class="fas fa-globe"></i> '.nf_texte($host).'</span>';
 				}
 				$body .= '<span title="'.$this->lang('Visites').'"><i class="fas fa-chart-line"></i> '.(int)$p['count'].'</span>';
 				$body .= '</div>';

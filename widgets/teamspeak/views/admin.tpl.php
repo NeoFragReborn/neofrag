@@ -17,6 +17,7 @@
 			<label for="settings-ts-host" class="col-12 col-lg-4 col-form-label"><i class="fas fa-server"></i> <?php echo $this->lang('Adresse du serveur') ?></label>
 			<div class="col-12 col-lg-7">
 				<input type="text" class="form-control" name="settings[host]" id="settings-ts-host" value="<?php echo nf_texte($host) ?>" placeholder="ex: ts.example.com" autocomplete="off" />
+				<small class="form-text text-muted"><?php echo $this->lang('Une adresse locale ou privée (localhost, 127.0.0.1, 192.168…, 10…) est refusée : le serveur doit être joignable sur Internet.') ?></small>
 			</div>
 		</div>
 		<div class="nf-field row">
@@ -54,7 +55,16 @@
 		<div class="nf-field row" data-show-when-mode="tree">
 			<label for="settings-ts-qpass" class="col-12 col-lg-4 col-form-label"><?php echo $this->lang('Mot de passe Query') ?></label>
 			<div class="col-12 col-lg-7">
-				<input type="password" class="form-control" name="settings[query_pass]" id="settings-ts-qpass" value="<?php echo nf_texte($query_pass) ?>" autocomplete="new-password" />
+				<?php /* Jamais réaffiché : le champ part vide, et vide il garde la valeur enregistrée (audit du 2026-11-02). */ ?>
+				<input type="password" class="form-control" name="settings[query_pass]" id="settings-ts-qpass" value="" autocomplete="new-password" />
+				<input type="hidden" name="settings[secrets_de]" value="<?php echo (int)($secrets_de ?? 0) ?>" />
+				<?php if (!empty($query_pass_enregistre)): ?>
+				<small class="form-text text-muted"><?php echo $this->lang('Une valeur est enregistrée, chiffrée. Laissez vide pour la garder.') ?></small>
+				<div class="form-check mt-1">
+					<input type="checkbox" class="form-check-input" name="settings[query_pass_effacer]" id="settings-ts-qpass-effacer" value="1" />
+					<label class="form-check-label" for="settings-ts-qpass-effacer"><?php echo $this->lang('Effacer la valeur enregistrée') ?></label>
+				</div>
+				<?php endif ?>
 			</div>
 		</div>
 	</div>
@@ -73,7 +83,7 @@
 	</div>
 </div>
 
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 (function(){
 	var modeSel = document.getElementById('settings-ts-mode');
 	if (!modeSel) return;

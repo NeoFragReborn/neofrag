@@ -14,7 +14,7 @@
 			<?php endif ?>
 			<span class="forum-vues"><?php echo icon('far fa-eye').' '.$this->lang('%d vue|%d vues', $views, $views) ?></span>
 		</div>
-		<h5 class="m-0"><?php echo icon('far fa-file-alt').' '.\NF\Modules\Forum\Models\Forum::pastille_prefixe($prefixe ?? NULL).' '.$title ?></h5>
+		<h5 class="m-0"><?php echo icon('far fa-file-alt').' '.\NF\Modules\Forum\Models\Forum::pastille_prefixe($prefixe ?? NULL).' '.nf_texte($title) /* le codage à l'enregistrement ne suffit plus (audit du 2026-11-02) */ ?></h5>
 	</div>
 	<div class="forum-thread-body">
 		<div class="forum-message-row">

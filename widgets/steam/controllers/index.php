@@ -52,7 +52,7 @@ class Index extends Controller_Widget
 					]), FALSE)
 					->footer_if($show_summary && !empty($data['summary']),
 						'<div class="widget-steam-summary"><strong>'.$this->lang('À propos de %s', '<a href="https://steamcommunity.com/groups/'.nf_texte($data['url']).'" target="_blank" rel="noopener">'.nf_texte($data['name']).'</a>').'</strong>'
-						.'<div class="widget-steam-summary-text">'.strip_tags((string)$data['summary'], '<br><a><b><i>').'</div></div>',
+						.'<div class="widget-steam-summary-text">'.sanitize_html((string)$data['summary']).'</div></div>', // strip_tags gardait tous les attributs (audit du 2026-11-02)
 						'left'
 					);
 	}

@@ -55,7 +55,7 @@ class Index extends Controller_Widget
 					'moment'  => $local($e),
 					'journee' => !empty($e['all_day']),
 					'a_venir' => $avenir,
-					'titre'   => nf_texte($e['title']),
+					'titre'   => $e['title'], // la vue échappe tous les titres (audit du 2026-11-02)
 					'url'     => url('calendar/'.$e['id'].'/'.url_title($e['title'])),
 					'texte'   => $texte(trim(($e['location'] ? $e['location'].' — ' : '').strip_tags((string) $e['description']), ' —'), 140),
 					'image'   => ''

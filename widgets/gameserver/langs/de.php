@@ -31,4 +31,5 @@ return [
 	'48b614a4' => 'Offline',
 	'f0fd889d' => 'Spieler',
 	'808ea154' => 'Spielerliste',
+	'556c3635' => 'Eine lokale oder private Adresse (localhost, 127.0.0.1, 192.168…, 10…) wird abgelehnt: Der Server muss über das Internet erreichbar sein.',
 ];

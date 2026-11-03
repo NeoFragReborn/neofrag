@@ -579,7 +579,9 @@ function textes_html(string $html, bool &$script = FALSE): array
             continue;
         }
 
-        if (!preg_match('#<(script|style)\b[^>]*>#i', $reste, $ouvrant, PREG_OFFSET_CAPTURE))
+        // Une balise ouvrante coupée par un `echo` PHP (le nonce, posé à l'écriture depuis le 2026-11-02 par
+        // nf_nonce_attr()) finit le morceau sans son chevron fermant : elle ouvre quand même le script.
+        if (!preg_match('#<(script|style)\b[^>]*(?:>|$)#i', $reste, $ouvrant, PREG_OFFSET_CAPTURE))
         {
             $sans_scripts .= $reste;
             break;

@@ -32,10 +32,11 @@ function nf_asset_servi(string $chemin): bool
 
 	[$racine] = explode('/', $chemin, 2);
 
-	// Les envois des membres, sauf les pièces jointes : leur module les sert à qui a le droit de les voir.
+	// Les envois des membres, sauf les pièces jointes et le gestionnaire de fichiers : leur module les sert à qui a le
+	// droit de les voir (upload/files/ depuis le 2026-11-02).
 	if ($racine === 'upload')
 	{
-		return !preg_match('#^upload/(?:forum|talks)/#i', $chemin);
+		return !preg_match('#^upload/(?:forum|talks|files)/#i', $chemin);
 	}
 
 	// Les ressources du produit, et seulement ce qu'un navigateur charge : feuilles, scripts, images, polices, médias.
@@ -171,4 +172,22 @@ function css($file, $caller = NULL): string
 function js($file, $caller = NULL): string
 {
 	return path($file, 'js', $caller);
+}
+
+/**
+ * Le nonce de la politique de contenu pour cette réponse, et l'attribut à poser sur un <script> en ligne.
+ *
+ * Le nonce se pose À L'ÉCRITURE, par le code qui écrit le script (audit du 2026-11-02). Le filtre de sortie d'index.php le
+ * posait sur tout <script> en ligne de la page finale : un script injecté par une faille le recevait aussi, et la
+ * politique n'arrêtait rien. Un fragment AJAX reprend le nonce de la page qui l'a demandé (en-tête X-NF-Nonce, cf.
+ * index.php), et NF.runScripts() n'exécute que les scripts qui le portent.
+ */
+function nf_nonce(): string
+{
+	return (string) ($GLOBALS['nf_csp_nonce'] ?? '');
+}
+
+function nf_nonce_attr(): string
+{
+	return ($nonce = nf_nonce()) !== '' ? ' nonce="'.$nonce.'"' : '';
 }

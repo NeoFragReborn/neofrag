@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace NF\Widgets\Gameserver\Controllers;
 
 use NF\NeoFrag\Loadables\Controller;
+use NF\Widgets\Gameserver\Lib\Adresse;
 
 class Checker extends Controller
 {
@@ -18,6 +19,13 @@ class Checker extends Controller
 		$host = trim($settings['host'] ?? '');
 		// Allow domain names, IPs, with optional dashes/dots/digits
 		if ($host !== '' && !preg_match('/^[a-zA-Z0-9.\-]{3,253}$/', $host))
+		{
+			$host = '';
+		}
+
+		// Un hôte local ou privé (`localhost`, `127.0.0.1`, `169.254.169.254`, 10.x…) est refusé : il doit résoudre vers
+		// une adresse publique, que le rendu revérifie avant chaque requête (lib/adresse.php, audit du 2026-11-02).
+		if ($host !== '' && Adresse::publique($engine, $host) === NULL)
 		{
 			$host = '';
 		}

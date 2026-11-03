@@ -69,6 +69,8 @@ class Index extends Controller_Module
 		$id     = (int) $collectif['collective_id'];
 		$retour = 'collectives/'.$id.'/'.url_title($collectif['name']);
 
+		$this->_demo_refuse($retour);
+
 		$this->exiger_post();
 		$this->check_csrf($retour);
 
@@ -109,6 +111,8 @@ class Index extends Controller_Module
 		$id     = (int) $collectif['collective_id'];
 		$retour = 'collectives/'.$id.'/'.url_title($collectif['name']);
 
+		$this->_demo_refuse($retour);
+
 		$this->exiger_post();
 		$this->check_csrf($retour);
 
@@ -131,6 +135,8 @@ class Index extends Controller_Module
 		$id     = (int) $collectif['collective_id'];
 		$retour = 'collectives/'.$id.'/'.url_title($collectif['name']);
 
+		$this->_demo_refuse($retour);
+
 		$this->check_csrf($retour);
 
 		if (!$modele->peut_toucher($id, (int) $this->user->id, (int) $user_id, $gestionnaire))
@@ -150,6 +156,8 @@ class Index extends Controller_Module
 		$id     = (int) $collectif['collective_id'];
 		$retour = 'collectives/'.$id.'/'.url_title($collectif['name']);
 
+		$this->_demo_refuse($retour);
+
 		$this->check_csrf($retour);
 
 		if ($rang === NULL || $rang === 'chef')
@@ -161,6 +169,21 @@ class Index extends Controller_Module
 		$this->_modele()->retirer($id, (int) $this->user->id);
 		notify($this->lang('Vous avez quitté le collectif.'));
 		redirect('collectives');
+	}
+
+	/**
+	 * Sur la démonstration, les membres d'un collectif se consultent sans se gérer : ajouter, changer un rang,
+	 * retirer ou quitter écrivent dans `nf_users_roles`, que la remise à zéro ne restaure pas. Le module est
+	 * verrouillé (NF_DEMO_MODULES_VERROUILLES), mais le filet ne couvre que l'administration : ces routes du
+	 * site passaient à côté (audit du 2026-11-02).
+	 */
+	private function _demo_refuse(string $retour): void
+	{
+		if (!nf_demo_ecriture_permise('collectives'))
+		{
+			notify($this->lang('Action désactivée sur le site de démonstration.'), 'warning');
+			redirect($retour);
+		}
 	}
 
 	/** @return array<string, string> */

@@ -104,4 +104,7 @@ return [
 	'49b5c9a9' => '¿Desinstalar el módulo <b>%s</b>?<br />Se eliminan sus datos (%d fila(s)) y sus archivos. Los enlaces de menú que llevan a él se mantienen: elimínelos en Menús.<br />Justo antes se hace una copia de seguridad de sus tablas y archivos en la carpeta backups/addons del servidor.',
 	'3c474181' => '<b>%s</b> desinstalado. Copia de seguridad: %s',
 	'e431357b' => '¿Desinstalar el widget <b>%s</b>?<br />Se eliminan sus archivos; se guarda una copia en la carpeta backups/addons del servidor. Donde está colocado, deja de mostrarse — y vuelve si lo reinstala.',
+	'842f36fc' => 'Acción sensible: confirma con tu contraseña webmaster.',
+	'13819793' => 'Contraseña webmaster incorrecta.',
+	'7e5cf42e' => 'Demasiados intentos. Inténtalo de nuevo en %d min.',
 ];

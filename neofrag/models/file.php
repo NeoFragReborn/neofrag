@@ -74,7 +74,19 @@ class File extends Model2
 			return FALSE;
 		}
 
-		$filename = static::filename($dir, extension(basename($orig_name)));
+		// L'extension écrite sur le disque, c'est le site qui la choisit (audit du 2026-11-02) : une image prend celle de
+		// son type RÉEL, lu dans son contenu ; tout autre fichier garde la sienne, sauf ce qu'un navigateur exécute ou
+		// interprète quand le site le sert lui-même (`.js`, `.css`, `.xml`…, nf_piece_jointe_refusee()). L'extension du
+		// client passait telle quelle, hors de la petite liste noire.
+		$tmp       = $var !== NULL ? $files['tmp_name'][$var] : $files['tmp_name'];
+		$extension = nf_extension_d_apres_le_type((string) $tmp, basename($orig_name));
+
+		if ($extension === NULL)
+		{
+			return FALSE;
+		}
+
+		$filename = static::filename($dir, $extension);
 
 		if (move_uploaded_file($var !== NULL ? $files['tmp_name'][$var] : $files['tmp_name'], $filename))
 		{

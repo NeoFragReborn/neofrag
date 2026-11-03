@@ -207,7 +207,12 @@ class Checker extends Module_Checker
 	{
 		if ($message = $this->model()->check_message($message_id, $title))
 		{
-			if ($this->access('forum', 'category_modify', $message['category_id']) || (!$message['locked'] && $this->user->id && $message['user_id'] == $this->user->id))
+			// L'auteur ne réécrit ni un message que la modération a retiré — il le republiait —, ni un message signalé
+			// qu'elle n'a pas encore examiné — il en effaçait la preuve (audit du 2026-11-02).
+			$auteur = !$message['locked'] && $this->user->id && $message['user_id'] == $this->user->id
+				&& $message['deleted_at'] === NULL && !$this->moderation->is_message_locked('forum', (int) $message_id);
+
+			if ($this->access('forum', 'category_modify', $message['category_id']) || $auteur)
 			{
 				return $message;
 			}

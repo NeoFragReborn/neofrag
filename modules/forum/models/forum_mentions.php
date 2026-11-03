@@ -14,6 +14,9 @@ namespace NF\Modules\Forum\Models;
  */
 trait Forum_Mentions
 {
+	/** Le plus de membres qu'un message peut citer et faire notifier (audit du 2026-11-02). */
+	const MENTIONS_MAX = 10;
+
 	public function parse_mentions($content)
 	{
 		// Capture @username ou @"User Name" (avec espaces si guillemets)
@@ -33,39 +36,66 @@ trait Forum_Mentions
 		return array_keys($mentions);
 	}
 
+	/**
+	 * Enregistre les @mentions d'un message, à sa création comme à son édition, et rend les membres à NOTIFIER
+	 * (courriel, cloche). Bornes posées par l'audit du 2026-11-02 — un message citant cent pseudos envoyait cent
+	 * courriels, chaque édition renotifiait tout le monde, et un membre cité recevait le titre d'un sujet qu'il ne
+	 * pouvait pas lire :
+	 *   - au plus MENTIONS_MAX membres par message ;
+	 *   - seulement ceux qui peuvent lire la catégorie du sujet (droit `category_read` et réserve VIP) ;
+	 *   - à l'édition, seulement les membres NOUVELLEMENT cités : les mentions déjà là gardent leur ligne (et leur
+	 *     « lue »), celles retirées du texte s'effacent ;
+	 *   - rien d'un auteur sous shadow ban : sa mention ne se diffuse pas, pas même dans la liste des mentions reçues.
+	 *
+	 * @return list<array{id: int|string, username: string, email: string}>
+	 */
 	public function record_mentions($message_id, $mentioner_user_id, $content)
 	{
-		$usernames = $this->parse_mentions($content);
+		$deja = array_map('intval', (array) $this->db	->select('mentioned_user_id')
+														->from('nf_forum_mentions')
+														->where('message_id', (int) $message_id)
+														->get());
 
-		if (empty($usernames))
+		$usernames = $this->moderation->est_masque((int) $mentioner_user_id) ? [] : array_slice($this->parse_mentions($content), 0, self::MENTIONS_MAX);
+		$users     = [];
+
+		if ($usernames && ($categorie = $this->_categorie_du_message((int) $message_id)))
 		{
-			return [];
+			foreach ((array) $this->db	->select('id', 'username', 'email')
+										->from('nf_user')
+										->where('username', $usernames)
+										->where('deleted', '0')
+										->where('id !=', nf_compte_masque())
+										->where('id !=', (int)$mentioner_user_id)
+										->get() as $user)
+			{
+				if (count($users) < self::MENTIONS_MAX && $this->membre_peut_lire((int) $user['id'], $categorie))
+				{
+					$users[(int) $user['id']] = $user;
+				}
+			}
 		}
 
-		$users = $this->db	->select('id', 'username', 'email')
-							->from('nf_user')
-							->where('username', $usernames)
-							->where('deleted', '0')
-							->where('id !=', nf_compte_masque())
-							->where('id !=', (int)$mentioner_user_id)
-							->get();
-
-		if (empty($users))
+		// Les mentions retirées du texte (cas edit), ou d'un auteur masqué : effacées.
+		if ($retirees = array_diff($deja, array_keys($users)))
 		{
-			return [];
+			$this->db	->where('message_id', (int)$message_id)
+						->where('mentioned_user_id', array_values($retirees))
+						->delete('nf_forum_mentions');
 		}
-
-		// Cleanup les mentions existantes pour ce message (cas edit)
-		$this->db	->where('message_id', (int)$message_id)
-					->delete('nf_forum_mentions');
 
 		$mentioned = [];
 
-		foreach ($users as $user)
+		foreach ($users as $id => $user)
 		{
+			if (in_array($id, $deja, TRUE))
+			{
+				continue; // déjà cité avant l'édition : ni nouvelle ligne, ni nouvelle notification
+			}
+
 			$this->db->insert('nf_forum_mentions', [
 				'message_id'        => (int)$message_id,
-				'mentioned_user_id' => (int)$user['id'],
+				'mentioned_user_id' => $id,
 				'mentioner_user_id' => (int)$mentioner_user_id
 			]);
 
@@ -75,9 +105,25 @@ trait Forum_Mentions
 		return $mentioned;
 	}
 
+	/**
+	 * La catégorie (et sa réserve VIP) du sujet qui porte ce message, via son forum (Forum::categorie_du_forum()).
+	 *
+	 * @return array{category_id: int, vip_only: bool}|null
+	 */
+	private function _categorie_du_message(int $message_id): ?array
+	{
+		$forum_id = (int) $this->db	->select('t.forum_id')
+									->from('nf_forum_messages m')
+									->join('nf_forum_topics t', 't.topic_id = m.topic_id', 'INNER')
+									->where('m.message_id', $message_id)
+									->row();
+
+		return $forum_id ? $this->categorie_du_forum($forum_id) : NULL;
+	}
+
 	public function get_unread_mentions($user_id)
 	{
-		return $this->db->select(	'mn.mention_id',
+		$requete = $this->db->select(	'mn.mention_id',
 									'mn.message_id',
 									'mn.created_at',
 									'm.topic_id',
@@ -89,9 +135,15 @@ trait Forum_Mentions
 						->join('nf_forum_topics t',   't.topic_id = m.topic_id')
 						->join('nf_user um',          'um.id = mn.mentioner_user_id')
 						->where('mn.mentioned_user_id', (int)$user_id)
-						->where('mn.read_at', NULL)
-						->order_by('mn.created_at DESC')
-						->get();
+						->where('mn.read_at', NULL);
+
+		// Ni la mention d'un auteur passé sous shadow ban depuis (audit du 2026-11-02).
+		if ($sans_masques = $this->moderation->condition_sans_masques('mn.mentioner_user_id'))
+		{
+			$requete->where($sans_masques);
+		}
+
+		return $requete->order_by('mn.created_at DESC')->get();
 	}
 
 	public function mark_mention_read($mention_id, $user_id)

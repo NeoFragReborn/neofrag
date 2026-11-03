@@ -17,7 +17,7 @@ foreach ($forums as $f) {
 	         couper (`nowrap`), il passait SOUS les boutons de la catégorie à 360 px. Et il passe
 	         par les traductions : il était écrit en français dans les six langues (2026-09-23). */ ?>
 	<span style="display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;flex:1;min-width:0;">
-		<strong><i class="fas fa-folder" style="color:var(--nf-accent);"></i> <?php echo $title /* pre-encoded */ ?></strong>
+		<strong><i class="fas fa-folder" style="color:var(--nf-accent);"></i> <?php echo nf_texte($title) /* décodé puis échappé : le codage à l'enregistrement ne suffit plus (audit du 2026-11-02) */ ?></strong>
 		<small class="text-muted" style="font-weight:400;font-size:12px;">
 			<?php echo $this->lang('%d forum|%d forums', $forums_count, $forums_count) ?>
 			<?php if ($total_topics > 0): ?>
@@ -44,7 +44,7 @@ foreach ($forums as $f) {
 			<div class="forum-admin-main">
 				<div class="forum-admin-title">
 					<?php if (!empty($forum['url'])): ?><i class="fas fa-external-link-alt forum-admin-redirect" title="<?php echo $this->lang('Forum de redirection') ?>"></i><?php endif ?>
-					<a href="<?php echo url('forum/'.$forum['forum_id'].'/'.url_title($forum['title'])) ?>"><?php echo $forum['title'] /* pre-encoded */ ?></a>
+					<a href="<?php echo url('forum/'.$forum['forum_id'].'/'.url_title($forum['title'])) ?>"><?php echo nf_texte($forum['title']) ?></a>
 				</div>
 				<?php if (!empty($forum['description'])): ?>
 				<div class="forum-admin-desc"><?php echo $forum['description'] /* may contain HTML */ ?></div>
@@ -60,7 +60,7 @@ foreach ($forums as $f) {
 			</div>
 			<div class="forum-admin-last">
 				<?php if (empty($forum['url']) && !empty($forum['last_title'])): ?>
-				<a href="<?php echo url('forum/topic/'.$forum['topic_id'].'/'.url_title($forum['last_title'])) ?>" class="forum-admin-last-title"><?php echo str_shortener($forum['last_title'], 32) ?></a>
+				<a href="<?php echo url('forum/topic/'.$forum['topic_id'].'/'.url_title($forum['last_title'])) ?>" class="forum-admin-last-title"><?php echo nf_texte($forum['last_title'], 32) ?></a>
 				<small><?php echo $forum['user_id'] ? $this->user->link($forum['user_id'], $forum['username']) : '<i>'.$this->lang('Visiteur').'</i>' ?> · <?php echo time_span($forum['last_message_date']) ?></small>
 				<?php elseif (empty($forum['url'])): ?>
 				<span class="text-muted" style="font-size:12px;"><?php echo $this->lang('Aucun message') ?></span>
@@ -78,7 +78,7 @@ foreach ($forums as $f) {
 			<li class="forum-admin-subforum-item" data-forum-id="<?php echo $subforum['forum_id'] ?>">
 				<span class="forum-admin-handle" title="<?php echo $this->lang('Glisser-déposer') ?>"><i class="fas fa-grip-vertical"></i></span>
 				<i class="fas fa-arrow-right forum-admin-sub-arrow"></i>
-				<a href="<?php echo url('forum/'.$subforum['forum_id'].'/'.url_title($subforum['title'])) ?>" class="forum-admin-sub-title"><?php echo $subforum['title'] /* pre-encoded */ ?></a>
+				<a href="<?php echo url('forum/'.$subforum['forum_id'].'/'.url_title($subforum['title'])) ?>" class="forum-admin-sub-title"><?php echo nf_texte($subforum['title']) ?></a>
 				<?php if (!empty($subforum['description'])): ?>
 				<small class="forum-admin-sub-desc"><?php echo $subforum['description'] ?></small>
 				<?php endif ?>

@@ -208,7 +208,12 @@ class Pages extends Model
 	 */
 	public function page_publique(string $name)
 	{
-		$page_id = $this->db->select('page_id')->from('nf_pages')->where('name', $name)->where('published', TRUE)->row();
+		// Le droit se lit AVANT de bâtir la requête : le lire peut interroger la base (audit du 2026-11-02).
+		$parues_seules = !$this->peut_gerer();
+
+		$this->db->select('page_id')->from('nf_pages')->where('name', $name)->where('published', TRUE);
+		$this->filtrer_parues($parues_seules);
+		$page_id = $this->db->row();
 
 		if (!$page_id)
 		{
@@ -228,6 +233,30 @@ class Pages extends Model
 		}
 
 		return $this->db->row() ?: NULL;
+	}
+
+	/**
+	 * Restreint la requête en cours aux pages déjà parues : une page programmée (date future) reste
+	 * cachée jusqu'à son heure, sauf à qui peut la gérer (droit « Modifier » des pages), qui la
+	 * relit avant sa sortie. La page programmée était lisible par son adresse, listée sur /pages et
+	 * trouvée par la recherche avant sa date ; seul le plan du site la tenait à l'écart
+	 * (audit du 2026-11-02).
+	 *
+	 * `$parues_seules` vaut `!peut_gerer()`, lu par l'appelant AVANT de commencer sa requête : lire
+	 * un droit peut interroger la base et viderait la requête en cours de construction.
+	 */
+	public function filtrer_parues(bool $parues_seules, string $alias = ''): void
+	{
+		if ($parues_seules)
+		{
+			$this->db->where(($alias !== '' ? $alias.'.' : '').'date <=', date('Y-m-d H:i:s'));
+		}
+	}
+
+	/** Le visiteur peut-il gérer les pages (et donc voir une page programmée avant sa date) ? */
+	public function peut_gerer(): bool
+	{
+		return (bool) $this->access('pages', 'modify_pages');
 	}
 
 	public function check_page($page_id, $title, $lang = 'default', $all = FALSE)

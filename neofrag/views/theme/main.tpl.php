@@ -4,10 +4,15 @@
 <meta http-equiv="content-type" content="text/html; charset=utf-8">
 <meta name="viewport" content="width=device-width, maximum-scale=1, initial-scale=1, user-scalable=0">
 <meta content="IE=edge, chrome=1" http-equiv="X-UA-Compatible">
-<script>window.__nfNonce=<?php echo json_encode($GLOBALS['nf_csp_nonce'] ?? '') ?>;</script>
-<script>(function(){try{var k=<?php echo $this->url->admin ? "'nf-admin-theme'" : "'nf-dungeon-theme'" ?>;var t=localStorage.getItem(k);if(!t){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t==='dark'?'dark':'light');}catch(e){}})();</script>
+<script<?php echo nf_nonce_attr() ?>>window.__nfNonce=<?php echo json_encode(nf_nonce()) ?>;
+<?php /* Chaque requête de la page vers le site emporte son nonce (X-NF-Nonce) : le fragment qu'elle reçoit le reprend sur ses
+scripts, et NF.runScripts() n'exécute que ceux-là — un script injecté ne le porte pas (audit du 2026-11-02, cf. index.php). */ ?>
+(function(){var n=window.__nfNonce;if(!n){return;}function meme(u){try{return new URL(u,location.href).origin===location.origin;}catch(e){return false;}}
+if(window.fetch){var f=window.fetch;window.fetch=function(entree,init){try{var u=typeof entree==='string'?entree:(entree&&entree.url)||String(entree);if(meme(u)){init=init||{};var h=new Headers(init.headers||(entree instanceof Request?entree.headers:undefined));if(!h.has('X-NF-Nonce')){h.set('X-NF-Nonce',n);}init.headers=h;}}catch(e){}return f.call(this,entree,init);};}
+var o=XMLHttpRequest.prototype.open,s=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__nfMeme=meme(u);return o.apply(this,arguments);};XMLHttpRequest.prototype.send=function(){if(this.__nfMeme){try{this.setRequestHeader('X-NF-Nonce',n);}catch(e){}}return s.apply(this,arguments);};})();</script>
+<script<?php echo nf_nonce_attr() ?>>(function(){try{var k=<?php echo $this->url->admin ? "'nf-admin-theme'" : "'nf-dungeon-theme'" ?>;var t=localStorage.getItem(k);if(!t){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t==='dark'?'dark':'light');}catch(e){}})();</script>
 <?php /* Le fuseau horaire du navigateur, pour afficher les heures dans le sien (cf. nf_fuseau(), helpers/time.php). Une préférence d'affichage, rien d'autre. */ ?>
-<script>(function(){try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(z&&document.cookie.indexOf('nf_fuseau='+encodeURIComponent(z))<0){document.cookie='nf_fuseau='+encodeURIComponent(z)+';path=/;max-age=31536000;samesite=lax'+(location.protocol==='https:'?';secure':'');}}catch(e){}})();</script>
+<script<?php echo nf_nonce_attr() ?>>(function(){try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(z&&document.cookie.indexOf('nf_fuseau='+encodeURIComponent(z))<0){document.cookie='nf_fuseau='+encodeURIComponent(z)+';path=/;max-age=31536000;samesite=lax'+(location.protocol==='https:'?';secure':'');}}catch(e){}})();</script>
 <?php if ($this->config->nf_theme_color): ?>
 <meta name="theme-color" content="<?php echo $this->config->nf_theme_color ?>">
 <?php endif ?>
@@ -267,7 +272,7 @@ if (isset($this->user) && $this->user->admin && method_exists($this->access, 'ge
 <?php endif ?>
 <?php echo $body ?>
 <?php echo $debug_bar ?>
-<script type="text/javascript">
+<script type="text/javascript"<?php echo nf_nonce_attr() ?>>
 // Primitives DOM minimales post-jQuery (NF.*). Centralise les seuls points où la parité avec jQuery est
 // subtile : (1) X-Requested-With sur l'AJAX same-origin (détection serveur, url.php) ; (2) ré-exécution des
 // <script> insérés en AJAX avec le nonce CSP (les réponses JSON ne sont pas noncées par le filtre PHP) ;
@@ -386,6 +391,16 @@ window.NF = (function(){
 		var src = old.getAttribute('src') || '';
 		var tiers = false;
 		try { tiers = /^(?:https?:)?\/\//i.test(src) && new URL(src, location.href).origin !== location.origin; } catch (e){ tiers = true; }
+		// Un script EN LIGNE ne s'exécute que s'il porte le nonce de la page : le serveur l'a écrit (nf_nonce_attr()), en
+		// reprenant celui que la page a envoyé avec sa requête. Un script injecté par une faille ne l'a pas : il reste inerte
+		// (audit du 2026-11-02 — jusque-là, tout script d'un fragment recevait le nonce ici). Le navigateur cache la valeur
+		// de l'attribut une fois le script dans la page : elle se lit dans `.nonce`.
+		if (!src){
+			var porte = old.nonce || old.getAttribute('nonce') || '';
+			var type  = (old.getAttribute('type') || '').toLowerCase();
+			var donnee = type !== '' && type !== 'text/javascript' && type !== 'module' && type !== 'application/javascript';
+			if (!donnee && (!porte || (porte !== n && porte !== (window.__nfNonce || '')))){ return; }
+		}
 		if (n && !tiers){ s.setAttribute('nonce', n); }
 		s.textContent = old.textContent;
 		old.parentNode.replaceChild(s, old);
@@ -522,7 +537,7 @@ window.addEventListener('unhandledrejection', function(ev){
 });
 </script>
 <?php echo $this->output->js() ?>
-<script type="text/javascript">
+<script type="text/javascript"<?php echo nf_nonce_attr() ?>>
 // Le nonçage des <script> insérés en AJAX est désormais géré par NF.setHtml/NF.runScripts/NF.loadScript
 // (réponses JSON non noncées par le filtre PHP). Plus de hook jQuery nécessaire.
 NF.ready(function(){

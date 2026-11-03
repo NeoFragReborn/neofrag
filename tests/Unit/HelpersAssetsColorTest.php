@@ -63,7 +63,7 @@ final class HelpersAssetsColorTest extends TestCase
             'config/db.php.bak', 'install/schema.sql', 'tools/check-all.php.txt', 'tests/Browser/page.html', 'docs/architecture.html',
             'vendor/altcha-org/altcha/CHANGELOG.css', 'bot/dist/index.js', 'dist/neofrag.zip', 'marketplace/catalog.zip',
             // Les pièces jointes : leur module contrôle l'accès.
-            'upload/forum/pj.png', 'upload/talks/pj.pdf', 'upload/Forum/pj.png',
+            'upload/forum/pj.png', 'upload/talks/pj.pdf', 'upload/Forum/pj.png', 'upload/files/doc.png',
             // Les chemins cachés, les remontées, les détours.
             '.github/workflows/ci.yml', '.git/config.js', '.env.css', 'js/.cache/x.js', 'js/../logs/php.css',
             '../logs/php.css', '/etc/passwd.css', 'js//x.js', 'js\\..\\logs\\x.css', "js/x.js\0.png", 'upload/forum./pj.png',

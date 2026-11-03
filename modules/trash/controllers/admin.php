@@ -166,6 +166,6 @@ class Admin extends Controller_Module
 			.'<th></th><th>'.$this->lang('Type').'</th><th>'.$this->lang('Titre').'</th><th>'.$this->lang('Supprimé le').'</th><th>'.$this->lang('Par').'</th>'
 			.'</tr></thead><tbody>'.$rows.'</tbody></table></div>'
 			.'</form>'
-			.'<script>(function(){var a=document.getElementById("nf-trash-all");if(a){a.addEventListener("change",function(){document.querySelectorAll(".nf-trash-cb").forEach(function(c){c.checked=a.checked;});});}})();</script>';
+			.'<script'.nf_nonce_attr().'>(function(){var a=document.getElementById("nf-trash-all");if(a){a.addEventListener("change",function(){document.querySelectorAll(".nf-trash-cb").forEach(function(c){c.checked=a.checked;});});}})();</script>';
 	}
 }

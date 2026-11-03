@@ -4,7 +4,7 @@
 		<tbody class="forum-content">
 			<?php if (!empty($forum_id) || !empty($is_topic)): ?>
 			<tr>
-				<td><input type="text" class="form-control form-control-lg" name="<?php echo $form_id ?>[title]" value="<?php echo isset($post['title']) ? $post['title'] : (isset($title) && !empty($is_topic) ? $title : '') ?>" placeholder="<?php echo $this->lang('Titre du sujet') ?>" /></td>
+				<td><input type="text" class="form-control form-control-lg" name="<?php echo $form_id ?>[title]" value="<?php echo nf_texte(isset($post['title']) ? $post['title'] : (isset($title) && !empty($is_topic) ? $title : '')) ?>" placeholder="<?php echo $this->lang('Titre du sujet') ?>" /></td>
 			</tr>
 			<?php if (!empty($prefixes)): $choisi = (int) ($post['prefix'] ?? ($prefix ?? 0)); ?>
 			<tr>
@@ -23,7 +23,7 @@
 			<tr>
 				<td>
 					<div class="nf-field">
-						<textarea class="form-control editor" name="<?php echo $form_id ?>[message]" rows="12"><?php echo isset($post['message']) ? $post['message'] : (isset($message) ? $message : '') ?></textarea>
+						<textarea class="form-control editor" name="<?php echo $form_id ?>[message]" rows="12"><?php echo nf_texte(isset($post['message']) ? $post['message'] : (isset($message) ? $message : '')) ?></textarea>
 					</div>
 					<?php // Pièce jointe (Phase 5) — pas affiché en mode édition pour ne pas recréer un attachment ?>
 					<?php // Sans le droit d'envoyer des fichiers (sanction de modération), pas de champ : le contrôleur n'a pas la règle. ?>
@@ -66,7 +66,7 @@
 	</table>
 </form>
 <script src="<?php echo js('tinymce/tinymce.min.js') ?>"></script>
-<script>(function(){
+<script<?php echo nf_nonce_attr() ?>>(function(){
 	function init(){
 		if (typeof tinymce === "undefined") { setTimeout(init, 100); return; }
 		tinymce.init({

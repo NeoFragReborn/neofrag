@@ -651,7 +651,7 @@ class Admin extends Controller_Module
 						->color($statut_color)
 						->footer(icon('fas fa-arrow-circle-left').' '.$this->lang('Retour aux candidatures de cette offre')),
 				$this	->panel()
-						->heading($this->lang('Candidature de %s', '<b>'.nf_texte($pseudo).'</b>').' <a href="mailto:'.$email.'" class="btn btn-outline-secondary btn-sm ms-2" data-bs-toggle="tooltip" title="'.$this->lang('Contacter par e-mail').'">'.icon('far fa-envelope').'</a>', 'fab fa-black-tie')
+						->heading($this->lang('Candidature de %s', '<b>'.nf_texte($pseudo).'</b>').' <a href="mailto:'.nf_texte(nf_email_visible((string)$email)).'" class="btn btn-outline-secondary btn-sm ms-2" data-bs-toggle="tooltip" title="'.$this->lang('Contacter par e-mail').'">'.icon('far fa-envelope').'</a>', 'fab fa-black-tie')
 						->body($this->view('candidacy', [
 							'candidacy_id'  => $candidacy_id,
 							'custom'        => $this->model()->get_candidacy_custom($candidacy_id),

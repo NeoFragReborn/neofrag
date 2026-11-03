@@ -255,7 +255,7 @@ class Admin extends Controller_Module
 		$preview_card = $this->_render_preview_card($template, $lang);
 
 		// Script copy placeholders
-		$script = '<script>(function(){'
+		$script = '<script'.nf_nonce_attr().'>(function(){'
 			.'document.querySelectorAll(".emails-ph").forEach(function(e){'
 				.'e.addEventListener("click", function(){'
 					.'var t = this.dataset.ph;'

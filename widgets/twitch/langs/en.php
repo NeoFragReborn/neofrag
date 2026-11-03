@@ -57,4 +57,6 @@ return [
 	'f7e50b21' => 'Create an <strong>API key</strong> (Credentials) and paste it above. For the channel, use its <code>channelId</code> (UC...).',
 	'364d1ba1' => 'Without credentials, channels are still listed with an "unavailable" status and a direct link.',
 	'ed9e84ae' => 'Open the channel',
+	'd0fa95ef' => 'A value is saved, encrypted. Leave blank to keep it.',
+	'ddb5f763' => 'Erase the saved value',
 ];

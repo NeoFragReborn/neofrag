@@ -65,6 +65,16 @@ class Totp_Service extends Library
 	 */
 	public function verify($secret, $code)
 	{
+		return $this->verify_step($secret, $code, NULL) !== FALSE;
+	}
+
+	/**
+	 * Vérifie un code TOTP et rend le pas de temps qu'il couvre, ou FALSE. Un pas déjà accepté (`$dernier_pas`) ou plus
+	 * ancien est refusé : un code ne sert qu'une fois. La fenêtre est d'un pas de 30 secondes de part et d'autre (deux
+	 * avant le 2026-11-02, sans mémoire du dernier code : il se rejouait deux minutes — audit du 2026-11-02).
+	 */
+	public function verify_step($secret, $code, ?int $dernier_pas)
+	{
 		$code = trim((string) $code);
 
 		if (!$secret || !preg_match('/^\d{6}$/', $code))
@@ -72,7 +82,11 @@ class Totp_Service extends Library
 			return FALSE;
 		}
 
-		return (bool) $this->google2fa()->verifyKey((string) $secret, $code, 2);
+		// 0, jamais NULL, pour un premier code : sans pas précédent, verifyKeyNewer() rend TRUE au lieu du pas couvert, et
+		// le pas retenu valait 1 — tout code suivant passait.
+		$pas = $this->google2fa()->verifyKeyNewer((string) $secret, $code, $dernier_pas ?? 0, 1);
+
+		return is_int($pas) ? $pas : FALSE;
 	}
 
 	/**

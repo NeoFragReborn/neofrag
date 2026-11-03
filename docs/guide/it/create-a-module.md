@@ -186,7 +186,8 @@ eseguibili (vedi [Il framework](framework.md#sicurezza-ciò-che-esiste-già)).
 **Il front end è Bootstrap 5, senza jQuery, sotto una CSP rigorosa.**
 - Le classi di griglia si scrivono `col-12 col-lg-8`, mai `col-8` da solo (che si applica da 0 px e rompe i telefoni);
   `tools/check-classes-bs4.php` rifiuta le classi di Bootstrap 4 scomparse.
-- Uno `<script>` in linea in una vista riceve automaticamente il **nonce** della risposta (il filtro di `index.php`); un
+- Uno `<script>` in linea in una vista porta il **nonce** della risposta,
+  `<script<?php echo nf_nonce_attr() ?>>` — senza, il browser lo rifiuta; un
   file JS si carica con `->js('nome')` (la cartella `js/` del modulo).
 - Scrivi il JavaScript con le primitive del nucleo — `NF.ready`, `NF.data(el, 'key')`,
   `NF.ajax({url, method, data, dataType})`, `NF.post(url, data)`, `NF.setHtml`, `NF.insertHtml`, `NF.replaceHtml` —,

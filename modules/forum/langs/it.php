@@ -315,4 +315,7 @@ return [
 	'cc6f1e04' => '%d file orfano/i in /upload/forum/: nessun messaggio li allega più, oppure il sito non li conosce.',
 	'92641492' => 'Elimina i file selezionati',
 	'4c523dac' => 'Questo messaggio è stato segnalato: non può essere eliminato finché la moderazione non lo ha esaminato.',
+	'346622f5' => 'Questa discussione ha risposte di altri membri: solo la moderazione può eliminarla.',
+	'dae320c0' => 'Non è stato possibile inviare il file.',
+	'496e4f81' => 'Stai pubblicando troppo in fretta sul forum. Riprova tra %d minuto/i.',
 ];

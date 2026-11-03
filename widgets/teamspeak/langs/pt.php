@@ -34,4 +34,8 @@ return [
 	'ea11cf85' => 'Ferramentas → ServerQuery Login → escreve um nome (ex.: <code>neofrag_viewer</code>) e copia a palavra-passe gerada.',
 	'eb9c9a62' => 'A porta 10011 (TCP) deve estar aberta no seu hosting web. Caso contrário, permaneça no modo \'Simples\'.',
 	'00c82e74' => 'clientes',
+	'd0fa95ef' => 'Há um valor guardado, encriptado. Deixe em branco para o manter.',
+	'ddb5f763' => 'Apagar o valor guardado',
+	'556c3635' => 'Um endereço local ou privado (localhost, 127.0.0.1, 192.168…, 10…) é recusado: o servidor tem de estar acessível pela Internet.',
+	'18db32e2' => 'Endereço recusado: não leva a um servidor público.',
 ];

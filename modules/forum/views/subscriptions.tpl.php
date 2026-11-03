@@ -12,12 +12,12 @@
 		<tr>
 			<td>
 				<h5 class="m-0">
-					<a href="<?php echo url('forum/topic/'.$sub['topic_id'].'/'.url_title($sub['title'])) ?>"><?php echo $sub['title'] ?></a>
+					<a href="<?php echo url('forum/topic/'.$sub['topic_id'].'/'.url_title($sub['title'])) ?>"><?php echo nf_texte($sub['title']) ?></a>
 				</h5>
 				<div><small><?php echo icon('far fa-bell').' '.$this->lang('Abonné depuis').' '.time_span(strtotime($sub['subscribed_at'])) ?></small></div>
 			</td>
 			<td>
-				<a href="<?php echo url('forum/'.$sub['forum_id'].'/'.url_title($sub['forum_title'])) ?>"><?php echo $sub['forum_title'] ?></a>
+				<a href="<?php echo url('forum/'.$sub['forum_id'].'/'.url_title($sub['forum_title'])) ?>"><?php echo nf_texte($sub['forum_title']) ?></a>
 			</td>
 			<td>
 				<?php if ($sub['count_messages']): ?>

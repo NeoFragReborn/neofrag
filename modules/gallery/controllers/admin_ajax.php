@@ -15,7 +15,7 @@ class Admin_Ajax extends Controller_Module
 	{
 		if (!empty($_FILES['file']) && in_array(extension($_FILES['file']['name']), ['gif', 'jpeg', 'jpg', 'png']) && $file = NeoFrag()->model2('file')->static_uploaded_file($_FILES['file'], 'gallery'))
 		{
-			$this->model()->add_image($file->id, $gallery_id, basename($_FILES['file']['name']));
+			$this->model()->add_image($file->id, $gallery_id, utf8_htmlentities(basename((string) $_FILES['file']['name'])));
 		}
 
 		exit;

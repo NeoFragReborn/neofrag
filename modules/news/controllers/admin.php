@@ -139,7 +139,7 @@ class Admin extends Controller_Module
 				.'</div>';
 
 			$news_html = '<form method="post" action="'.nf_texte(url($this->url->request)).'">'.$bulk_bar.$news_html.'</form>'
-				.'<script>(function(){var a=document.getElementById("nf-bulk-all-news");if(a){a.addEventListener("change",function(){document.querySelectorAll(".nf-bulk-cb").forEach(function(c){c.checked=a.checked;});});}})();</script>';
+				.'<script'.nf_nonce_attr().'>(function(){var a=document.getElementById("nf-bulk-all-news");if(a){a.addEventListener("change",function(){document.querySelectorAll(".nf-bulk-cb").forEach(function(c){c.checked=a.checked;});});}})();</script>';
 		}
 
 		$news_html = $toolbar.$news_html.$pagination;

@@ -19,7 +19,7 @@
 			<label for="settings-gs-host" class="col-12 col-lg-4 col-form-label"><i class="fas fa-server"></i> <?php echo $this->lang('Adresse') ?></label>
 			<div class="col-12 col-lg-7">
 				<input type="text" class="form-control" name="settings[host]" id="settings-gs-host" value="<?php echo nf_texte($host) ?>" placeholder="ex: play.example.com OU 88.123.45.67" autocomplete="off" />
-				<small class="form-text text-muted"><?php echo $this->lang('Nom de domaine ou adresse IP du serveur (sans le port).') ?></small>
+				<small class="form-text text-muted"><?php echo $this->lang('Nom de domaine ou adresse IP du serveur (sans le port).').' '.$this->lang('Une adresse locale ou privée (localhost, 127.0.0.1, 192.168…, 10…) est refusée : le serveur doit être joignable sur Internet.') ?></small>
 			</div>
 		</div>
 		<div class="nf-field row">

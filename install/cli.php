@@ -348,6 +348,9 @@ function nf_cli_validate(array $c): string
 	if ($c['admin_user'] === '')                                         return lang('Le pseudo administrateur (%s) est obligatoire.', '--admin-user');
 	if (!filter_var($c['admin_email'], FILTER_VALIDATE_EMAIL))           return lang('Email administrateur invalide (%s).', '--admin-email');
 	if (strlen($c['admin_pass']) < 8)                                    return lang('Mot de passe administrateur trop court (8 caractères minimum ; %s).', '--admin-pass / --admin-pass-env');
+	// Sans config/url.php, les liens à jeton des e-mails (mot de passe oublié…) se bâtissaient sur l'en-tête Host de chaque
+	// requête (audit du 2026-11-02) : l'origine du site est donc exigée, comme l'assistant web la fige.
+	if (!preg_match('#^https?://[^/\s]+$#i', rtrim($c['site_url'], '/'))) return lang('L’adresse du site (%s) est obligatoire : sans elle, les liens des e-mails se bâtiraient sur l’adresse de chaque visiteur.', '--site-url');
 	return '';
 }
 

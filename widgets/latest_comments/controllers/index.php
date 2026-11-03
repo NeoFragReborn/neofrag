@@ -19,11 +19,21 @@ class Index extends Controller_Widget
 
 		// On récupère un peu plus que demandé pour pouvoir écarter les commentaires supprimés (contenu vide)
 		// et ceux dont l'URL du contenu n'est pas résolvable, sans descendre sous $count.
-		$rows = $this->db	->select('c.id', 'c.module', 'c.module_id', 'c.content', 'c.date', 'u.id AS user_id', 'u.username')
-							->from('nf_comment c')
-							->join('nf_user u', 'u.id = c.user_id')
-								->where('c.deleted_at IS NULL')
-							->order_by('c.date DESC')
+		// Les commentaires d'un membre sous shadow ban ne se citent pas, sauf pour lui-même et la modération : le
+		// widget les montrait à tous. La condition se lit AVANT la requête (elle interroge la base) (audit du 2026-11-02).
+		$sans_masques = NeoFrag()->moderation->condition_sans_masques('c.user_id');
+
+		$this->db	->select('c.id', 'c.module', 'c.module_id', 'c.content', 'c.date', 'u.id AS user_id', 'u.username')
+					->from('nf_comment c')
+					->join('nf_user u', 'u.id = c.user_id')
+					->where('c.deleted_at IS NULL');
+
+		if ($sans_masques !== NULL)
+		{
+			$this->db->where($sans_masques);
+		}
+
+		$rows = $this->db	->order_by('c.date DESC')
 							->limit($count + 15)
 							->get();
 

@@ -23,9 +23,9 @@ else
 ?>
 <div class="card-body text-center">
 	<?php echo $display_avatar ?>
-	<div class="user-name mt-3"><?php if (!$preview_active): ?><a href="<?php echo url('user') ?>"><?php echo $display_name ?></a><?php else: ?><?php echo nf_texte($display_name) ?><?php endif ?></div>
+	<div class="user-name mt-3"><?php if (!$preview_active): ?><a href="<?php echo url('user') ?>"><?php echo nf_texte($display_name) /* échappé (audit du 2026-11-02) */ ?></a><?php else: ?><?php echo nf_texte($display_name) ?><?php endif ?></div>
 	<?php if ($display_title): ?>
-	<div class="user-role"><?php echo $display_title ?></div>
+	<div class="user-role"><?php echo nf_texte($display_title) /* échappé (audit du 2026-11-02) */ ?></div>
 	<?php endif ?>
 	<?php if ($preview_active && $preview_target['type'] === 'role'): ?>
 	<div class="text-muted small mt-2"><?php echo icon('fas fa-user-shield').' '.nf_texte($preview_target['label']) ?></div>

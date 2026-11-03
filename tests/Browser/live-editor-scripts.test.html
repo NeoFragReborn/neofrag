@@ -36,7 +36,7 @@ document.getElementById('cadre').addEventListener('load', function () {
 
 	NF.insertHtml(cible, 'beforeend',
 		'<div class="widget-ajoute">contenu</div>' +
-		'<script>window.widgetInitialise = true; window.nonceVuALExecution = document.currentScript.nonce;<\/script>');
+		'<script nonce="NONCE-PARENT">window.widgetInitialise = true; window.nonceVuALExecution = document.currentScript.nonce;<\/script>');
 
 	NFTest.verifie('le JS inline du widget ajouté s\'exécute', true, win.widgetInitialise === true);
 	NFTest.verifie('il s\'exécute DANS l\'iframe, pas dans le parent', true, typeof window.widgetInitialise === 'undefined');
@@ -50,7 +50,7 @@ document.getElementById('cadre').addEventListener('load', function () {
 
 	NF.replaceHtml(remplacable,
 		'<div id="remplacable" data-role="nouveau">nouveau</div>' +
-		'<script>window.remplacementInitialise = true;<\/script>');
+		'<script nonce="NONCE-PARENT">window.remplacementInitialise = true;<\/script>');
 
 	NFTest.verifie('le JS inline du remplaçant s\'exécute', true, win.remplacementInitialise === true);
 	NFTest.verifie('le nœud est bien remplacé', 'nouveau', doc.getElementById('remplacable').getAttribute('data-role'));
@@ -58,7 +58,7 @@ document.getElementById('cadre').addEventListener('load', function () {
 
 	// ── insertHtml dans le PARENT ─────────────────────────────────────────────
 	NF.insertHtml(document.getElementById('parent-cible'), 'beforeend',
-		'<span>p</span><script>window.parentInitialise = true; window.nonceParentVu = document.currentScript.nonce;<\/script>');
+		'<span>p</span><script nonce="NONCE-PARENT">window.parentInitialise = true; window.nonceParentVu = document.currentScript.nonce;<\/script>');
 
 	NFTest.verifie('côté parent aussi, le script s\'exécute', true, window.parentInitialise === true);
 	NFTest.verifie('et il porte le nonce du PARENT', 'NONCE-PARENT', window.nonceParentVu);
@@ -68,9 +68,9 @@ document.getElementById('cadre').addEventListener('load', function () {
 	hote.innerHTML = '<b id="pivot">pivot</b>';
 	document.body.appendChild(hote);
 
-	NF.insertHtml(hote.querySelector('#pivot'), 'beforebegin', '<i>avant</i><script>window.avantOk = true;<\/script>');
-	NF.insertHtml(hote.querySelector('#pivot'), 'afterend',    '<i>apres</i><script>window.apresOk = true;<\/script>');
-	NF.insertHtml(hote, 'afterbegin',                          '<i>debut</i><script>window.debutOk = true;<\/script>');
+	NF.insertHtml(hote.querySelector('#pivot'), 'beforebegin', '<i>avant</i><script nonce="NONCE-PARENT">window.avantOk = true;<\/script>');
+	NF.insertHtml(hote.querySelector('#pivot'), 'afterend',    '<i>apres</i><script nonce="NONCE-PARENT">window.apresOk = true;<\/script>');
+	NF.insertHtml(hote, 'afterbegin',                          '<i>debut</i><script nonce="NONCE-PARENT">window.debutOk = true;<\/script>');
 
 	NFTest.verifie('position beforebegin', true, window.avantOk === true);
 	NFTest.verifie('position afterend',    true, window.apresOk === true);
@@ -79,9 +79,21 @@ document.getElementById('cadre').addEventListener('load', function () {
 	// ── setHtml, le chemin déjà en place, ne doit pas régresser ───────────────
 	var boite = document.createElement('div');
 	document.body.appendChild(boite);
-	NF.setHtml(boite, '<script>window.setHtmlOk = true;<\/script>');
+	NF.setHtml(boite, '<script nonce="NONCE-PARENT">window.setHtmlOk = true;<\/script>');
 
 	NFTest.verifie('NF.setHtml exécute toujours ses scripts', true, window.setHtmlOk === true);
+
+	// ── Un script SANS le nonce de la page n'est jamais exécuté (audit du 2026-11-02) ──────────────────
+	// Le serveur pose le nonce de la page sur les scripts qu'il écrit dans un fragment (en-tête X-NF-Nonce) ; un script
+	// injecté par une faille ne le porte pas, ou en porte un faux : il reste inerte, où qu'on l'insère.
+	NF.setHtml(boite, '<script>window.injecteSansNonce = true;<\/script>');
+	NFTest.verifie('un script sans nonce ne s’exécute pas', true, window.injecteSansNonce === undefined);
+	NF.insertHtml(boite, 'beforeend', '<script nonce="FAUX">window.injecteFauxNonce = true;<\/script>');
+	NFTest.verifie('… ni un script au faux nonce', true, window.injecteFauxNonce === undefined);
+	NF.insertHtml(cible, 'beforeend', '<script>window.injecteIframe = true;<\/script>');
+	NFTest.verifie('… ni dans l’iframe', true, win.injecteIframe === undefined);
+	NF.setHtml(boite, '<script type="application/ld+json">{"a":1}<\/script>');
+	NFTest.verifie('une donnée (JSON) se recrée sans nonce, sans s’exécuter', 1, boite.querySelectorAll('script[type="application/ld+json"]').length);
 
 	NFTest.fini();
 });

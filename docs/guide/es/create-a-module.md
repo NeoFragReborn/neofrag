@@ -186,7 +186,8 @@ demás esquemas ejecutables (mira [El framework](framework.md#seguridad-lo-que-y
 **El front end es Bootstrap 5, sin jQuery, bajo una CSP estricta.**
 - Las clases de rejilla se escriben `col-12 col-lg-8`, nunca `col-8` solo (que se aplica desde 0 px y rompe los
   teléfonos); `tools/check-classes-bs4.php` rechaza las clases de Bootstrap 4 desaparecidas.
-- Un `<script>` en línea en una vista recibe automáticamente el **nonce** de la respuesta (el filtro de `index.php`);
+- Un `<script>` en línea en una vista lleva el **nonce** de la respuesta,
+  `<script<?php echo nf_nonce_attr() ?>>` — sin él, el navegador lo rechaza;
   un archivo JS se carga con `->js('nombre')` (la carpeta `js/` del módulo).
 - Escribe el JavaScript con las primitivas del núcleo — `NF.ready`, `NF.data(el, 'key')`,
   `NF.ajax({url, method, data, dataType})`, `NF.post(url, data)`, `NF.setHtml`, `NF.insertHtml`, `NF.replaceHtml` —,

@@ -204,4 +204,6 @@ return [
 	'3e30f3e2' => 'Este sitio ya tiene un administrador: la instalación ha finalizado.',
 	'5c71bd6a' => 'Noticias, foro de discusión, galerías y eventos. Lo necesario para dar vida a una comunidad, sin el equipamiento de eSports.',
 	'29d4b6b2' => 'Noticias, foro, galerías, calendario, eventos, donaciones, boletín, wiki y FAQ. Lo necesario para dar vida a una asociación o un club, sin el equipamiento de eSports.',
+	'35dc041c' => 'Ya hay una instalación en curso desde otro navegador. Si es la suya y la ha perdido, elimine el archivo config/installation.php del servidor (por FTP) y vuelva a cargar esta página.',
+	'865c8fb2' => 'La dirección del sitio (%s) es obligatoria: sin ella, los enlaces de los correos se construirían con la dirección de cada visitante.',
 ];

@@ -148,7 +148,9 @@ class Admin extends Controller_Module
 
 				// Le MIME (magic bytes) ne suffit pas : un polyglotte image/PHP passerait.
 				// Garde centrale sur l'extension réellement écrite sur le disque.
-				if ($ext === '' || is_dangerous_upload('f.'.$ext))
+				// Celle des pièces jointes : un `.js` ou un `.css` servi depuis notre origine passerait la politique des scripts
+				// (audit du 2026-11-02).
+				if ($ext === '' || nf_piece_jointe_refusee('f.'.$ext))
 				{
 					$errors[] = $this->lang('%s : extension non autorisée (.%s)', $orig_name, $ext);
 					continue;

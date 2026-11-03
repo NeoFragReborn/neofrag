@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace NF\Widgets\Twitch\Controllers;
 
 use NF\NeoFrag\Loadables\Controller;
+use NF\Widgets\Twitch\Lib\Secrets;
 
 class Checker extends Controller
 {
@@ -52,11 +53,15 @@ class Checker extends Controller
 		if ($client_secret !== '' && !preg_match('/^[a-z0-9]{25,80}$/i',  $client_secret)) $client_secret = '';
 		if ($api_key       !== '' && !preg_match('/^[A-Za-z0-9_\-]{20,60}$/', $api_key))   $api_key       = '';
 
+		// Le secret Twitch et la clé YouTube sont chiffrés au repos, et un champ laissé vide garde la valeur
+		// enregistrée (lib/secrets.php, audit du 2026-11-02).
+		$secrets = Secrets::a_enregistrer($this, (array) $settings, ['client_secret' => $client_secret, 'api_key' => $api_key]);
+
 		return [
 			'channels'      => implode("\n", $clean),
 			'client_id'     => $client_id,
-			'client_secret' => $client_secret,
-			'api_key'       => $api_key,
+			'client_secret' => $secrets['client_secret'],
+			'api_key'       => $secrets['api_key'],
 			'open_mode'     => in_array($settings['open_mode']    ?? 'popup', ['popup', 'newtab'], TRUE) ? ($settings['open_mode'] ?? 'popup')    : 'popup',
 			'show_offline'  => in_array($settings['show_offline'] ?? '1', ['0', '1'], TRUE)              ? ($settings['show_offline'] ?? '1') : '1'
 		];

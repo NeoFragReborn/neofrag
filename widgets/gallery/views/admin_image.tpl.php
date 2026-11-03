@@ -9,7 +9,7 @@
 				<select class="form-select" name="settings[gallery_id]" id="settings-gallery">
 					<option value="0"<?php if ($gallery_id == 0) echo ' selected="selected"' ?>><?php $this->lang('Toutes') ?></option>
 					<?php foreach ($gallery as $gallery): ?>
-						<option value="<?php echo $gallery['gallery_id'] ?>"<?php if ($gallery_id == $gallery['gallery_id']) echo ' selected="selected"' ?>><?php echo $gallery['title'] ?></option>
+						<option value="<?php echo $gallery['gallery_id'] ?>"<?php if ($gallery_id == $gallery['gallery_id']) echo ' selected="selected"' ?>><?php echo nf_texte($gallery['title']) /* échappé (audit du 2026-11-02) */ ?></option>
 					<?php endforeach ?>
 				</select>
 			</div>

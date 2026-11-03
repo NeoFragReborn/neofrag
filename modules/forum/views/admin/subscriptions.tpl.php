@@ -37,7 +37,7 @@
 			data-confirm-icon="fas fa-bell-slash"
 			data-confirm-ok="<?php echo nf_texte($this->lang('Désabonner')) ?>"><?php echo icon('fas fa-bell-slash').' '.$this->lang('Désabonner les sélectionnés') ?></button>
 </form>
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 document.getElementById('subs-select-all')?.addEventListener('change', function(e){
 	var checked = e.target.checked;
 	document.querySelectorAll('.subs-row-cb').forEach(function(cb){ cb.checked = checked; });

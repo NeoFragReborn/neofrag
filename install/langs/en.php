@@ -204,4 +204,6 @@ return [
 	'3e30f3e2' => 'This site already has an administrator: the installation is complete.',
 	'5c71bd6a' => 'News, discussion forum, galleries and events. Everything to keep a community alive, without the eSports toolkit.',
 	'29d4b6b2' => 'News, forum, galleries, calendar, events, donations, newsletter, wiki and FAQ. Everything to keep a nonprofit or a club alive, without the eSports toolkit.',
+	'35dc041c' => 'An installation is already in progress from another browser. If it is yours and you lost it, delete the config/installation.php file from the server (via FTP), then reload this page.',
+	'865c8fb2' => 'The site address (%s) is required: without it, e-mail links would be built on each visitor’s address.',
 ];

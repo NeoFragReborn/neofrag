@@ -218,11 +218,11 @@ o fuso horário de armazenamento. Tudo está em `neofrag/helpers/time.php`.
 
 - **Bootstrap 5.3**, **sem jQuery**. As classes de grelha têm sempre um ponto de quebra (`col-12 col-lg-8`);
   `tools/check-classes-bs4.php` recusa as classes do Bootstrap 4.
-- **CSP estrita baseada em nonce**: cada resposta HTML tem um nonce aleatório, posto em cada `<script>` em linha pelo
-  filtro de `index.php`, e `script-src` só permite `'self'`, esse nonce, as origens do fornecedor de captcha **ativo** —
+- **CSP estrita baseada em nonce**: cada resposta HTML tem um nonce aleatório, que cada `<script>` em linha leva,
+  posto pelo código que o escreve (`nf_nonce_attr()`), e `script-src` só permite `'self'`, esse nonce, as origens do fornecedor de captcha **ativo** —
   nenhuma com o ALTCHA, o predefinido — e o Google Analytics **se** houver um ID configurado. **Nenhum script a partir de
-  um CDN.** O JS inserido dinamicamente passa por `NF.setHtml` / `NF.insertHtml` / `NF.replaceHtml`, que voltam a executar
-  os `<script>` acrescentados com o nonce certo, também no iframe do Editor ao vivo.
+  um CDN.** O JS inserido dinamicamente passa por `NF.setHtml` / `NF.insertHtml` / `NF.replaceHtml`, que só
+  executam os `<script>` acrescentados que levam o nonce da página (um fragmento AJAX retoma-o), também no iframe do Editor ao vivo.
 - **`window.NF`**, definido no modelo principal, substitui as poucas primitivas que eram precisas — e nada mais (não é
   um mini-jQuery):
 

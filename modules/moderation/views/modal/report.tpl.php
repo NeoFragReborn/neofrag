@@ -86,7 +86,7 @@
 	<button type="button" class="btn btn-primary" id="moderation-report-submit"><?php echo \icon('fas fa-flag').' '.$this->lang('Envoyer le signalement') ?></button>
 </div>
 
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 (function(){
 	var $form = document.getElementById('moderation-report-form');
 	var $btn = document.getElementById('moderation-report-submit');

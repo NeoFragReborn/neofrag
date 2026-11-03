@@ -30,8 +30,17 @@ class Checker extends Module_Checker
 				redirect('partners');
 			}
 
-			// Compté par la base, pas relu puis réécrit : deux visites simultanées comptent deux.
-			$this->db->execute('UPDATE nf_partners SET `count` = `count` + 1 WHERE partner_id = '.(int) $partner_id);
+			// Un clic ne compte qu'une fois par jour, par réseau (Rate_Limit::bloc_ip) et par élément : un simple GET
+			// répété gonflait le compteur à volonté. La redirection, elle, part à chaque fois (audit du 2026-11-02).
+			$limite = new \NF\NeoFrag\Libraries\Rate_Limit($this);
+			$cle    = 'clic:partners:'.(int) $partner_id.':ip:'.\NF\NeoFrag\Libraries\Rate_Limit::bloc_ip();
+
+			if ($limite->check($cle)['allowed'])
+			{
+				$limite->hit($cle, 1, 86400, 86400);
+				// Compté par la base, pas relu puis réécrit : deux visites simultanées comptent deux.
+				$this->db->execute('UPDATE nf_partners SET `count` = `count` + 1 WHERE partner_id = '.(int) $partner_id);
+			}
 
 			nf_quitter_le_site((string) $partner['website'], 'partners');
 		}

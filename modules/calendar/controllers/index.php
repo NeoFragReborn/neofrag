@@ -37,8 +37,9 @@ class Index extends Controller_Module
 			foreach ($events as $e)
 			{
 				$slug = url_title($e['title']);
-				$color = $e['color'] ? $e['color'] : '#03c1a2';
-				$body .= '<a href="'.url('calendar/'.$e['id'].'/'.$slug).'" class="list-group-item list-group-item-action" style="border-left:4px solid '.nf_texte($color).'">';
+				// Seule une couleur #rgb/#rrggbb entre dans le style (audit du 2026-11-02).
+				$color = Calendar::couleur_sure($e['color'] ?? '') ?? '#03c1a2';
+				$body .= '<a href="'.url('calendar/'.$e['id'].'/'.$slug).'" class="list-group-item list-group-item-action" style="border-left:4px solid '.$color.'">';
 				$body .= '<div class="d-flex justify-content-between mb-1">';
 				$body .= '<strong>'.nf_texte($e['title']).'</strong>';
 				$body .= '<small class="text-muted">'.Calendar::format_dt($e['start_at'], (bool)$e['all_day'], $e['end_at']).'</small>';
@@ -101,10 +102,14 @@ class Index extends Controller_Module
 
 		$ical  = "BEGIN:VCALENDAR\r\n";
 		$ical .= "VERSION:2.0\r\n";
-		$ical .= "PRODID:-//".$this->config->nf_name."//Calendar//FR\r\n";
+		$ical .= "PRODID:-//".$this->_ical_escape($this->config->nf_name)."//Calendar//FR\r\n";
 		$ical .= "CALSCALE:GREGORIAN\r\n";
 		$ical .= "METHOD:PUBLISH\r\n";
-		$ical .= "X-WR-CALNAME:".$this->config->nf_name."\r\n";
+		$ical .= "X-WR-CALNAME:".$this->_ical_escape($this->config->nf_name)."\r\n";
+
+		// Le domaine des identifiants vient de l'adresse déclarée du site, pas de l'en-tête Host de la requête, que
+		// n'importe qui choisit (audit du 2026-11-02).
+		$domaine = parse_url(site_origin(), PHP_URL_HOST) ?: 'localhost';
 
 		foreach ($events as $e)
 		{
@@ -116,7 +121,8 @@ class Index extends Controller_Module
 			};
 
 			$ical .= "BEGIN:VEVENT\r\n";
-			$ical .= "UID:event-".$e['id']."@".parse_url(url('//'), PHP_URL_HOST)."\r\n";
+			$ical .= "UID:event-".$e['id']."@".$domaine."\r\n";
+			$ical .= "URL:".absolute_url('calendar/'.$e['id'].'/'.url_title($e['title']))."\r\n";
 			$ical .= "DTSTAMP:".gmdate('Ymd\THis\Z')."\r\n";
 			$ical .= "DTSTART".($e['all_day'] ? ';VALUE=DATE' : '').":".$fmt_d($start, (bool)$e['all_day'])."\r\n";
 			$ical .= "DTEND".($e['all_day'] ? ';VALUE=DATE' : '').":".$fmt_d($end, (bool)$e['all_day'])."\r\n";

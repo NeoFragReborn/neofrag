@@ -8,7 +8,7 @@ return [
 	'cec4214e' => 'Öffentlicher Schlüssel (publishable)',
 	'fea72cd8' => 'Geheimer Schlüssel',
 	'c1446ab6' => 'Webhook-Signatur-Secret',
-	'386c889f' => 'Erstelle in Stripe einen Webhook auf <code>%s</code> für das Ereignis <code>checkout.session.completed</code> und füge hier sein Signatur-Secret ein.',
+	'773a8abc' => 'Erstelle in Stripe einen Webhook auf <code>%s</code> für die Ereignisse <code>checkout.session.completed</code> und <code>checkout.session.async_payment_succeeded</code> und füge hier sein Signatur-Secret ein.',
 	'00c0150a' => 'Stripe-Einstellungen gespeichert',
 	'0c5dfba5' => 'VIP (%d Tage)',
 	'230b6b15' => '%d Punkte',

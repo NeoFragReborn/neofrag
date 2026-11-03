@@ -18,8 +18,22 @@ class Talks extends Module
 				? (int)$this->config->talks_bot_public_id
 				: 2;
 
-		// Listener forum.topic.created
+		// Listener forum.topic.created — seulement un sujet qu'un VISITEUR peut lire : le salon public recopiait le titre
+		// de tout nouveau sujet, celui d'une catégorie privée ou réservée aux VIP compris (audit du 2026-11-02). Même
+		// règle que le plan du site du forum (Controllers\Sitemap) : pas de réserve VIP, droit de lecture des visiteurs.
 		$this->events->on('forum.topic.created', function($payload) use ($default_public_id){
+			$categorie = $this->db	->select('IFNULL(f2.parent_id, f.parent_id) AS category_id', 'c.vip_only')
+									->from('nf_forum f') // couplage: l'événement vient du forum, installé donc
+									->join('nf_forum f2', 'f2.forum_id = f.parent_id AND f.is_subforum = "1"', 'LEFT') // couplage: l'événement vient du forum, installé donc
+									->join('nf_forum_categories c', 'c.category_id = IFNULL(f2.parent_id, f.parent_id)', 'LEFT') // couplage: l'événement vient du forum, installé donc
+									->where('f.forum_id', (int) ($payload['forum_id'] ?? 0))
+									->row(FALSE);
+
+			if (!is_array($categorie) || empty($categorie['category_id']) || (int) $categorie['vip_only'] || !$this->access('forum', 'category_read', (int) $categorie['category_id'], 'visitors'))
+			{
+				return;
+			}
+
 			$url = \url('forum/topic/'.(int)$payload['topic_id'].'/'.\url_title($payload['title']));
 			$msg = '📝 '.$this->lang('Nouveau sujet').' : '.$payload['title'].' '.$url;
 			$this->_post_system_message($default_public_id, $msg);

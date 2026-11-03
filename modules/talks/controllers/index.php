@@ -218,6 +218,10 @@ class Index extends Controller_Module
 		// Action submit message + upload optionnel
 		if (!empty($_POST['talk_message']) || !empty($_FILES['talk_attachment']['name']))
 		{
+			// Le formulaire porte le jeton de session : seul le filtre Sec-Fetch-Site/Origin du cœur protégeait l'envoi
+			// (audit du 2026-11-02).
+			$this->check_csrf('talks/'.$talk_id.'/'.\url_title($title));
+
 			// Les sanctions, avant tout enregistrement : muet ou bannissement de la messagerie, bannissement du site, envoi
 			// de fichiers, liens. Seuls le muet et l'envoi de fichiers étaient vérifiés (2026-10-09).
 			$uid    = (int) $this->user->id;
@@ -302,7 +306,7 @@ class Index extends Controller_Module
 
 		// Actions footer
 		$actions = [];
-		if ($talk['creator_id'] == $this->user->id || $this->access('default', 'admin_moderate'))
+		if ($talk['type'] !== 'direct' && ($talk['creator_id'] == $this->user->id || $this->access('default', 'admin_moderate')))
 		{
 			$actions[] = '<a href="'.url('talks/'.$talk_id.'/'.\url_title($title).'/invite').'" class="btn btn-sm btn-outline-primary">'.\icon('fas fa-user-plus').' '.$this->lang('Inviter').'</a>';
 		}
@@ -326,7 +330,8 @@ class Index extends Controller_Module
 			'user_id'         => $this->user->id,
 			'actions'         => $actions,
 			'allowed_mimes'   => $this->model()->get_allowed_mimes(),
-			'max_size_bytes'  => $this->model()->get_max_size_bytes()
+			'max_size_bytes'  => $this->model()->get_max_size_bytes(),
+			'csrf'            => $this->csrf_token()
 		]);
 	}
 
@@ -336,7 +341,8 @@ class Index extends Controller_Module
 		// un administrateur voyait une conversation réservée à l'équipe, son bouton, puis un refus (403,
 		// trouvé par check-liens le 2026-09-22).
 		$talk = $this->model()->user_can_access($talk_id, $this->user->id, (bool)$this->access->effective_admin());
-		if (!$talk || ($talk['creator_id'] != $this->user->id && !$this->access('default', 'admin_moderate')))
+		// Jamais dans un tête-à-tête : l'invité lisait tout l'historique privé de l'autre (audit du 2026-11-02).
+		if (!$talk || $talk['type'] === 'direct' || ($talk['creator_id'] != $this->user->id && !$this->access('default', 'admin_moderate')))
 		{
 			$this->error->unauthorized();
 			return;
@@ -354,9 +360,11 @@ class Index extends Controller_Module
 
 		// Users non-participants
 		$existing_ids = array_map(function($p){ return (int)$p['user_id']; }, $this->model()->get_participants($talk_id, TRUE));
+		// Sans le compte masqué de la démonstration, comme la liste d'une nouvelle conversation (audit du 2026-11-02).
 		$users = $this->db	->select('id', 'username')
 							->from('nf_user')
-							->where('deleted', '0');
+							->where('deleted', '0')
+							->where('id !=', nf_compte_masque());
 		if (!empty($existing_ids))
 		{
 			$users->where('id NOT IN ('.implode(',', $existing_ids).')');
@@ -523,6 +531,9 @@ class Index extends Controller_Module
 		{
 			redirect('admin');
 		}
+
+		// Le jeton de session, comme l'envoi depuis la page de la conversation (audit du 2026-11-02).
+		$this->check_csrf('admin');
 
 		$message = isset($_POST['talk_message']) ? trim((string)$_POST['talk_message']) : '';
 		if ($message === '')

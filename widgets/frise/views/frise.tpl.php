@@ -26,7 +26,7 @@ if (!$entrees): ?>
 			}
 		?></time>
 		<span class="nf-frise-genre"><?php echo $e['libelle'] ?></span>
-		<h3 class="nf-frise-titre"><a href="<?php echo $e['url'] ?>"><?php echo $e['titre'] ?></a></h3>
+		<h3 class="nf-frise-titre"><a href="<?php echo $e['url'] ?>"><?php echo nf_texte($e['titre']) /* échappé (audit du 2026-11-02) */ ?></a></h3>
 		<?php if ($e['image']): ?>
 		<a class="nf-frise-image" href="<?php echo $e['url'] ?>" tabindex="-1" aria-hidden="true"><img src="<?php echo $e['image'] ?>" alt="" loading="lazy" /></a>
 		<?php endif ?>

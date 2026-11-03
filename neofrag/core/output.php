@@ -964,7 +964,12 @@ class Output extends Core
 			// La feuille d'un thème aux couleurs d'un aperçu (d10) : jamais gardée en cache, elle ne vaut que pour lui.
 			$apercu  = $ext === 'css' && nf_apercu_couleurs_feuille((string) $file_path);
 
-			if (in_array($ext, ['css', 'js']) && !$minifie && preg_match('/<\?(?:php\b|=)/', $brut))
+			// Jamais un envoi : `upload/` se sert lui aussi par ici (derrière un préfixe de langue, `/fr/upload/…` n'existe
+			// pas sur le disque et le serveur web le confie au site), et la balise y serait celle de qui a déposé le
+			// fichier — un `.js` du gestionnaire de fichiers s'exécutait comme du PHP (audit du 2026-11-02).
+			$produit = in_array(explode('/', (string) $file_path, 2)[0], ['css', 'js', 'themes', 'modules', 'widgets'], TRUE);
+
+			if ($produit && in_array($ext, ['css', 'js']) && !$minifie && preg_match('/<\?(?:php\b|=)/', $brut))
 			{
 				ob_start();
 

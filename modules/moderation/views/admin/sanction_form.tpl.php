@@ -55,7 +55,7 @@ $csrf   = $csrf ?? '';
 		<small class="d-block text-muted" id="shadow_ban_hint" style="display:none !important;"><i class="fas fa-user-secret"></i> <?php echo $this->lang('Shadow ban : pas de notif par nature (silencieux côté user, raison écrite obligatoire pour le staff).') ?></small>
 	</div>
 	<input type="hidden" name="duration_seconds" id="duration_seconds_hidden" value="" />
-	<script>
+	<script<?php echo nf_nonce_attr() ?>>
 		(function(){
 			var hourInput = document.querySelector('input[name="duration_seconds_h"]');
 			var hidden    = document.getElementById('duration_seconds_hidden');

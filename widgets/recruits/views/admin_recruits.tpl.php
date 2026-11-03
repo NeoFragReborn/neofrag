@@ -8,7 +8,7 @@
 			<div class="col-12 col-lg-9">
 				<select class="form-select" name="settings[recruit_id]" id="settings-recruits">
 					<?php foreach ($recruits as $recruit): ?>
-						<option value="<?php echo $recruit['recruit_id'] ?>"<?php if ($recruit_id == $recruit['recruit_id']) echo ' selected="selected"' ?>><?php echo $recruit['title'] ?></option>
+						<option value="<?php echo $recruit['recruit_id'] ?>"<?php if ($recruit_id == $recruit['recruit_id']) echo ' selected="selected"' ?>><?php echo nf_texte($recruit['title']) /* échappé (audit du 2026-11-02) */ ?></option>
 					<?php endforeach ?>
 				</select>
 			</div>

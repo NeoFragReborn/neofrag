@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace NF\Widgets\Twitch\Controllers;
 
 use NF\NeoFrag\Loadables\Controller;
+use NF\Widgets\Twitch\Lib\Secrets;
 use NF\Widgets\Twitch\Lib\Twitch_Provider;
 use NF\Widgets\Twitch\Lib\Youtube_Provider;
 
@@ -60,8 +61,9 @@ class Cron extends Controller
 
 			$creds = [
 				'client_id'     => trim((string) ($settings['client_id']     ?? '')),
-				'client_secret' => trim((string) ($settings['client_secret'] ?? '')),
-				'api_key'       => trim((string) ($settings['api_key']       ?? '')),
+				// Chiffrés au repos, comme à l'affichage (lib/secrets.php, audit du 2026-11-02).
+				'client_secret' => Secrets::lire($this, $settings['client_secret'] ?? ''),
+				'api_key'       => Secrets::lire($this, $settings['api_key']       ?? ''),
 			];
 
 			foreach ($index->_parse_channels($settings) as $chaine)

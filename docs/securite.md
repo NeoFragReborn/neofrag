@@ -64,12 +64,16 @@ privé, et quelles versions reçoivent des correctifs.
 - **En-têtes** : une politique de sécurité du contenu stricte, servie par le CMS, avec un nonce par
   requête (`script-src 'self' 'nonce-…'`, aucun script depuis un CDN ; l'origine de Google Analytics n'y
   entre que si un identifiant est configuré, et son script ne se charge qu'avec le consentement du
-  visiteur). Les configurations de serveur livrées ajoutent `X-Frame-Options`, `X-Content-Type-Options`,
+  visiteur). Le nonce est posé par le code qui écrit chaque script, jamais ajouté après coup : un `<script>` injecté
+  dans la page ne le porte pas et ne s'exécute pas, pas plus dans un fragment chargé en AJAX. Les configurations de
+  serveur livrées ajoutent `X-Frame-Options`, `X-Content-Type-Options`,
   `Referrer-Policy`, `Permissions-Policy`, et HSTS en HTTPS.
 - **Navigateur** : aucun jQuery ; `check-js-sources` refuse tout appel qui reviendrait, et
   `check-js-console` ouvre chaque page d'administration dans un vrai navigateur et refuse toute erreur
   ou violation de la politique de contenu.
-- **Marketplace et mise à jour du cœur** : origine validée par liste blanche (HTTPS, port 443, hôte
+- **Marketplace et mise à jour du cœur** : les manifestes de la mise à jour et le catalogue du marketplace sont
+  **signés** (Ed25519, clé privée gardée hors du serveur de distribution) — un fichier sans signature valide est
+  refusé, et c'est lui qui porte l'empreinte de chaque archive ; origine validée par liste blanche (HTTPS, port 443, hôte
   autorisé, sans identifiants dans l'adresse) sur tous les chemins ; un manifeste qui ne porte qu'un nom
   de fichier ; empreinte **SHA-256** vérifiée avant toute écriture ; archive contrôlée entrée par entrée
   (aucune sortie de dossier, aucun lien symbolique) ; tailles et délais bornés ; sauvegarde SQL et
@@ -85,6 +89,7 @@ privé, et quelles versions reçoivent des correctifs.
   réglable dans *Paramètres* (« Comptes inactifs »), `0` pour ne jamais effacer ; jamais un administrateur.
 
 ## Limites connues
+
 
 - Le temps de réponse de « mot de passe oublié » peut encore trahir qu'un e-mail est parti, donc que
   l'adresse a un compte : la réponse elle-même est identique, son délai ne l'est pas toujours.

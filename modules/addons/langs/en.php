@@ -106,4 +106,7 @@ return [
 	'49b5c9a9' => 'Uninstall the <b>%s</b> module?<br />Its data (%d row(s)) and its files are removed. The menu links that lead to it remain: remove them in Menus.<br />A backup of its tables and files is taken just before, in the backups/addons folder on the server.',
 	'3c474181' => '<b>%s</b> uninstalled. Backup: %s',
 	'e431357b' => 'Uninstall the <b>%s</b> widget?<br />Its files are removed; a copy is kept in the backups/addons folder on the server. Where it is placed, it no longer shows — and it comes back if you reinstall it.',
+	'842f36fc' => 'Sensitive action: confirm with your webmaster password.',
+	'13819793' => 'Webmaster password incorrect.',
+	'7e5cf42e' => 'Too many attempts. Try again in %d min.',
 ];

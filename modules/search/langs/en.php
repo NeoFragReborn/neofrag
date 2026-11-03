@@ -15,4 +15,5 @@ return [
 	'c11d9f28' => 'All results',
 	'fadfe229' => 'See all results',
 	'620fbadf' => 'Site-wide search engine.',
+	'3f1b09c4' => 'Too many searches in a row: please wait a minute before trying again.',
 ];

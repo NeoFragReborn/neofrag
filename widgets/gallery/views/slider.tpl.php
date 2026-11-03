@@ -2,7 +2,7 @@
 	<div class="carousel-inner">
 		<?php foreach ($images as $image): ?>
 		<div class="carousel-item<?php echo !isset($active) ? $active = ' active' : '' ?>">
-			<a href="<?php echo url('gallery/image/'.$image['image_id'].'/'.url_title($image['title'])) ?>"><img class="d-block w-100" src="<?php echo NeoFrag()->model2('file', $image['file_id'])->path() ?>" data-bs-toggle="tooltip" title="<?php echo $image['title'] ?>" alt="" /></a>
+			<a href="<?php echo url('gallery/image/'.$image['image_id'].'/'.url_title($image['title'])) ?>"><img class="d-block w-100" src="<?php echo NeoFrag()->model2('file', $image['file_id'])->path() ?>" data-bs-toggle="tooltip" title="<?php echo nf_texte($image['title']) /* échappé (audit du 2026-11-02) */ ?>" alt="" /></a>
 		</div>
 		<?php endforeach ?>
 	</div>

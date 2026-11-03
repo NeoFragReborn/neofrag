@@ -279,7 +279,7 @@ class Db extends Core
 
 	public function group_by()
 	{
-		$this->_request['group_by'] = func_get_args();
+		$this->_request['group_by'] = self::_identifiants(func_get_args());
 		return $this;
 	}
 
@@ -291,14 +291,37 @@ class Db extends Core
 
 	public function order_by()
 	{
-		$this->_request['order_by'] = func_get_args();
+		$this->_request['order_by'] = self::_identifiants(func_get_args());
 		return $this;
 	}
 
 	public function limit()
 	{
-		$this->_request['limit'] = implode(', ', func_get_args());
+		// Des entiers seulement : une limite n'est jamais autre chose (audit du 2026-11-02).
+		$this->_request['limit'] = implode(', ', array_map('intval', func_get_args()));
 		return $this;
+	}
+
+	/**
+	 * Un tri ou un regroupement s'écrit tel quel dans la requête, sans paramètre lié : le constructeur ne délimite pas
+	 * les identifiants, et accepte des expressions (`FIELD(…)`, `RAND()`). Aucune donnée d'un visiteur n'y arrive aujourd'hui
+	 * (les tris sont validés sur liste blanche) ; ce garde-fou refuse ce qu'aucun tri n'écrit jamais — un point-virgule,
+	 * un commentaire SQL —, pour qu'un oubli de demain ne devienne pas une injection (audit du 2026-11-02).
+	 *
+	 * @param array<int, mixed> $clauses
+	 * @return array<int, mixed>
+	 */
+	private static function _identifiants(array $clauses): array
+	{
+		foreach ($clauses as $clause)
+		{
+			if (is_string($clause) && preg_match('/;|--|#|\/\*/', $clause))
+			{
+				throw new \InvalidArgumentException('Tri ou regroupement refusé : '.substr($clause, 0, 80));
+			}
+		}
+
+		return $clauses;
 	}
 
 	public function ignore_foreign_keys()

@@ -86,7 +86,7 @@ class Admin extends Controller_Module
 				.'</div>';
 
 			$body = '<form method="post" action="'.nf_texte(url($this->url->request)).'"><input type="hidden" name="_" value="'.$this->csrf_token().'">'.$bulk_bar.$body.'</form>'
-				.'<script>(function(){var a=document.getElementById("nf-bulk-all");if(a){a.addEventListener("change",function(){document.querySelectorAll(".nf-bulk-cb").forEach(function(c){c.checked=a.checked;});});}})();</script>';
+				.'<script'.nf_nonce_attr().'>(function(){var a=document.getElementById("nf-bulk-all");if(a){a.addEventListener("change",function(){document.querySelectorAll(".nf-bulk-cb").forEach(function(c){c.checked=a.checked;});});}})();</script>';
 		}
 
 		return $this->admin_card('far fa-comments', $this->lang('Commentaires'), $body, $total.' '.$this->lang('commentaire|commentaires', $total));

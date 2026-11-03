@@ -8,7 +8,7 @@
 			<div class="col-12 col-lg-6">
 				<select class="form-select" name="settings[event_id]" id="settings-event">
 					<?php foreach ($events as $event): ?>
-						<option value="<?php echo $event['event_id'] ?>"<?php if ($event_id == $event['event_id']) echo ' selected="selected"' ?>><?php echo $event['title'] ?></option>
+						<option value="<?php echo $event['event_id'] ?>"<?php if ($event_id == $event['event_id']) echo ' selected="selected"' ?>><?php echo nf_texte($event['title']) /* échappé (audit du 2026-11-02) */ ?></option>
 					<?php endforeach ?>
 				</select>
 			</div>

@@ -204,4 +204,6 @@ return [
 	'3e30f3e2' => 'Diese Website hat bereits einen Administrator: Die Installation ist abgeschlossen.',
 	'5c71bd6a' => 'News, Diskussionsforum, Galerien und Events. Alles, um eine Community zu beleben, ohne das E-Sport-Rüstzeug.',
 	'29d4b6b2' => 'News, Forum, Galerien, Kalender, Events, Spenden, Newsletter, Wiki und FAQ. Alles, um einen Verein oder Club zu beleben, ohne das E-Sport-Rüstzeug.',
+	'35dc041c' => 'Eine Installation läuft bereits in einem anderen Browser. Wenn es Ihre ist und Sie sie verloren haben, löschen Sie die Datei config/installation.php auf dem Server (per FTP) und laden Sie diese Seite neu.',
+	'865c8fb2' => 'Die Adresse der Website (%s) ist erforderlich: Ohne sie würden die Links in E-Mails auf der Adresse jedes Besuchers aufbauen.',
 ];

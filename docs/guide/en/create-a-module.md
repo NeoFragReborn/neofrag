@@ -186,7 +186,8 @@ executable schemes (see [The framework](framework.md#security-what-already-exist
 **The front end is Bootstrap 5, without jQuery, under a strict CSP.**
 - Grid classes are written `col-12 col-lg-8`, never `col-8` alone (which applies from 0 px and breaks phones);
   `tools/check-classes-bs4.php` refuses Bootstrap 4 classes that disappeared.
-- An inline `<script>` in a view automatically receives the response's **nonce** (the `index.php` filter); a JS
+- An inline `<script>` in a view carries the response's **nonce**,
+  `<script<?php echo nf_nonce_attr() ?>>` — without it, the browser refuses it; a JS
   file is loaded with `->js('name')` (the module's `js/` folder).
 - Write JavaScript with the core's primitives — `NF.ready`, `NF.data(el, 'key')`,
   `NF.ajax({url, method, data, dataType})`, `NF.post(url, data)`, `NF.setHtml`, `NF.insertHtml`, `NF.replaceHtml`

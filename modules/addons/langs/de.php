@@ -104,4 +104,7 @@ return [
 	'49b5c9a9' => 'Das Modul <b>%s</b> deinstallieren?<br />Seine Daten (%d Zeile(n)) und seine Dateien werden entfernt. Die Menülinks, die dorthin führen, bleiben: Entfernen Sie sie unter Menüs.<br />Unmittelbar davor wird eine Sicherung seiner Tabellen und Dateien im Ordner backups/addons auf dem Server angelegt.',
 	'3c474181' => '<b>%s</b> deinstalliert. Sicherung: %s',
 	'e431357b' => 'Das Widget <b>%s</b> deinstallieren?<br />Seine Dateien werden entfernt; eine Kopie bleibt im Ordner backups/addons auf dem Server. Wo es platziert ist, wird es nicht mehr angezeigt — und kehrt zurück, wenn Sie es neu installieren.',
+	'842f36fc' => 'Sensible Aktion: Bestätige mit deinem Webmaster-Passwort.',
+	'13819793' => 'Webmaster-Passwort falsch.',
+	'7e5cf42e' => 'Zu viele Versuche. Versuche es in %d Min. erneut.',
 ];

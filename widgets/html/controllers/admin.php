@@ -20,6 +20,6 @@ class Admin extends Controller
 
 	public function html($settings = [])
 	{
-		return '<textarea class="form-control" name="settings[content]" placeholder="'.$this->lang('Code HTML').'" rows="6">'.(isset($settings['content']) ? $settings['content'] : '').'</textarea>';
+		return '<textarea class="form-control" name="settings[content]" placeholder="'.$this->lang('Code HTML').'" rows="6">'.htmlspecialchars((string)($settings['content'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</textarea>'; // codage: du code HTML, à rendre tel quel — nf_texte() décoderait ses entités
 	}
 }

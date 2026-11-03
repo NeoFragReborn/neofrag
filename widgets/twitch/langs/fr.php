@@ -37,4 +37,6 @@ return [
 	'f7e50b21' => 'Crée une <strong>clé API</strong> (Identifiants) et colle-la ci-dessus. Pour la chaîne, utilise son <code>channelId</code> (UC...).',
 	'364d1ba1' => 'Sans identifiants, les chaînes restent listées avec un statut « indisponible » et un lien direct.',
 	'ed9e84ae' => 'Ouvrir la chaîne',
+	'd0fa95ef' => 'Une valeur est enregistrée, chiffrée. Laissez vide pour la garder.',
+	'ddb5f763' => 'Effacer la valeur enregistrée',
 ];

@@ -509,6 +509,14 @@ class Admin extends Controller_Module
 
 			$target = $target_dir.($target_dir !== '' ? '/' : '').$name;
 
+			// Un fichier renommé garde les gardes de l'envoi : `x.png` devenait `x.html`, `x.svg` ou `.htaccess` dans un
+			// dossier que le serveur web sert lui-même (audit du 2026-11-02).
+			if (!is_dir($source_full) && (is_dangerous_upload($name) || str_starts_with($name, '.')))
+			{
+				notify($this->lang('Déplacement impossible'), 'danger');
+				redirect($this->index_path($dir));
+			}
+
 			if (is_dir($source_full) && ($target === $source || strpos($target.'/', $source.'/') === 0))
 			{
 				notify($this->lang('Impossible de déplacer un dossier dans lui-même'), 'danger');

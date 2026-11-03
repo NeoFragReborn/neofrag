@@ -8,7 +8,7 @@ return [
 	'cec4214e' => 'Public key (publishable)',
 	'fea72cd8' => 'Secret key',
 	'c1446ab6' => 'Webhook signing secret',
-	'386c889f' => 'In Stripe, create a webhook on <code>%s</code> for the <code>checkout.session.completed</code> event, and paste its signing secret here.',
+	'773a8abc' => 'In Stripe, create a webhook on <code>%s</code> for the <code>checkout.session.completed</code> and <code>checkout.session.async_payment_succeeded</code> events, and paste its signing secret here.',
 	'00c0150a' => 'Stripe settings saved',
 	'0c5dfba5' => 'VIP (%d days)',
 	'230b6b15' => '%d points',

@@ -572,7 +572,15 @@ class Talks extends Model
 				 ->join('nf_user u',  'u.id = m.user_id', 'LEFT')
 				 ->where('m.talk_id IN ('.$accessible_csv.')')
 				 ->where('m.deleted_at', NULL)
+				 // Ni une conversation supprimée, que sa page ne montre plus (audit du 2026-11-02).
+				 ->where('t.deleted_at', NULL)
 				 ->where('MATCH(m.message) AGAINST ('.$this->_quote($boolean).' IN BOOLEAN MODE) > 0');
+
+		// Ni les messages d'un auteur sous shadow ban, que la conversation cache aux autres (audit du 2026-11-02).
+		if ($sans_masques = $this->moderation->condition_sans_masques('m.user_id'))
+		{
+			$this->db->where($sans_masques);
+		}
 
 		if ($talk_id)
 		{

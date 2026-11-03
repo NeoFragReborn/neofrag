@@ -65,7 +65,7 @@ $CM = dirname(js('codemirror/5.65.16/codemirror.min.js'));
 <?php foreach (['xml','javascript','css','clike','php','htmlmixed','sql','markdown','yaml'] as $mode): ?>
 <script src="<?php echo $CM ?>/mode/<?php echo $mode ?>/<?php echo $mode ?>.min.js"></script>
 <?php endforeach ?>
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 (function(){
 	"use strict";
 

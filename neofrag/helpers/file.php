@@ -113,6 +113,29 @@ function nf_piece_jointe_refusee(string $filename): bool
 		|| in_array(extension($filename), ['js', 'mjs', 'cjs', 'css', 'xml', 'xsl', 'xslt', 'swf', 'shtml', 'wasm', 'map'], TRUE);
 }
 
+/**
+ * L'extension sous laquelle écrire un fichier envoyé, ou NULL s'il est refusé (audit du 2026-11-02). Une image prend celle
+ * de son type réel (magic bytes) — un `photo.php.png` qui n'est pas une image, ou une image nommée `.html`, ne garde
+ * pas la sienne ; un autre fichier garde son extension, en minuscules, sauf ce qu'un navigateur exécute ou interprète
+ * (nf_piece_jointe_refusee()).
+ */
+function nf_extension_d_apres_le_type(string $chemin, string $nom): ?string
+{
+	$images = [
+		'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp',
+		'image/avif' => 'avif', 'image/bmp' => 'bmp', 'image/x-icon' => 'ico', 'image/vnd.microsoft.icon' => 'ico',
+	];
+
+	if (isset($images[$type = detect_mime_type($chemin)]))
+	{
+		return $images[$type];
+	}
+
+	$extension = strtolower((string) preg_replace('/[^a-z0-9]/i', '', extension($nom)));
+
+	return $extension === '' || nf_piece_jointe_refusee('f.'.$extension) ? NULL : $extension;
+}
+
 function file_upload_max_size()
 {
 	static $max_size = -1;

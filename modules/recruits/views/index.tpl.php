@@ -1,3 +1,4 @@
+<?php /* Textes saisis : échappés à l'affichage (audit du 2026-11-02). */ ?>
 <div class="row">
 	<?php if ($image_id): ?>
 	<div class="col-12 col-lg-4">
@@ -8,9 +9,9 @@
 		<p><i><?php echo icon('far fa-clock') ?> <?php echo $this->lang('Offre publiée le %s', timetostr($this->lang('j M Y'), $date)) ?></i></p>
 		<ul class="list-unstyled">
 			<?php if ($team_id): ?>
-			<li><b><?php echo $this->lang('Équipe') ?> :</b> <?php echo $team_name ?></li>
+			<li><b><?php echo $this->lang('Équipe') ?> :</b> <?php echo nf_texte($team_name) ?></li>
 			<?php endif ?>
-			<li><b><?php echo $this->lang('Rôle') ?> :</b> <?php echo $role ?></li>
+			<li><b><?php echo $this->lang('Rôle') ?> :</b> <?php echo nf_texte($role) ?></li>
 			<li><b><?php echo $this->lang('Place disponible|Places disponibles', $size) ?> :</b> <?php echo $size ?></li>
 			<?php if ($date_end): ?>
 			<li><b><?php echo $this->lang('Expiration') ?> :</b> <?php echo timetostr($this->lang('j M Y'), $date_end) ?></li>

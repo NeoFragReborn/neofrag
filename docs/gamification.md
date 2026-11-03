@@ -2,7 +2,7 @@
 
 Pile **engagement → monnaie → boutique → VIP → argent réel**, construite le 2026-06-03. Toute la boucle
 fonctionne **en points internes** ; l'argent réel (Stripe) est branché mais reste à activer (clés + revue
-sécu). Vérifié par le [harness de tests d'intégration](#tests-dintégration) (102 tests / 407 assertions).
+sécu). Vérifié par les [tests d'intégration](#tests-dintégration).
 
 ## Vue d'ensemble
 
@@ -110,7 +110,8 @@ listings (`get_categories`/`get_forums_tree` → masquée). Les **administrateur
 - Tables `nf_payment_packs` (catalogue : `points` ou `vip`, prix, devise) + `nf_payments`
   (journal + **idempotence** via `event_id` unique).
 - Flux : `/payments` → **Stripe Checkout Session** (API cURL, métadonnées `user_id`/`kind`/`units`) →
-  redirection paiement → **webhook** `checkout.session.completed`.
+  redirection paiement → **webhook** `checkout.session.completed` (crédit si `payment_status = paid`) ou, pour un
+  moyen à encaissement différé (SEPA, virement), `checkout.session.async_payment_succeeded` une fois l'argent reçu.
 - **Webhook sécurisé** (`/payments/webhook`) : vérification **signature HMAC-SHA256 horodatée**
   (anti-rejeu, tolérance 5 min, `hash_equals`) + **idempotence** (clé unique `event_id`) avant de créditer
   via `gamification->add_points` / `grant_vip`.
@@ -127,7 +128,8 @@ listings (`get_categories`/`get_forums_tree` → masquée). Les **administrateur
 ### Activer Stripe (à faire, hors code)
 1. Admin → **Paiements** → coller les clés Stripe (commencer en **mode test**) + activer.
 2. Stripe Dashboard → créer un webhook sur `https://<site>/payments/webhook`, événement
-   `checkout.session.completed` → coller son **secret de signature** dans l'admin.
+   `checkout.session.completed` et `checkout.session.async_payment_succeeded` → coller son **secret de signature**
+   dans l'admin.
 3. ⚠ **Revue sécu recommandée avant prod** (manipulation d'argent réel). Non testable E2E en dev local
    (pas de clés ni d'URL de webhook publique).
 
@@ -137,18 +139,20 @@ listings (`get_categories`/`get_forums_tree` → masquée). Les **administrateur
 test** → isolation sans DDL ; connexion via `NF_TEST_DB_*`, skip propre si injoignable).
 
 ```bash
-docker compose exec web composer test:integration   # suite intégration
-docker compose exec web composer test                # tout (unit + intégration)
+composer test:integration   # suite intégration (une base de test : NF_TEST_DB_*)
+composer test               # tout
 ```
+
+Sans base joignable, la suite complète échoue franchement plutôt que de se dire verte (voir
+[development.md](development.md)).
 
 Couvre la logique money-critique : math du solde de points, fenêtre du plafond quotidien, expiration VIP,
 ownership boutique, perk `no_ads`, accès zone forum VIP, **idempotence du webhook**, et **cascades FK**
-(suppression d'un membre → karma/points/log/vip/achats supprimés). **102 tests / 407 assertions au vert.**
+(suppression d'un membre → karma/points/log/vip/achats supprimés).
 
 ## Thèmes publics
 
-Le thème `dungeon` a été retiré. Trois thèmes publics, chacun avec une identité distincte et un mode
-jour/nuit : **Blockcraft** (vert herbe, « blocs »), **Granite** (teal/ardoise, Oswald), **Forge** (rouge
-lave, nuit par défaut, lueur de braise). Réseaux sociaux **globaux** (`nf_social_*`, partagés par tous les
-thèmes). Installation d'un addon déposé sur disque : admin → Addons → **« Scanner le disque »** (ou ZIP) ;
+Les thèmes distribués, chacun avec son identité et un mode jour/nuit, sont décrits dans
+[components.md](components.md) ; en écrire un : le guide [Créer un thème](guide/create-a-theme.md). Réseaux sociaux
+**globaux** (`nf_social_*`, partagés par tous les thèmes). Installation d'un addon déposé sur disque : admin → Addons → **« Scanner le disque »** (ou ZIP) ;
 suppression d'un thème via l'action **« Supprimer »**.

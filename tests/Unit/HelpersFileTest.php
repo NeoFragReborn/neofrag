@@ -158,4 +158,30 @@ final class HelpersFileTest extends TestCase
         $this->assertNotContains('mon-export.zip', $retirer, 'un fichier que la sauvegarde n\'a pas fait n\'est jamais compté ni retiré');
         $this->assertSame([], nf_sauvegardes_a_retirer(array_slice($sauvegardes, 0, 10, TRUE), $maintenant), 'dix récentes : rien ne part');
     }
+
+    /** L'extension écrite sur le disque vient du type réel pour une image, et refuse ce qu'un navigateur exécute (audit du 2026-11-02). */
+    public function test_extension_d_apres_le_type(): void
+    {
+        $png = tempnam(sys_get_temp_dir(), 'nf');
+        file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+        $texte = tempnam(sys_get_temp_dir(), 'nf');
+        file_put_contents($texte, "<?php echo 1; ?>
+alert(1);
+");
+
+        try
+        {
+            $this->assertSame('png', nf_extension_d_apres_le_type($png, 'photo.html'), 'une image prend l’extension de son type');
+            $this->assertSame('png', nf_extension_d_apres_le_type($png, 'photo.JPG'));
+            $this->assertNull(nf_extension_d_apres_le_type($texte, 'script.js'), 'un .js est refusé');
+            $this->assertNull(nf_extension_d_apres_le_type($texte, 'feuille.CSS'), 'un .css aussi, en majuscules');
+            $this->assertNull(nf_extension_d_apres_le_type($texte, 'sans-extension'));
+            $this->assertSame('txt', nf_extension_d_apres_le_type($texte, 'notes.TXT'), 'un autre fichier garde son extension, en minuscules');
+        }
+        finally
+        {
+            @unlink($png);
+            @unlink($texte);
+        }
+    }
 }

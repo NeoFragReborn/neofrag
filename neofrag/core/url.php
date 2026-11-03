@@ -66,9 +66,14 @@ class Url extends Core
 		// HTTPS direct OU derrière un reverse-proxy / terminaison SSL (mutualisé Plesk/cPanel,
 		// Cloudflare…) qui parle HTTP au PHP mais transmet le vrai schéma via X-Forwarded-Proto.
 		// Sans ça les redirections canoniques (forum…) repartent en http → boucle derrière le proxy.
+		// Ces en-têtes, n'importe quel client les écrit : on ne les croit que d'un relais — déclaré (NEOFRAG_TRUSTED_PROXY),
+		// ou joint par une adresse locale ou privée, celle d'un hébergeur qui termine le TLS devant PHP. Une requête venue
+		// directement d'Internet se faisait passer pour HTTPS (audit du 2026-11-02).
+		$relais = (defined('NEOFRAG_TRUSTED_PROXY') && NEOFRAG_TRUSTED_PROXY)
+		       || filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === FALSE;
 		$this->_const['https']        = (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) != 'off')
-		                             || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'])[0]) == 'https')
-		                             || (!empty($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower($_SERVER['HTTP_X_FORWARDED_SSL']) == 'on');
+		                             || ($relais && !empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'])[0]) == 'https')
+		                             || ($relais && !empty($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower($_SERVER['HTTP_X_FORWARDED_SSL']) == 'on');
 		$this->_const['location']     = ($this->https ? 'https' : 'http').'://'.$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'];
 		$this->_const['request']      = $_SERVER['REQUEST_URI'];
 		$this->_const['cli']          = FALSE;
@@ -366,9 +371,12 @@ class Url extends Core
 			$url = rtrim($this->config->lang->info()->name.'/'.$url, '/');
 		}
 
+		// Une adresse absolue sans domaine donné part de l'origine fixée à l'installation (config/url.php), jamais de l'en-tête
+		// Host : le pied et le logo d'un vrai e-mail pointaient vers l'hôte choisi par qui déclenchait l'envoi (audit du
+		// 2026-11-02). Sans config/url.php, site_origin() retombe sur la requête, comme avant.
 		if ($this->_external)
 		{
-			$domain = ($this->https ? 'https' : 'http').':'.($domain ?: '//'.$this->host);
+			$domain = $domain ? ($this->https ? 'https' : 'http').':'.$domain : site_origin();
 		}
 
 		$url = str_replace('/#', '#', $domain.$this->base.$url.$args);

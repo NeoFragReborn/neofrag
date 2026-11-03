@@ -221,6 +221,8 @@ class Admin extends Controller_Module
 
 		// Form TinyMCE : textarea native + tinymce.init pour la richesse
 		$html .= '<form method="post" action="'.$send_url.'" style="padding:12px 18px;border-top:1px solid var(--nf-border);" id="nf-staff-chat-form">';
+		// Le jeton de session : l'envoi au salon de l'équipe l'exige (audit du 2026-11-02).
+		$html .= '<input type="hidden" name="_" value="'.nf_jeton_csrf().'">';
 		$html .= '<textarea name="talk_message" id="nf-staff-chat-editor" placeholder="'.nf_texte($this->lang('Écrire un message au staff…')).'"></textarea>';
 		$html .= '<div class="text-end mt-2"><button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-paper-plane"></i> '.nf_texte($this->lang('Envoyer')).'</button></div>';
 		$html .= '</form>';
@@ -228,7 +230,7 @@ class Admin extends Controller_Module
 
 		// TinyMCE 7 GPL auto-hébergé (js/tinymce, servi en statique via .htaccess)
 		$html .= '<script src="'.js('tinymce/tinymce.min.js').'"></script>';
-		$html .= '<script>(function(){
+		$html .= '<script'.nf_nonce_attr().'>(function(){
 			function init(){
 				if (typeof tinymce === "undefined") { setTimeout(init, 100); return; }
 				tinymce.init({

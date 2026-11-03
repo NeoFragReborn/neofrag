@@ -41,12 +41,4 @@ ton **thème** avec l'éditeur en direct, et tu télécharges des compléments d
 Tout est **surchargeable sans forker** (système d'overrides à trois niveaux), et toute extension est un
 simple dossier de fichiers PHP que tu peux versionner et partager.
 
-Lire dans une autre langue : [English](en/README.md)
-
-Lire dans une autre langue : [English](en/README.md) · [Deutsch](de/README.md)
-
-Lire dans une autre langue : [English](en/README.md) · [Deutsch](de/README.md) · [Español](es/README.md)
-
-Lire dans une autre langue : [English](en/README.md) · [Deutsch](de/README.md) · [Español](es/README.md) · [Italiano](it/README.md)
-
 Lire dans une autre langue : [English](en/README.md) · [Deutsch](de/README.md) · [Español](es/README.md) · [Italiano](it/README.md) · [Português](pt/README.md)

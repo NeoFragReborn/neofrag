@@ -21,7 +21,30 @@ class Index extends Controller_Module
 		$row    = $this->array;
 		$search = '';
 
-		if (!empty($_GET['q']) && ($search = rawurldecode($_GET['q'])))
+		$bloquee = FALSE;
+
+		// Une requête démesurée se coupe à 200 caractères (audit du 2026-11-02).
+		if (!empty($_GET['q']) && is_string($_GET['q']) && ($search = mb_substr(rawurldecode($_GET['q']), 0, 200)) !== '')
+		{
+			// Chaque mot coûte un LIKE non indexé par colonne et par module : la page complète n'avait ni
+			// limite de débit ni plafond de mots, quand la recherche instantanée (ajax::suggest) en a une.
+			// Même mesure qu'elle, un peu plus serrée (une page entière, tous modules) : 20 recherches par
+			// minute et par réseau, puis une minute d'attente (audit du 2026-11-02).
+			$limite = new \NF\NeoFrag\Libraries\Rate_Limit($this);
+			$cle    = 'search_page:ip:'.\NF\NeoFrag\Libraries\Rate_Limit::bloc_ip();
+
+			if (!$limite->check($cle)['allowed'])
+			{
+				$bloquee = TRUE;
+				$search  = '';
+			}
+			else
+			{
+				$limite->hit($cle, 20, 60, 60);
+			}
+		}
+
+		if ($search !== '')
 		{
 			$keywords = $not_keywords = [];
 			$results  = [];
@@ -42,8 +65,9 @@ class Index extends Controller_Module
 				}
 			}
 
-			$keywords     = array_filter($keywords);
-			$not_keywords = array_filter($not_keywords);
+			// Au plus huit mots cherchés et quatre exclus : au-delà, ils sont ignorés (audit du 2026-11-02).
+			$keywords     = array_slice(array_values(array_unique(array_filter($keywords))), 0, 8);
+			$not_keywords = array_slice(array_values(array_unique(array_filter($not_keywords))), 0, 4);
 
 			if ($keywords)
 			{
@@ -54,6 +78,13 @@ class Index extends Controller_Module
 
 				foreach (NeoFrag()->model2('addon')->get('module') as $module)
 				{
+					// Un module désactivé ne se cherche plus : il restait interrogé, et ses titres et
+					// adresses sortaient dans les résultats (audit du 2026-11-02).
+					if (!$module->is_enabled())
+					{
+						continue;
+					}
+
 					if (($search_controller = @$module->controller('search')) && ($columns = $search_controller->search()))
 					{
 						foreach ($queries as $query)
@@ -152,6 +183,11 @@ class Index extends Controller_Module
 							->size('col-12 col-lg-9')
 				));
 			}
+		}
+
+		if ($bloquee)
+		{
+			$row->prepend($this->row($this->col($this->panel()->body('<div class="alert alert-warning mb-0">'.icon('fas fa-hourglass-half').' '.$this->lang('Trop de recherches d\'affilée : patiente une minute avant de recommencer.').'</div>'))));
 		}
 
 		return $row->prepend(

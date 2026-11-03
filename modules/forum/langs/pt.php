@@ -315,4 +315,7 @@ return [
 	'cc6f1e04' => '%d ficheiro(s) órfão(s) em /upload/forum/: nenhuma mensagem os anexa já, ou o site não os conhece.',
 	'92641492' => 'Apagar os ficheiros assinalados',
 	'4c523dac' => 'Esta mensagem foi denunciada: não pode ser eliminada enquanto a moderação não a tiver analisado.',
+	'346622f5' => 'Este tópico tem respostas de outros membros: só a moderação o pode eliminar.',
+	'dae320c0' => 'Não foi possível enviar o ficheiro.',
+	'496e4f81' => 'Estás a publicar demasiado depressa no fórum. Tenta novamente dentro de %d minuto(s).',
 ];

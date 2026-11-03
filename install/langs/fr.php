@@ -204,4 +204,6 @@ return [
 	'3e30f3e2' => 'Ce site a déjà un administrateur : l\'installation est terminée.',
 	'5c71bd6a' => 'Actualités, forum de discussion, galeries et événements. De quoi faire vivre une communauté, sans l’attirail esport.',
 	'29d4b6b2' => 'Actualités, forum, galeries, calendrier, événements, dons, newsletter, wiki et FAQ. De quoi faire vivre une association ou un club, sans l’attirail esport.',
+	'35dc041c' => 'Une installation est déjà en cours depuis un autre navigateur. Si c’est la vôtre et que vous l’avez perdue, supprimez le fichier config/installation.php du serveur (par FTP), puis rechargez cette page.',
+	'865c8fb2' => 'L’adresse du site (%s) est obligatoire : sans elle, les liens des e-mails se bâtiraient sur l’adresse de chaque visiteur.',
 ];

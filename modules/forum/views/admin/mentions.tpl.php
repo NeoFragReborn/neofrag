@@ -77,7 +77,7 @@
 		</button>
 	</div>
 </form>
-<script>
+<script<?php echo nf_nonce_attr() ?>>
 document.getElementById('mentions-select-all')?.addEventListener('change', function(e){
 	var checked = e.target.checked;
 	document.querySelectorAll('.mention-row-cb').forEach(function(cb){ cb.checked = checked; });

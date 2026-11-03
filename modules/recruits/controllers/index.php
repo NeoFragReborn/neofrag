@@ -20,7 +20,7 @@ class Index extends Controller_Module
 			if (($recruit['closed'] || ($recruit['candidacies_accepted'] >= $recruit['size']) || ($recruit['date_end'] && strtotime($recruit['date_end']) < time())) && !$this->config->recruits_hide_unavailable)
 			{
 				$panels->append($this	->panel()
-										->heading($this->no_translate($recruit['title']), $recruit['icon'] ?: 'fas fa-bullhorn') // titre saisi en base
+										->heading($this->no_translate(nf_texte($recruit['title'])), $recruit['icon'] ?: 'fas fa-bullhorn') // titre saisi en base, échappé (audit du 2026-11-02)
 										->body($this->lang('Cette offre n\'est plus disponible actuellement.'))
 										->color('info'));
 			}
@@ -39,7 +39,7 @@ class Index extends Controller_Module
 				}
 
 				$panels->append($this	->panel()
-										->heading($this->no_translate($candidacy ? $recruit['title'].'<div class="float-end"><span class="badge text-bg-dark">'.$this->lang('J\'ai postulé !').'</span></div>' : $recruit['title']), $recruit['icon'] ?: 'fas fa-bullhorn', 'recruits/'.$recruit['recruit_id'].'/'.url_title($recruit['title'])) // titre saisi en base
+										->heading($this->no_translate($candidacy ? nf_texte($recruit['title']).'<div class="float-end"><span class="badge text-bg-dark">'.$this->lang('J\'ai postulé !').'</span></div>' : nf_texte($recruit['title'])), $recruit['icon'] ?: 'fas fa-bullhorn', 'recruits/'.$recruit['recruit_id'].'/'.url_title($recruit['title'])) // titre saisi en base, échappé (audit du 2026-11-02)
 										->body($this->view('index', [
 											'recruit_id'   => $recruit['recruit_id'],
 											'title'        => $recruit['title'],
@@ -123,7 +123,8 @@ class Index extends Controller_Module
 						$this->row(
 							$this->col(
 								$this	->panel()
-										->heading($title, ($icon ? $icon : 'fas fa-bullhorn'))
+										// Le titre saisi, échappé et hors traduction (audit du 2026-11-02).
+										->heading($this->no_translate(nf_texte($title)), ($icon ? $icon : 'fas fa-bullhorn'))
 										->body($this->view('recruit', [
 											'recruit_id'   => $recruit_id,
 											'title'        => $title,

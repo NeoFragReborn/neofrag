@@ -108,4 +108,4 @@ Ces choix ont été tranchés ; les rouvrir demanderait un fait nouveau.
 
 ---
 
-*Dernière mise à jour : 2026-10-02.*
+*Dernière mise à jour : 2026-10-15.*

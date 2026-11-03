@@ -315,4 +315,7 @@ return [
 	'cc6f1e04' => '%d verwaiste Datei(en) in /upload/forum/: Keine Nachricht hängt sie mehr an, oder die Website kennt sie nicht.',
 	'92641492' => 'Markierte Dateien löschen',
 	'4c523dac' => 'Diese Nachricht wurde gemeldet: Sie kann nicht gelöscht werden, bevor die Moderation sie geprüft hat.',
+	'346622f5' => 'Dieses Thema hat Antworten anderer Mitglieder: Nur die Moderation kann es löschen.',
+	'dae320c0' => 'Die Datei konnte nicht hochgeladen werden.',
+	'496e4f81' => 'Du schreibst zu schnell im Forum. Versuche es in %d Minute(n) erneut.',
 ];
