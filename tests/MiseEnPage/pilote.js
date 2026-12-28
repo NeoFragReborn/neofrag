@@ -77,7 +77,7 @@ async function main() {
         await p.goto(travail.base + travail.connexion.chemin, { waitUntil: 'networkidle', timeout: 30000 });
         await p.fill('input[name="login"]', travail.connexion.login);
         await p.fill('input[name="password"]', travail.connexion.motdepasse);
-        await Promise.all([p.waitForLoadState('networkidle'), p.press('input[name="password"]', 'Enter')]);
+        await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.press('input[name="password"]', 'Enter')]);
         await p.waitForTimeout(1500);
         deconnexion = await p.locator('a[href*="logout"]').first().getAttribute('href').catch(() => null);
         await p.close();

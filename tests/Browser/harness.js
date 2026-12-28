@@ -4,8 +4,8 @@
  *
  * Il existe parce que certaines propriétés du front ne s'observent QUE dans un navigateur : ce qui
  * s'exécute ou non, dans quel document, avec quel nonce CSP. Aucun test PHP ne les voit, et le
- * projet n'a pas de pile de test JS (pas de package.json — décision assumée, cf. TODO §3). Plutôt
- * que d'installer un écosystème entier, ces soixante lignes suffisent.
+ * projet n'installe pas de cadre de test JS (son package.json n'a que Playwright, qui pilote le
+ * navigateur, et ESLint — décision assumée). Plutôt qu'un écosystème entier, ces soixante lignes suffisent.
  *
  * Écrire une épreuve : créer `tests/Browser/<sujet>.test.html`, charger `/harness.js` puis ce qu'il
  * faut (`/nf.js` sert le module window.NF extrait du vrai gabarit), et appeler :

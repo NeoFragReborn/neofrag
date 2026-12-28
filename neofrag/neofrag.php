@@ -75,7 +75,6 @@ namespace NF\NeoFrag;
 #[\AllowDynamicProperties]
 class NeoFrag
 {
-	//TODO
 	static public $route_patterns = [
 		'id'         => '([0-9]+?)',
 		'key_id'     => '([a-z0-9]+?)',

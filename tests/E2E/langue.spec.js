@@ -24,8 +24,10 @@ test.describe('Le visiteur change de langue', () => {
         const lien = page.locator('a[href*="/news/"]:not([href*="#"])').first();
         expect(await lien.count(), 'il faut une actualité pour mesurer quoi que ce soit').toBeGreaterThan(0);
 
-        await lien.click();
-        await page.waitForLoadState('domcontentloaded');
+        await Promise.all([
+            page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+            lien.click(),
+        ]);
 
         const adresseFr = page.url();
         expect(adresseFr).toContain('/news/');
@@ -53,8 +55,10 @@ test.describe('Le visiteur change de langue', () => {
         const langue = proposees.find((code) => !disponibles.includes(code));
         test.skip(!langue, 'ce contenu existe dans toutes les langues : aucun repli à mesurer');
 
-        await selecteur.locator(`button[name="language"][value="${langue}"]`).click({ force: true });
-        await page.waitForLoadState('domcontentloaded');
+        await Promise.all([
+            page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+            selecteur.locator(`button[name="language"][value="${langue}"]`).click({ force: true }),
+        ]);
 
         // 1. La page répond. C'est le défaut d'origine : elle rendait 404.
         await expect(page.locator('body')).toBeVisible();

@@ -177,3 +177,58 @@ function nf_paquet_retires(string $racine): array
 
     return is_array($liste) ? array_values(array_filter($liste, 'is_string')) : [];
 }
+
+/**
+ * Les fichiers de `vendor/` que des paquets de mise à jour DÉJÀ PUBLIÉS ont livrés, ou déjà retirés.
+ *
+ * `vendor/` n'est pas dans git : l'historique ne dit rien d'un fichier qu'une bibliothèque abandonne, et il restait sur
+ * chaque site mis à jour. Trouvé à la répétition de la 1.2.56 (2026-12-27) : cinq fournisseurs de connexion que
+ * socialconnect/auth 4 ne porte plus. Les listes `remove` des paquets passés comptent aussi : la vitrine ne garde que les
+ * cinq derniers paquets, et un site peut en sauter davantage. Seul `vendor/` est lu : un addon retiré en entier ne se
+ * déduit pas d'un paquet (cf. nf_paquet_retires_git()). À l'appelant d'écarter ce que l'arbre porte encore.
+ *
+ * @return list<string>|null NULL si le dossier ne porte aucun paquet d'une version antérieure à `$version`
+ */
+function nf_paquet_vendor_publies(string $dossier, string $version): ?array
+{
+    $chemins = [];
+    $lus     = 0;
+
+    foreach (glob(rtrim($dossier, '/').'/neofrag-reborn-update-*.zip') ?: [] as $archive)
+    {
+        if (!preg_match('/-(\d+\.\d+\.\d+)\.zip$/', $archive, $m) || version_compare($m[1], $version, '>='))
+        {
+            continue;
+        }
+
+        $zip = new ZipArchive();
+
+        if ($zip->open($archive, ZipArchive::RDONLY) !== TRUE)
+        {
+            nf_refus("paquet publié illisible : {$archive}");
+        }
+
+        $noms = [];
+
+        for ($i = 0; $i < $zip->numFiles; $i++)
+        {
+            $noms[] = (string) $zip->getNameIndex($i);
+        }
+
+        $manifeste = json_decode((string) $zip->getFromName('nf-manifest.json'), TRUE);
+        $zip->close();
+        $lus++;
+
+        foreach (array_merge($noms, is_array($manifeste['remove'] ?? NULL) ? $manifeste['remove'] : []) as $chemin)
+        {
+            if (is_string($chemin) && str_starts_with($chemin, 'vendor/') && !str_ends_with($chemin, '/'))
+            {
+                $chemins[$chemin] = TRUE;
+            }
+        }
+    }
+
+    ksort($chemins, SORT_STRING);
+
+    return $lus ? array_keys($chemins) : NULL;
+}

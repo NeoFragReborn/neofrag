@@ -271,26 +271,6 @@ class Url extends Core
 			}
 		});
 
-		$this->on('output_loaded', function(){
-			return;
-			//TODO 0.2
-			$url = preg_replace('#'.implode('|', [self::$route_patterns['pages'], self::$route_patterns['page']]).'#', '', $this->url->request);
-
-			if (in_array($url, ['', 'index', 'admin']) || empty($_SERVER['HTTP_REFERER']))
-			{
-				$this->_data['session']['history'] = [];
-			}
-
-			if (!empty($this->_data['session']['history']) && end($this->_data['session']['history']) != $url && prev($this->_data['session']['history']) == $url)
-			{
-				array_pop($this->_data['session']['history']);
-			}
-			else
-			{
-				$this->_data['session']['history'][] = $url;
-			}
-		});
-
 		$this->debug->bar('request', function(){
 			return $this->_const;
 		});
@@ -514,7 +494,7 @@ class Url extends Core
 		}
 		else
 		{
-			//TODO la partie query est inclue dans request ?
+			// REQUEST_URI porte le chemin ET la partie après « ? » : le rechargement garde la requête entière.
 			header('Location: '.$_SERVER['REQUEST_URI']);
 			$output = '';
 		}

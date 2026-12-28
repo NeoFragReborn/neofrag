@@ -13,7 +13,51 @@ Michaël BILCOT and Jérémy VALENTIN — an open source project under the LGPLv
 
 ---
 
-## [1.2.55] — 2026-11-02
+## [1.2.56] — 2026-12-28
+
+**This version requires PHP 8.3 or later.** If your site runs PHP 8.2, change the PHP version in your hosting settings
+**before** updating: 1.2.55 does not check it by itself. The version in use is shown in the administration, on the
+*Monitoring* page.
+
+### Security
+
+- **PHP libraries updated**: 32 security advisories published since 1.2.55 are fixed (phpseclib 3.0.60, PHPMailer
+  7.5.0, league/commonmark 2.11.5, socialconnect/auth 4.0, symfony/filesystem 7.4.23). The two critical advisories do
+  not affect a site as NeoFrag ships it: one concerns signing in with Steam, which NeoFrag does not offer (only
+  Discord, GitHub and Google); the other concerns phpseclib, installed with the TeamSpeak widget's library but not
+  used by the site. If you added a Steam sign-in yourself, update without delay.
+- **The Discord bot moves to version 0.3.2**: a flaw in its network library (ws), which made it possible to exhaust
+  its memory, is fixed.
+
+### Added
+
+- **An update your PHP cannot run is refused.** From this version on, *Monitoring* reads the PHP version the update
+  requires; if the site's is too old, it says so and does not touch any file.
+- **A clear page when PHP is too old**: it gives the version to choose, in the visitor's language, instead of an
+  almost empty page.
+
+### Changed
+
+- **PHP 8.3 is the minimum**, instead of PHP 8.2; NeoFrag Reborn is tested from PHP 8.3 to 8.5.
+- *Monitoring* once again recommends the latest tested PHP version (8.5): its advice was stuck at PHP 7.4 and never
+  appeared any more.
+- Interface libraries updated: Bootstrap 5.3.9, Chart.js 4.6.1, Tom Select 2.7.0, TinyMCE 8.10.2; altcha 2.5.0 for the
+  captcha.
+
+### Fixed
+
+- **Search**: the results page failed with an error as soon as it found a member who had never come back since signing
+  up.
+- **Surveys**: in the administration, *Close* and *Delete* had been failing with an error since 1.2.50.
+- **Installation**: when the database did not respond, the page meant to explain it stayed empty.
+- **Monitoring**: the message reporting an incomplete update manifest is now also shown on PHP 8.4 and 8.5.
+- **Updating**: files that a PHP library no longer ships are now removed from the site.
+
+### Documentation
+
+- The home pages of the public repositories share a banner, a logo and a common layout.
+
+## [1.2.55] — 2026-11-03
 
 ### Security
 

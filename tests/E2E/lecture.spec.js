@@ -50,8 +50,10 @@ test.describe('Le visiteur lit le site', () => {
         expect(await lien.count(), 'la liste des actualités doit proposer au moins une actualité').toBeGreaterThan(0);
 
         const titre = (await lien.textContent() || '').trim();
-        await lien.click();
-        await page.waitForLoadState('domcontentloaded');
+        await Promise.all([
+            page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+            lien.click(),
+        ]);
 
         expect(page.url(), 'le clic doit mener à une page d\'actualité').toContain('/news/');
         await expect(page.locator('body')).toBeVisible();
@@ -72,8 +74,10 @@ test.describe('Le visiteur lit le site', () => {
 
         expect(await categorie.count(), 'le forum doit proposer au moins une catégorie').toBeGreaterThan(0);
 
-        await categorie.click();
-        await page.waitForLoadState('domcontentloaded');
+        await Promise.all([
+            page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+            categorie.click(),
+        ]);
 
         expect(page.url()).toContain('/forum/');
         await expect(page.locator('body')).toBeVisible();

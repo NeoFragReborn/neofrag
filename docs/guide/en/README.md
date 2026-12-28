@@ -33,7 +33,7 @@ code, and extend it whenever you feel like it.
 
 ## In short
 
-NeoFrag Reborn installs on ordinary **PHP 8.2+ / MySQL or MariaDB** hosting (shared hosting included), **à la
+NeoFrag Reborn installs on ordinary **PHP 8.3+ / MySQL or MariaDB** hosting (shared hosting included), **à la
 carte**: a site profile at installation, then modules to enable or add. Once in place, you build your site with the
 mouse: you place **widgets** in the **regions** of your **theme** with the Live Editor, and you download extras
 from the **marketplace**.

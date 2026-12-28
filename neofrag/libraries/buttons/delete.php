@@ -19,7 +19,7 @@ class Delete extends Library
 					->url($url)
 					->icon('far fa-trash-alt')
 					->color('danger')
-					->style_if($url, 'delete')//TODO
+					->style_if($url, 'delete')
 					->compact()
 					->outline();
 	}

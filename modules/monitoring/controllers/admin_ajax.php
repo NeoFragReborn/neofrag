@@ -20,26 +20,13 @@ class Admin_Ajax extends Controller_Module
 		{
 			$this->config('nf_monitoring_last_check', time());
 
-			//https://www.php.net/supported-versions.php
-			/*
-			 * Des CHAINES, pas des nombres : `version_compare()` attend des chaines, et un
-			 * flottant ne sait pas comparer des versions — 7.10 vaudrait moins que 7.4.
-			 */
-			$current             = '7.4';
-			$security_fixes_only = '7.2';
-			$last_end_of_life    = '7.1';
+			// La version conseillée est la plus récente éprouvée, lue dans la liste des prérequis : écrite ici, elle en était
+			// restée à PHP 7.4, et le conseil ne s'affichait plus jamais (2026-12-27).
+			require_once NEOFRAG_CMS.'/neofrag/installer.php';
 
-			if (version_compare(PHP_VERSION, $last_end_of_life, '<='))
+			if (version_compare(PHP_VERSION, Installer::PREREQUIS['php_eprouve'], '<'))
 			{
-				$this->_notify($this->lang('Cette version de PHP est obsolète, veuillez mettre à jour votre serveur'), 'danger');
-			}
-			else if (version_compare(PHP_VERSION, $security_fixes_only, '<='))
-			{
-				$this->_notify($this->lang('Cette version de PHP est sera bientôt obsolète, il est recommandé de mettre à jour votre serveur'), 'warning');
-			}
-			else if (version_compare(PHP_VERSION, $current, '<'))
-			{
-				$this->_notify($this->lang('Il est recommandé d\'utiliser PHP %s', $current), 'info');
+				$this->_notify($this->lang('Il est recommandé d\'utiliser PHP %s', Installer::PREREQUIS['php_eprouve']), 'info');
 			}
 
 			if ($this->db->get_info('driver') != 'mysqli')
@@ -424,6 +411,12 @@ class Admin_Ajax extends Controller_Module
 			return; // déjà à jour, ou manifeste jamais récupéré
 		}
 
+		// Avant la sauvegarde et le téléchargement : rien ne sert de poser des fichiers que ce PHP ne lira pas.
+		if (!Installer::php_suffisant($version->php ?? NULL))
+		{
+			exit((string) $this->lang('Cette version demande PHP %s ou plus récent, et ce site tourne sous PHP %s : change d’abord la version de PHP dans les réglages de ton hébergement.', $version->php, PHP_VERSION));
+		}
+
 		// Le manifeste dit QUOI télécharger ; l'allow-list dit D'OÙ. Les deux moitiés viennent de
 		// sources différentes, et c'est voulu : compromettre le manifeste ne déplace pas l'origine.
 		$cfg  = $this->config->nf_monitoring_check_url;
@@ -435,7 +428,7 @@ class Admin_Ajax extends Controller_Module
 		if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$/', $name) || !preg_match('/^[a-f0-9]{64}$/i', $sha256))
 		{
 			error_log('[update] manifeste incomplet ou refusé (file="'.$name.'")');
-			exit($this->lang('Le manifeste de mise à jour est incomplet : nom de paquet ou empreinte SHA-256 absent ou invalide.'));
+			exit((string) $this->lang('Le manifeste de mise à jour est incomplet : nom de paquet ou empreinte SHA-256 absent ou invalide.'));
 		}
 
 		$this->_stream(function() use ($version, $base, $name, $sha256){

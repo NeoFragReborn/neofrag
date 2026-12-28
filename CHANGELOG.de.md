@@ -13,7 +13,52 @@ Michaël BILCOT und Jérémy VALENTIN — ein Open-Source-Projekt unter der Lize
 
 ---
 
-## [1.2.55] — 2026-11-02
+## [1.2.56] — 2026-12-28
+
+**Diese Version benötigt PHP 8.3 oder neuer.** Wenn Ihre Website mit PHP 8.2 läuft, ändern Sie die PHP-Version in den
+Einstellungen Ihres Hostings, **bevor** Sie aktualisieren: Die 1.2.55 prüft das nicht selbst. Die verwendete Version
+steht in der Administration auf der Seite *Monitoring*.
+
+### Sicherheit
+
+- **PHP-Bibliotheken aktualisiert**: 32 seit der 1.2.55 veröffentlichte Sicherheitshinweise sind behoben (phpseclib
+  3.0.60, PHPMailer 7.5.0, league/commonmark 2.11.5, socialconnect/auth 4.0, symfony/filesystem 7.4.23). Die beiden
+  kritischen Hinweise betreffen eine Website, wie NeoFrag sie ausliefert, nicht: Der eine gilt der Anmeldung über
+  Steam, die NeoFrag nicht anbietet (nur Discord, GitHub und Google); der andere gilt phpseclib, das mit der
+  Bibliothek des TeamSpeak-Widgets installiert, von der Website aber nicht genutzt wird. Wenn Sie selbst eine
+  Anmeldung über Steam hinzugefügt haben, aktualisieren Sie umgehend.
+- **Der Discord-Bot erhält die Version 0.3.2**: Eine Lücke in seiner Netzwerkbibliothek (ws), über die sich sein
+  Speicher erschöpfen ließ, ist behoben.
+
+### Hinzugefügt
+
+- **Ein Update, das Ihr PHP nicht ausführen kann, wird abgelehnt.** Ab dieser Version liest das *Monitoring* die
+  PHP-Version, die das Update verlangt; ist die der Website zu alt, sagt es das und rührt keine Datei an.
+- **Eine verständliche Seite, wenn PHP zu alt ist**: Sie nennt die zu wählende Version in der Sprache des Besuchers,
+  statt einer fast leeren Seite.
+
+### Geändert
+
+- **PHP 8.3 ist das Minimum**, statt PHP 8.2; NeoFrag Reborn ist mit PHP 8.3 bis 8.5 erprobt.
+- Das *Monitoring* empfiehlt wieder die neueste erprobte PHP-Version (8.5): Seine Empfehlung war bei PHP 7.4 stehen
+  geblieben und erschien nie mehr.
+- Bibliotheken der Oberfläche aktualisiert: Bootstrap 5.3.9, Chart.js 4.6.1, Tom Select 2.7.0, TinyMCE 8.10.2; altcha
+  2.5.0 für das Captcha.
+
+### Behoben
+
+- **Suche**: Die Ergebnisseite brach mit einem Fehler ab, sobald sie ein Mitglied fand, das seit seiner Registrierung
+  nie zurückgekehrt war.
+- **Umfragen**: In der Administration führten *Schließen* und *Löschen* seit der 1.2.50 zu einem Fehler.
+- **Installation**: Wenn die Datenbank nicht antwortete, blieb die Seite, die das erklären sollte, leer.
+- **Monitoring**: Die Meldung über ein unvollständiges Update-Manifest erscheint nun auch unter PHP 8.4 und 8.5.
+- **Update**: Dateien, die eine PHP-Bibliothek nicht mehr mitliefert, werden nun von der Website entfernt.
+
+### Dokumentation
+
+- Die Startseiten der öffentlichen Repositorys haben ein gemeinsames Banner, ein Logo und einen einheitlichen Aufbau.
+
+## [1.2.55] — 2026-11-03
 
 ### Sicherheit
 

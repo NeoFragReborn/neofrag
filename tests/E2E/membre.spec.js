@@ -36,7 +36,7 @@ test.describe('Le membre se connecte', () => {
         await page.locator('input[name="password"]').first().fill(SECRET);
 
         await Promise.all([
-            page.waitForLoadState('domcontentloaded'),
+            page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
             page.locator('input[name="password"]').first().press('Enter'),
         ]);
 
@@ -57,7 +57,7 @@ test.describe('Le membre se connecte', () => {
         await page.locator('input[name="password"]').first().fill(SECRET);
 
         await Promise.all([
-            page.waitForLoadState('domcontentloaded'),
+            page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
             page.locator('input[name="password"]').first().press('Enter'),
         ]);
 

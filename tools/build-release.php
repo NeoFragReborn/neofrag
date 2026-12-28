@@ -35,6 +35,7 @@ declare(strict_types=1);
  * Usage
  * -----
  *   php tools/build-release.php
+ *   php tools/build-release.php --avant=<dossier>    les paquets de mise à jour déjà publiés : ce que leur vendor/ ne porte plus est retiré des sites
  *   php tools/build-release.php --racine-autorisee   la liste blanche, une entrée par ligne (inventaire des paquets fabriqués)
  */
 
@@ -43,7 +44,7 @@ require __DIR__.'/lib/depot.php';
 require __DIR__.'/lib/paquet.php';
 require_once dirname(__DIR__).'/neofrag/installer.php';
 
-[$o] = nf_options(['racine-autorisee' => FALSE]);
+[$o] = nf_options(['racine-autorisee' => FALSE, 'avant' => '']);
 
 if ($o['racine-autorisee'])
 {
@@ -56,6 +57,19 @@ $version = nf_version($root);
 $dist    = $root . '/dist';
 
 @mkdir($dist, 0775, true);
+
+// Ce que les paquets publiés ont livré dans vendor/ (nf_paquet_vendor_publies()) : lu avant tout travail, pour refuser tôt.
+$vendor_publies = [];
+
+if ($o['avant'] !== '')
+{
+    $vendor_publies = nf_paquet_vendor_publies((string) $o['avant'], $version)
+        ?? nf_refus("--avant={$o['avant']} : aucun paquet de mise à jour d'une version antérieure à {$version}");
+}
+else
+{
+    echo "  sans --avant : les fichiers abandonnés par les bibliothèques (vendor/) ne seront pas retirés des sites\n";
+}
 
 // vendor de PRODUCTION : on régénère sans require-dev (l'autoloader « files » require certains
 // packages en dur au boot — supprimer des dossiers casserait l'autoload). Restauré en fin de script.
@@ -91,7 +105,7 @@ build($root, $dist, $version, 'public');    // DISTRIBUTION générique FTP-read
 // Paquet de mise à jour + ses deux manifestes. Les trois forment un JEU COHÉRENT : version.json
 // porte le SHA-256 du zip, checksum.json l'empreinte MD5 de chaque fichier livré. Publier l'un sans
 // les autres fait échouer la vérification d'intégrité côté site — publier les trois ensemble.
-$entries = build($root, $dist, $version, 'update');
+$entries = build($root, $dist, $version, 'update', $vendor_publies);
 manifests($dist, $version, $entries);
 
 echo "\n✓ Paquets dans dist/ (v{$version}).\n";
@@ -122,9 +136,10 @@ function run_composer(string $root, array $args): bool
  * Construit une variante. Renvoie la table « chemin dans le zip => chemin sur le disque », dont
  * manifests() se sert pour calculer les empreintes du paquet de mise à jour.
  *
+ * @param  list<string> $vendor_publies ce que les paquets publiés ont livré dans vendor/ (mise à jour seulement)
  * @return array<string,string>
  */
-function build(string $root, string $dist, string $version, string $variant): array
+function build(string $root, string $dist, string $version, string $variant, array $vendor_publies = []): array
 {
     $suffix   = ['demo' => '-demo', 'public' => '-public', 'update' => '-update'][$variant];
     $demo     = $variant === 'demo';
@@ -165,7 +180,7 @@ function build(string $root, string $dist, string $version, string $variant): ar
     // Seul le paquet de mise à jour en porte un : les autres variantes servent à une installation
     // neuve, où il n'y a rien à protéger ni à retirer.
     if ($variant === 'update') {
-        $zip->addFromString($prefix.'nf-manifest.json', update_manifest($root, $version));
+        $zip->addFromString($prefix.'nf-manifest.json', update_manifest($root, $version, $vendor_publies));
         $count++;
     }
 
@@ -194,9 +209,12 @@ function build(string $root, string $dist, string $version, string $variant): ar
  * (`php tools/fichiers-retires.php`, depuis l'historique git) : la fabrique travaille sur une copie sans `.git`, et
  * sans l'inventaire précédent sous la main — elle ne trouvait rien, et de la 1.2.48 au moins à la 1.2.52 aucun
  * fichier retiré n'a quitté les sites mis à jour (2026-10-16). Ensuite, s'il est là, l'écart avec l'inventaire
- * précédent, `dist/checksum.json`. Un chemin que l'arbre porte encore n'en fait jamais partie.
+ * précédent, `dist/checksum.json`. Et, pour `vendor/` que git ignore, ce que les paquets publiés en ont livré
+ * (`--avant`). Un chemin que l'arbre porte encore n'en fait jamais partie.
+ *
+ * @param list<string> $vendor_publies
  */
-function update_manifest(string $root, string $version): string
+function update_manifest(string $root, string $version, array $vendor_publies = []): string
 {
     $proteges = [
         'config/',      // identifiants de base, clés, réglages du site
@@ -207,7 +225,7 @@ function update_manifest(string $root, string $version): string
         'cache/',       // reconstruit seul, et jamais livré
     ];
 
-    $candidats = nf_paquet_retires($root);
+    $candidats = array_merge(nf_paquet_retires($root), $vendor_publies);
     $ancien    = $root.'/dist/checksum.json';   // `dist/` vit DANS la racine du projet, pas a cote
 
     if (is_file($ancien) && is_array($avant = json_decode((string) file_get_contents($ancien), TRUE))) {
@@ -275,6 +293,8 @@ function manifests(string $dist, string $version, array $entries): void
         'sha256'  => hash_file('sha256', $zip_path),
         'size'    => filesize($zip_path),
         'date'    => gmdate('Y-m-d\TH:i:s\Z'),
+        // Le PHP que la version exige : un site qui ne l'a pas refuse la mise à jour avant de toucher à un fichier.
+        'php'     => \NF\NeoFrag\Installer::PREREQUIS['php'],
     ]];
 
     file_put_contents("{$dist}/version.json",  json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));

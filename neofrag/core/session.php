@@ -23,13 +23,6 @@ class Session extends Core
 	public function __construct($config = [])
 	{
 		/*
-			TODO 0.2
-			 - history_back
-			 - session_history => user logged
-			 - asset / ajax
-		*/
-
-		/*
 		 * L'API (`api/…`) s'authentifie par clé, à chaque requête : elle n'a pas de
 		 * session. Sans cette exception, chaque appel en créait une, avec son cookie — un bot à
 		 * 120 requêtes par minute aurait laissé quelque 170 000 sessions par jour (mesuré le 2026-10-01).

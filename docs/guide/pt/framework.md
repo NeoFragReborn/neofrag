@@ -329,7 +329,7 @@ e `path()` serve um ou outro conforme quem chama — um assistente apareceu uma 
 
 ## Ambiente de desenvolvimento
 
-O projeto funciona em **qualquer PHP 8.2+ com MySQL ou MariaDB** (Apache + `mod_rewrite`, ou nginx, ou Caddy). O caminho
+O projeto funciona em **qualquer PHP 8.3+ com MySQL ou MariaDB** (Apache + `mod_rewrite`, ou nginx, ou Caddy). O caminho
 de referência do projeto é uma **instalação de testes num servidor**, onde corre a bateria completa:
 `php tools/check-all.php --navigateur`, `vendor/bin/phpunit --fail-on-skipped` e `composer stan`. O ambiente, a base de
 testes e o ciclo de trabalho estão descritos em [`docs/development.md`](../../development.md); cada ferramenta está

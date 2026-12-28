@@ -142,8 +142,8 @@ class Network extends Library
 		// Les redirections étaient suivies sans garde : une réponse `Location: file:///…`, `gopher://…` ou `dict://…`
 		// faisait lire au serveur ce qu'il ne devait pas lire, et une boucle de redirections le tenait occupé. Elles ne
 		// mènent plus qu'à du http(s), et cinq sauts au plus (audit du 2026-11-02). `CURLOPT_REDIR_PROTOCOLS_STR`
-		// (PHP 8.3+, libcurl 7.85+) remplace le masque `CURLOPT_REDIR_PROTOCOLS`, que libcurl déprécie ; le masque
-		// reste pour un PHP 8.2 ou une libcurl plus ancienne.
+		// (libcurl 7.85+) remplace le masque `CURLOPT_REDIR_PROTOCOLS`, que libcurl déprécie ; le masque
+		// reste pour une libcurl plus ancienne.
 		curl_setopt($ch, CURLOPT_MAXREDIRS, 5);
 
 		if (!defined('CURLOPT_REDIR_PROTOCOLS_STR') || !curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS_STR, 'http,https'))
@@ -158,9 +158,10 @@ class Network extends Library
 		if (defined('CURLOPT_PREREQFUNCTION'))
 		{
 			curl_setopt($ch, CURLOPT_PREREQFUNCTION, static function ($ch, string $ip): int {
-				return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === FALSE
-					? CURL_PREREQFUNC_ABORT
-					: CURL_PREREQFUNC_OK;
+				// constant() : ces constantes n'existent qu'à partir de PHP 8.4, et l'analyse statique tourne aussi en 8.3.
+				return (int) constant(filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === FALSE
+					? 'CURL_PREREQFUNC_ABORT'
+					: 'CURL_PREREQFUNC_OK');
 			});
 		}
 

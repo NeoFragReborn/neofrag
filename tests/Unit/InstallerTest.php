@@ -68,9 +68,39 @@ final class InstallerTest extends TestCase
 			$this->assertContains($nom, Installer::PREREQUIS['extensions']);
 		}
 
-		$this->assertSame('8.2', Installer::php_minimum());
+		$this->assertSame('8.3', Installer::php_minimum());
 		$this->assertMatchesRegularExpression('/^\d+\.\d+$/', Installer::PREREQUIS['php_eprouve']);
 		$this->assertTrue(version_compare(Installer::PREREQUIS['php_eprouve'], Installer::php_minimum(), '>='));
+	}
+
+	/**
+	 * Une mise à jour que ce PHP ne lira pas se refuse avant d'écrire (2026-12-27) ; un manifeste d'avant ce jour, sans
+	 * `php`, ou une valeur qui n'est pas une version, n'empêche rien.
+	 */
+	public function testPhpSuffisantRefuseUnPhpTropAncien(): void
+	{
+		$this->assertFalse(Installer::php_suffisant('8.3.0', '8.2.30'));
+		$this->assertTrue(Installer::php_suffisant('8.3.0', '8.3.0'));
+		$this->assertTrue(Installer::php_suffisant('8.3', '8.5.1'));
+		$this->assertFalse(Installer::php_suffisant('8.10.0', '8.9.0'), 'des versions, pas des nombres à virgule');
+
+		foreach ([NULL, '', 'x', 83, []] as $absent)
+		{
+			$this->assertTrue(Installer::php_suffisant($absent, '8.2.30'));
+		}
+	}
+
+	/**
+	 * La page d'erreur autonome se charge sans le cœur : dans un PHP neuf, `erreurs.php` suffit, et elle dit la version
+	 * exigée. `nf_texte()`, qui l'écrit dans la page, lui manquait (2026-12-27).
+	 */
+	public function testLaPageDErreurAutonomeSeSuffit(): void
+	{
+		$code = 'require $argv[1]; nf_page_erreur_autonome(503, "", "", "8.3"); exit(function_exists("nf_texte") ? 0 : 1);';
+		exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg($code).' '.escapeshellarg(dirname(__DIR__, 2).'/neofrag/helpers/erreurs.php').' 2>&1', $sortie, $retour);
+
+		$this->assertSame(0, $retour, implode("\n", $sortie));
+		$this->assertStringContainsString('PHP 8.3', implode("\n", $sortie));
 	}
 
 	public function testRandomSecretLengthCharsetAndUniqueness(): void

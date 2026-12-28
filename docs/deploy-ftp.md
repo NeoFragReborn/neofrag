@@ -1,6 +1,6 @@
 # Déploiement sur hébergement mutualisé (FTP)
 
-NeoFrag Reborn s'installe sur n'importe quel hébergement **Apache + PHP 8.2+ + MySQL/MariaDB**
+NeoFrag Reborn s'installe sur n'importe quel hébergement **Apache + PHP 8.3+ + MySQL/MariaDB**
 (type cPanel/Plesk), sans Docker ni Composer ni accès shell. Chaque version publie ses paquets prêts
 à l'emploi :
 
@@ -15,7 +15,7 @@ d'URL).
 
 ## Prérequis hébergement
 
-- PHP **8.2 à 8.5**, avec les extensions que liste le [guide d'installation](guide/installation.md#prérequis).
+- PHP **8.3 à 8.5**, avec les extensions que liste le [guide d'installation](guide/installation.md#prérequis).
 - Une base **MySQL/MariaDB** (créée depuis le panel, ou créée par l'installeur si les droits le permettent).
 - Apache avec **`mod_rewrite`** et `AllowOverride All` (le `.htaccess` route vers `index.php`). Sur la
   plupart des mutualisés c'est actif par défaut ; sinon demander au support.

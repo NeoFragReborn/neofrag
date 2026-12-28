@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * check-colonnes-retirees — une colonne qu'une migration retire n'est plus dans le schéma d'une installation neuve.
+ * check-colonnes-retirees — une colonne qu'une migration retire n'est plus dans le schéma d'une installation neuve, et plus aucune requête ne la lit.
  *
  * Famille : statique
  * Diffusion : publique
@@ -25,6 +25,10 @@ declare(strict_types=1);
  * le `CREATE TABLE t` de son `install/install.sql` ne déclare pas `c` ; pour une migration du cœur (`migrations/`),
  * celui de `install/schema.sql`.
  *
+ * Et aucune requête du produit ne lit plus cette colonne dans cette table : `->select('id', 'title')->from('nf_surveys')`
+ * rendait une erreur 500 sur « Fermer » et « Supprimer » un sondage, de la 1.2.50 au 2026-12-27. Seules les requêtes sur
+ * une seule table se jugent : avec une jointure, un nom sans préfixe peut venir de l'autre table.
+ *
  * Usage
  * -----
  *   php tools/check-colonnes-retirees.php             liste les colonnes retirées encore déclarées, code 1 s'il y en a
@@ -32,6 +36,7 @@ declare(strict_types=1);
  */
 
 require __DIR__.'/lib/outil.php';
+require __DIR__.'/lib/depot.php';
 
 [$o] = nf_options(['epreuve' => FALSE]);
 
@@ -93,6 +98,37 @@ function encore_declarees(string $migration, string $schema): array
 }
 
 /**
+ * Les lignes d'un code PHP où une requête sur la seule table `$table` lit `$colonne`.
+ *
+ * @return list<int>
+ */
+function lectures(string $php, string $table, string $colonne): array
+{
+    $lignes = [];
+
+    // Une chaîne d'appels jusqu'à son point-virgule : ->select(…)->from('table')…;
+    preg_match_all('/->\s*select\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)\s*->\s*from\(\s*\''.preg_quote($table, '/').'(?:\s+(?:AS\s+)?(\w+))?\'\s*\)([^;]*);/i', $php, $requetes, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+
+    foreach ($requetes as $q)
+    {
+        if (preg_match('/->\s*join(_lang)?\(/i', $q[3][0]))
+        {
+            continue;
+        }
+
+        $alias = is_string($q[2][0] ?? NULL) && $q[2][0] !== '' ? '(?:'.preg_quote($q[2][0], '/').'\.)?' : '';
+
+        // Le nom en tête d'un argument : 'title', 's.title', 'title AS t' — pas un alias (`… AS title`), ni un texte.
+        if (preg_match('/\'\s*'.$alias.'`?'.preg_quote($colonne, '/').'`?\s*(?:\'|\s+AS\b)/i', $q[1][0]))
+        {
+            $lignes[] = substr_count($php, "\n", 0, $q[0][1]) + 1;
+        }
+    }
+
+    return $lignes;
+}
+
+/**
  * L'épreuve à l'envers : des défauts plantés, des écritures correctes.
  *
  * @return list<string> les échecs de l'épreuve
@@ -129,6 +165,21 @@ function epreuve(): array
         if (encore_declarees($sql, $schema))
         {
             $echecs[] = "faux positif : $nom";
+        }
+    }
+
+    foreach ([
+        'lecture simple'            => [TRUE, "\$s = \$db->select('id', 'title')->from('nf_t')->where('id', 1)->row();"],
+        'avec un alias de table'    => [TRUE, "\$db->select('t.id', 't.title AS nom')\n->from('nf_t t')->get();"],
+        'une autre table'           => [FALSE, "\$db->select('id', 'title')->from('nf_u')->get();"],
+        'avec une jointure'         => [FALSE, "\$db->select('t.id', 'title')->from('nf_t t')->join('nf_t_lang l', 'l.id = t.id')->get();"],
+        'un alias du même nom'      => [FALSE, "\$db->select('id', 'color AS title')->from('nf_t')->get();"],
+        'la requête suivante'       => [FALSE, "\$db->select('id')->from('nf_t')->get(); \$db->select('title')->from('nf_u')->get();"],
+    ] as $nom => [$attendu, $php])
+    {
+        if ((lectures($php, 'nf_t', 'title') !== []) !== $attendu)
+        {
+            $echecs[] = ($attendu ? 'lecture NON vue' : 'fausse lecture')." : $nom";
         }
     }
 
@@ -179,9 +230,56 @@ foreach ($jeux as [$migration, $schema])
     }
 }
 
+// Les requêtes du produit qui lisent encore une colonne retirée — et vraiment absente du schéma d'aujourd'hui.
+$lues   = [];
+$codes  = [];
+$absent = [];
+
+foreach ($jeux as [$migration, $schema])
+{
+    $sql = is_file($schema) ? (string) file_get_contents($schema) : '';
+
+    foreach (colonnes_retirees((string) file_get_contents($migration)) as [$table, $colonne])
+    {
+        if (($declarees = colonnes_declarees($sql, $table)) !== NULL && !in_array($colonne, $declarees, TRUE))
+        {
+            $absent[$table.'.'.$colonne] = [$table, $colonne, substr($migration, strlen($racine) + 1)];
+        }
+    }
+}
+
+foreach (nf_fichiers(NF_DOSSIERS_PRODUIT, ['php']) as $fichier => $chemin)
+{
+    if (str_contains($code = (string) file_get_contents($chemin), 'select('))
+    {
+        $codes[$fichier] = $code;
+    }
+}
+
+foreach ($absent as $nom => [$table, $colonne, $migration])
+{
+    foreach ($codes as $fichier => $code)
+    {
+        foreach (str_contains($code, $table) ? lectures($code, $table, $colonne) : [] as $ligne)
+        {
+            $lues[] = "{$fichier}:{$ligne} lit {$nom}, retirée par {$migration}";
+        }
+    }
+}
+
+if ($lues)
+{
+    echo "COLONNES RETIRÉES PAR UNE MIGRATION, ENCORE LUES PAR LE CODE (la requête échoue) :\n\n  ".implode("\n  ", $lues)."\n\n";
+}
+
+if (!$fautes && $lues)
+{
+    nf_echec(count($lues).' requête(s) lisent une colonne retirée');
+}
+
 if (!$fautes)
 {
-    nf_ok(sprintf('aucune colonne retirée par une migration ne reste dans le schéma d\'une installation neuve (%d migration(s), épreuve à l\'envers passée)', $vues));
+    nf_ok(sprintf('aucune colonne retirée par une migration ne reste dans le schéma d\'une installation neuve, ni dans une requête (%d migration(s), épreuve à l\'envers passée)', $vues));
 }
 
 echo "COLONNES RETIRÉES PAR UNE MIGRATION, ENCORE DÉCLARÉES POUR UNE INSTALLATION NEUVE :\n\n";

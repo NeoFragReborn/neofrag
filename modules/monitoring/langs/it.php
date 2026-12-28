@@ -8,14 +8,12 @@ declare(strict_types=1);
 return [
 	'05d1ef7d' => 'La tua installazione NeoFrag',
 	'1ea90f79' => 'Chiudi',
-	'24029a5e' => 'Questa versione di PHP sarà presto obsoleta, è consigliato aggiornare il server',
 	'24b1fd4e' => 'Salva',
 	'33cad6c4' => 'Archiviazione',
 	'42b6b45b' => 'Server web',
 	'48247eae' => 'Aggiorna',
 	'6851b6c5' => 'Picco di allocazione',
 	'6febd6fd' => 'File',
-	'73b00435' => 'Questa versione di PHP è obsoleta, aggiorna il tuo server',
 	'847bf28f' => 'Server database',
 	'86bbeff9' => 'Sistema operativo',
 	'880e9889' => 'Memoria utilizzata',
@@ -313,4 +311,5 @@ return [
 	'9caf154e' => 'Un’immagine è abbandonata quando nessun testo la mostra più — né contenuto, né messaggio, né impostazione, né revisione, né cestino — e ha più di 30 giorni.',
 	'03eece5a' => 'Totale',
 	'768d6b31' => 'Libero',
+	'66a2d40d' => 'Questa versione richiede PHP %s o successivo, e questo sito usa PHP %s: cambia prima la versione di PHP nelle impostazioni del tuo hosting.',
 ];

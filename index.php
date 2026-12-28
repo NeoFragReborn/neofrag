@@ -7,7 +7,7 @@
 define('NEOFRAG_MEMORY',  memory_get_usage());
 define('NEOFRAG_TIME',    microtime(TRUE));
 define('NEOFRAG_CMS',     __DIR__);
-define('NEOFRAG_VERSION', '1.2.55');
+define('NEOFRAG_VERSION', '1.2.56');
 
 error_reporting(E_ALL);
 
@@ -39,6 +39,17 @@ if (file_exists('install/index.php') && !file_exists('install/db.txt'))
 
 mb_regex_encoding('UTF-8');
 mb_internal_encoding('UTF-8');
+
+// Un PHP trop ancien : une mise à jour posée par FTP, ou par un site d'avant la 1.2.56, qui ne regardait pas la version
+// exigée. Sans ce garde, Composer arrêtait tout sur une page presque vide. Le nombre suit `Installer::PREREQUIS`
+// (`check-prerequis` les confronte).
+if (PHP_VERSION_ID < 80300)
+{
+	require_once 'neofrag/helpers/erreurs.php';
+	require_once 'neofrag/installer.php';
+	nf_page_erreur_autonome(503, '', '', \NF\NeoFrag\Installer::php_minimum());
+	exit(1);
+}
 
 if (file_exists('vendor/autoload.php'))
 {

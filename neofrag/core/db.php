@@ -92,7 +92,8 @@ class Db extends Core
 
 	public function __call($name, $args)
 	{
-		//TODO 5.6 compatibility
+		// `array` et `empty` restent servis ici (héritage de PHP 5.6, où un mot réservé ne pouvait pas nommer une
+		// méthode) : leurs appelants passent par __call, et les en sortir ne changerait rien pour eux.
 		if ($name == 'array')
 		{
 			return parent::__call('array', $this->get(...$args));

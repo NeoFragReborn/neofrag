@@ -25,7 +25,8 @@ class Anti_Flood extends Library
 			}
 			else
 			{
-				//TODO Ban current user for flooding
+				// Au-delà de dix essais, la page se recharge sans message et l'action reste refusée. Pas de bannissement
+				// automatique : un membre de bonne foi qui recharge trop vite serait banni ; les sanctions restent humaines.
 				$this->session->set('anti_flood', 'attempts', 0);
 				refresh();
 			}

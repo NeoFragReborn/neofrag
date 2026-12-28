@@ -72,22 +72,22 @@ $fautes = [];
  * texte est dans `LICENSES/`.
  */
 const TIERS = [
-    ['nom' => 'Bootstrap 5.3.8', 'auteur' => 'The Bootstrap Authors', 'licences' => ['MIT'],
-     'chemins' => ['js/bootstrap.bundle.min.js'], 'temoin' => ['js/bootstrap.bundle.min.js', 'Bootstrap v5.3.8']],
-    ['nom' => 'Chart.js 4.5.1', 'auteur' => 'Chart.js Contributors', 'licences' => ['MIT'],
-     'chemins' => ['js/chart.umd.min.js'], 'temoin' => ['js/chart.umd.min.js', 'Chart.js v4.5.1']],
+    ['nom' => 'Bootstrap 5.3.9', 'auteur' => 'The Bootstrap Authors', 'licences' => ['MIT'],
+     'chemins' => ['js/bootstrap.bundle.min.js'], 'temoin' => ['js/bootstrap.bundle.min.js', 'Bootstrap v5.3.9']],
+    ['nom' => 'Chart.js 4.6.1', 'auteur' => 'Chart.js Contributors', 'licences' => ['MIT'],
+     'chemins' => ['js/chart.umd.min.js'], 'temoin' => ['js/chart.umd.min.js', 'Chart.js v4.6.1']],
     ['nom' => 'CodeMirror 5.65.16', 'auteur' => 'Marijn Haverbeke et contributeurs', 'licences' => ['MIT'],
      'chemins' => ['js/codemirror'], 'temoin' => ['js/codemirror/5.65.16/codemirror.min.js', 'CodeMirror']],
     ['nom' => 'flatpickr 4.6.13', 'auteur' => 'Gregory Petrosyan et contributeurs', 'licences' => ['MIT'],
      'chemins' => ['js/flatpickr.min.js', 'js/flatpickr'], 'temoin' => ['js/flatpickr.min.js', 'flatpickr v4.6.13']],
     ['nom' => 'SortableJS 1.15.7', 'auteur' => 'les contributeurs de SortableJS', 'licences' => ['MIT'],
      'chemins' => ['js/sortable.lib.min.js'], 'temoin' => ['js/sortable.lib.min.js', 'Sortable 1.15.7']],
-    ['nom' => 'Tom Select 2.6.2', 'auteur' => 'les contributeurs de Tom Select', 'licences' => ['Apache-2.0'],
-     'chemins' => ['js/tom-select.complete.min.js'], 'temoin' => ['js/tom-select.complete.min.js', 'Tom Select v2.6.2']],
+    ['nom' => 'Tom Select 2.7.0', 'auteur' => 'les contributeurs de Tom Select', 'licences' => ['Apache-2.0'],
+     'chemins' => ['js/tom-select.complete.min.js'], 'temoin' => ['js/tom-select.complete.min.js', 'Tom Select v2.7.0']],
     ['nom' => 'ALTCHA', 'auteur' => 'Daniel Regeci, BAU Software s.r.o.', 'licences' => ['MIT'],
      'chemins' => ['js/altcha'], 'temoin' => ['js/altcha/LICENSE.txt', 'Daniel Regeci']],
-    ['nom' => 'TinyMCE 8.10.0', 'auteur' => 'Ephox Corporation DBA Tiny Technologies, Inc.', 'licences' => ['GPL-2.0-or-later'],
-     'chemins' => ['js/tinymce'], 'temoin' => ['js/tinymce/tinymce.min.js', 'TinyMCE version 8.10.0']],
+    ['nom' => 'TinyMCE 8.10.2', 'auteur' => 'Ephox Corporation DBA Tiny Technologies, Inc.', 'licences' => ['GPL-2.0-or-later'],
+     'chemins' => ['js/tinymce'], 'temoin' => ['js/tinymce/tinymce.min.js', 'TinyMCE version 8.10.2']],
     // L'interface de l'éditeur dans les langues du site (m08, 2026-10-10) : les fichiers `langs7` du paquet
     // tinymce-i18n, de simples paires « texte » : « traduction ». Corrigés ici : en français l'aide de la barre d'état,
     // trop longue pour elle ; en espagnol « Undo » / « Redo » (inversés, l'un resté en anglais) ; en italien « Redo » et

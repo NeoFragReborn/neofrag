@@ -1,14 +1,14 @@
 <div align="center">
 
-<a href="https://neofrag-reborn.xyz"><img src="https://neofrag-reborn.xyz/themes/vitrine/images/partage/fr.png" alt="NeoFrag Reborn — le CMS libre des communautés" width="720"></a>
+<a href="https://neofrag-reborn.xyz"><img src="docs/identite/banniere.png" alt="NeoFrag Reborn — le CMS libre des communautés" width="820"></a>
 
-# NeoFrag Reborn
+# <img src="docs/identite/logo.svg" alt="" width="34"> NeoFrag Reborn
 
 **Le CMS PHP libre des communautés, du gaming aux associations.**
 
 [![Version](https://img.shields.io/github/v/release/NeoFragReborn/neofrag?label=version&color=2dd4bf)](https://github.com/NeoFragReborn/neofrag/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/NeoFragReborn/neofrag/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/NeoFragReborn/neofrag/actions/workflows/ci.yml)
-[![PHP 8.2 à 8.5](https://img.shields.io/badge/PHP-8.2%20%C3%A0%208.5-777bb4.svg?logo=php&logoColor=white)](docs/guide/installation.md#prérequis)
+[![PHP 8.3 à 8.5](https://img.shields.io/badge/PHP-8.3%20%C3%A0%208.5-777bb4.svg?logo=php&logoColor=white)](docs/guide/installation.md#prérequis)
 [![Licence LGPL-3.0-or-later](https://img.shields.io/badge/licence-LGPL--3.0--or--later-blue.svg)](COPYING.LESSER)
 [![Discord](https://img.shields.io/badge/Discord-rejoindre-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/UmBRbwxtch)
 
@@ -62,7 +62,7 @@ comprises : c'est lui qu'il faut télécharger pour installer un site.
 
 ## 🚀 Installer
 
-Sur un hébergement **PHP 8.2 à 8.5 et MySQL ou MariaDB** — Apache (`.htaccess` livré), nginx ou Caddy
+Sur un hébergement **PHP 8.3 à 8.5 et MySQL ou MariaDB** — Apache (`.htaccess` livré), nginx ou Caddy
 (exemples `nginx.conf` et `Caddyfile` livrés) —, **sans Docker, Composer ni shell** :
 
 1. télécharger le paquet `neofrag-reborn-public-<version>.zip` sur la
@@ -128,6 +128,11 @@ Merci aux auteurs de la communauté NeoFrag dont des addons ont été portés : 
 Dons, d'après le module de **majiid**) — et à ceux dont les idées ont inspiré d'autres addons. La liste
 complète, addon par addon, avec chaque licence : [NOTICE](NOTICE).
 
+## 🎨 Identité
+
+Le logo et la bannière viennent du kit d'identité de NeoFrag Reborn (`docs/identite` : logo de 1024 à 16 px,
+favicon, bannière), dans les couleurs et les polices du site.
+
 ## 📜 Licence
 
 LGPL-3.0 ou ultérieure ([COPYING](COPYING), [COPYING.LESSER](COPYING.LESSER)). Quelques éléments ont
@@ -140,7 +145,7 @@ leur propre licence — le thème Extend (CC BY-NC-SA 4.0), TinyMCE (GPL-2.0 ou 
 **NeoFrag Reborn** is a free PHP CMS (LGPL-3.0-or-later) for communities, from gaming teams to
 associations: forum, news, events and calendar, members, donations, newsletter, wiki, gallery,
 moderation and messaging — plus teams, matches, recruitment and awards for gaming teams. It runs on
-ordinary shared hosting (PHP 8.2 to 8.5, MySQL or MariaDB) with no Docker, Composer or shell: download
+ordinary shared hosting (PHP 8.3 to 8.5, MySQL or MariaDB) with no Docker, Composer or shell: download
 the package from the [releases page](https://github.com/NeoFragReborn/neofrag/releases), upload it, open
 your domain and follow the installer. The site interface is available in six languages; the code, the
 documentation and the discussions are in French. Try the [online demo](https://demo.neofrag-reborn.xyz),

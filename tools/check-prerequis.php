@@ -22,13 +22,14 @@ declare(strict_types=1);
  *   1. `composer.json` : `require.php` vaut `>=` la version minimale, `config.platform.php` cette
  *      version exacte, et ses `ext-*` sont exactement les extensions de `PREREQUIS` ;
  *   2. le guide d'installation, seul document qui liste les extensions, les liste toutes et rien
- *      d'autre, nomme Argon2, et annonce la plage de PHP éprouvée (« PHP 8.2 à 8.5 ») — dans chacune
+ *      d'autre, nomme Argon2, et annonce la plage de PHP éprouvée (« PHP 8.3 à 8.5 ») — dans chacune
  *      de ses langues (`docs/guide/<langue>/installation.md`, m19) : une traduction est ce guide ;
  *   3. aucun autre document ne recopie la liste — trois extensions ou plus sur une ligne : il renvoie
  *      au guide ;
- *   4. toute version de PHP annoncée (`PHP 8.2+`, `PHP ≥ 8.2`, `PHP 8.2 à 8.5`) est la bonne ;
+ *   4. toute version de PHP annoncée (`PHP 8.3+`, `PHP ≥ 8.3`, `PHP 8.3 à 8.5`) est la bonne ;
  *   5. l'assistant web, la ligne de commande, le Monitoring et le tableau de bord lisent
- *      `Installer::prerequis()`, et l'assistant n'a plus de liste à lui.
+ *      `Installer::prerequis()`, et l'assistant n'a plus de liste à lui ;
+ *   6. le garde de `index.php`, qui dit la version de PHP trop ancienne, porte la même version minimale.
  *
  * Usage
  * -----
@@ -84,11 +85,20 @@ foreach (array_diff($ext_composer, $extensions) as $trop)
     $fautes[] = ['composer.json', 0, "ext-{$trop} est exigée par composer.json, pas par l'installation (Installer::PREREQUIS)"];
 }
 
+// ── 6. Le garde de index.php ──────────────────────────────────────────────────────────────────
+[$majeure, $mineure, $correctif] = array_map('intval', explode('.', $prerequis['php']));
+$attendu = $majeure * 10000 + $mineure * 100 + $correctif;
+
+if (!preg_match('/PHP_VERSION_ID < (\d+)/', (string) @file_get_contents($racine.'/index.php'), $m) || (int) $m[1] !== $attendu)
+{
+    $fautes[] = ['index.php', 0, sprintf('le garde de version vaut « %s », attendu « PHP_VERSION_ID < %d »', $m[1] ?? 'absent', $attendu)];
+}
+
 // ── 2 à 4. Les documents ──────────────────────────────────────────────────────────────────────
 $guide     = 'docs/guide/installation.md';
 // Le guide traduit (m19) est le même guide : il liste les prérequis, comme lui.
 $guides    = array_merge([$guide], array_map('nf_relatif', glob($racine.'/docs/guide/*/installation.md') ?: []));
-// « PHP 8.2 à 8.5 », « to », « bis », « a », « da 8.2 a 8.5 » : la plage dans chaque langue des guides.
+// « PHP 8.3 à 8.5 », « to », « bis », « a », « da 8.3 a 8.5 » : la plage dans chaque langue des guides.
 $re_plage  = '/PHP\s+(?:da\s+)?(\d+\.\d+)\s+(?:à|to|bis|a)\s+(\d+\.\d+)/u';
 $documents = array_filter(array_merge(['README.md', 'ROADMAP.md', 'config/README.md', 'tools/README.md'],
     array_map('nf_relatif', array_values(nf_fichiers(['.github', 'docs'], ['md'])))),

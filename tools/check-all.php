@@ -260,7 +260,7 @@ echo str_repeat('─', 96)."\n";
 if (!$seul && !in_array('audit', $sauf, TRUE) && is_file(nf_racine().'/composer.lock'))
 {
     $composer = commande_composer();
-    [$code, $sortie, $duree] = $composer !== NULL ? lancer($composer.' audit --locked --no-interaction 2>&1', 120) : [127, '', 0.0];
+    [$code, $sortie, $duree] = $composer !== NULL ? lancer($composer.' audit --locked --no-interaction --format=plain 2>&1', 120) : [127, '', 0.0];
     $avis = substr_count($sortie, 'Package: ');
     $resultats['composer audit'] = [
         'ok'      => $code === 0,

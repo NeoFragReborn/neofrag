@@ -23,7 +23,7 @@ class Pagination extends Library
 	{
 		parent::__construct($caller);
 
-		if (is_a($caller, 'NF\NeoFrag\Addons\Module'))//TODO
+		if (is_a($caller, 'NF\NeoFrag\Addons\Module'))
 		{
 			$caller->pagination = $this;
 		}

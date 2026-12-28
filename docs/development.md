@@ -6,7 +6,7 @@ Comment on fait tourner, éprouve et déploie le CMS, sur n'importe quelle machi
 
 ## 1. Environnement
 
-Toute machine avec **PHP 8.2 à 8.5** (les extensions sont listées dans le
+Toute machine avec **PHP 8.3 à 8.5** (les extensions sont listées dans le
 [guide d'installation](guide/installation.md#prérequis)) et **MySQL ou MariaDB** convient. Trois façons de servir :
 
 ```bash
@@ -104,7 +104,7 @@ seo`, `php tools/nf.php migrate status`.
 
 | Le défaut | La couche qui le voit |
 |---|---|
-| Une classe qui fatalise au chargement, une fonction native redéclarée sur PHP 8.5 | PHPStan (il charge tout), la matrice PHP 8.2 → 8.5 de la CI |
+| Une classe qui fatalise au chargement, une fonction native redéclarée sur PHP 8.5 | PHPStan (il charge tout), la matrice PHP 8.3 → 8.5 de la CI |
 | Une requête qui échoue à l'exécution, une date rejetée par MariaDB en mode strict | PHPUnit **contre une base** — le job `e2e-smoke`, après `ci-install` |
 | Un 500 sur un POST, un fatal de rendu, un 503 de maintenance | `check-smoke`, contre un site qui tourne |
 | Un profil d'installation qui ne démarre pas sans tel module | `check-install-profiles`, qui installe pour de vrai |
@@ -177,7 +177,7 @@ portent la même clé), puis depuis le dictionnaire, dont il refuse toute traduc
 la documentation, que `docs.yml` vérifie en une minute —, cinq jobs : **statique** (`php -l`, les
 gardes légères et tous les contrôles statiques — `check-tools` le vérifie — ; puis PHPStan, `check-wiki-docs`, `composer audit`, les
 épreuves de `tests/Browser/` et le bot Discord : compilation TypeScript, tests, `npm audit`),
-**test** (PHPUnit sur PHP 8.2, 8.3, 8.4, 8.5), **db-smoke** (schéma, migrations,
+**test** (PHPUnit sur PHP 8.3, 8.4, 8.5), **db-smoke** (schéma, migrations,
 `check-install-profiles`), **interface** (`check-admin-back`, `check-js-console`, `check-liens`,
 `check-journal`, puis un échantillon de `check-mise-en-page` sur une installation montée par
 `ci-install`) et **e2e-smoke** (installation complète sous Apache, `check-smoke`,
@@ -186,19 +186,19 @@ aucun test sauté).
 Dans **statique**, chaque contrôle joue même si un précédent a échoué : un seul passage donne tous
 les verdicts.
 
-Un envoi joue la batterie **rapide** : tout sauf **interface**, et **test** sur PHP 8.2 seulement.
-La batterie **entière** — **interface** et les quatre PHP — joue avant chaque version.
+Un envoi joue la batterie **rapide** : tout sauf **interface**, et **test** sur PHP 8.3 seulement.
+La batterie **entière** — **interface** et les trois PHP — joue avant chaque version.
 
 Deux workflows jouent chaque semaine sur un dépôt public, et à la main ailleurs : `compatibilite.yml`
-(PHP 8.2 et 8.5 face à chaque version de MariaDB et de MySQL annoncée), `installation.yml` (l'assistant
-d'installation joué de bout en bout par `check-assistant`, sous PHP 8.2 et 8.5, paquet public et paquet de
+(PHP 8.3 et 8.5 face à chaque version de MariaDB et de MySQL annoncée), `installation.yml` (l'assistant
+d'installation joué de bout en bout par `check-assistant`, sous PHP 8.3 et 8.5, paquet public et paquet de
 démonstration ; les réglages de chaque addon par `check-reglages` ; et Apache, nginx et Caddy, avec les
 configurations livrées, par `check-assistant`, `check-serveur-web` et `check-smoke` ; le paquet publié chez un
 hébergeur mutualisé simulé ; les addons du marketplace par `check-extensions` ; les prérequis absents par
 `check-prerequis-absents` ; les liens de tous les documents par lychee) et `nouveau-venu.yml`
 (le README et le guide du contributeur joués à la lettre par `check-nouveau-venu`).
 
-`composer.json` fixe la **plateforme** à PHP 8.2.0 : le verrou reste installable sur toute version que
+`composer.json` fixe la **plateforme** à PHP 8.3.0 : le verrou reste installable sur toute version que
 le produit supporte, quelle que soit celle du poste qui l'a produit. Sans cela, un `composer update`
 joué sous PHP 8.5 avait verrouillé une bibliothèque exigeant 8.4, et cinq jobs de la CI, qui
 tournent sous 8.3, échouaient dès `composer install`.
@@ -221,7 +221,7 @@ sans toucher au code livré. Deux fichiers homonymes à deux niveaux se masquent
 
 ## 8. Déploiement
 
-- **Cible** : PHP ≥ 8.2 + MariaDB 10.5+ / MySQL 5.7+ ; Apache, nginx ou Caddy.
+- **Cible** : PHP ≥ 8.3 + MariaDB 10.5+ / MySQL 5.7+ ; Apache, nginx ou Caddy.
 - **Paquets** : `php tools/build-release.php` produit le site principal, le site de démonstration, la
   distribution générique, et le paquet de **mise à jour du cœur** avec ses deux manifestes
   (`version.json`, `checksum.json`) à publier ensemble sur l'origine de mise à jour. Le Monitoring des

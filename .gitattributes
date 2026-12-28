@@ -1,7 +1,6 @@
 # Normalisation des fins de ligne. Le dépôt stocke en LF quelle que soit la plateforme du
 # contributeur : `core.autocrlf` est un réglage local, donc non fiable d'une machine à l'autre
-# (le clone de développement actuel est sous Windows avec autocrlf=false — sans ce fichier,
-# un contributeur Linux verrait des diffs entiers de fichiers non modifiés).
+# (sans ce fichier, un clone fait sous Windows montrerait des diffs entiers de fichiers non modifiés).
 * text=auto eol=lf
 
 *.php    text eol=lf

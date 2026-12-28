@@ -95,7 +95,7 @@ class Image extends File
 
 	public function __call($name, $args)
 	{
-		//TODO 5.6 compatibility
+		// `default` reste servi ici (héritage de PHP 5.6, où un mot réservé ne pouvait pas nommer une méthode).
 		if ($name == 'default')
 		{
 			$this->_default = $args[0];

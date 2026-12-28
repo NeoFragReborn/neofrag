@@ -377,12 +377,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # NeoFrag Reborn supporte toutes les versions PHP >= 8.2 (cf. composer.json) : la CI les teste toutes
-        # (régressions propres à une version, ex. unserialize). Aucun poste ne joue 8.2 : la CI et le banc
-        # de la version sont seuls à voir une fonction de 8.3 ou plus. La borne haute, 8.5, est celle des
+        # NeoFrag Reborn supporte toutes les versions PHP >= 8.3 (cf. composer.json) : la CI les teste toutes
+        # (régressions propres à une version, ex. unserialize). La borne basse, 8.3, est aussi celle
+        # du poste : une fonction de 8.4 ou plus s'y voit tout de suite. La borne haute, 8.5, est celle des
         # installations d'essai et de production, où la suite passe avant chaque envoi ; `e2e-smoke` la joue
         # aussi sous PHP 8.3 (Dockerfile).
-        php: ['8.2', '8.3', '8.4', '8.5']
+        php: ['8.3', '8.4', '8.5']
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
@@ -396,10 +396,10 @@ jobs:
       - uses: ./.github/actions/extensions
       # Les tests touchent du code qui dépend du vendor (sanitize_html → HTMLPurifier, etc.). Sans
       # composer install, phpunit fatalise sur « Class HTMLPurifier_Config not found ». Le verrou
-      # s'installe sur les quatre versions sans option : composer.json fixe la plateforme à PHP 8.2.0.
+      # s'installe sur les trois versions sans option : composer.json fixe la plateforme à PHP 8.3.0.
       - name: composer install
         run: composer install --no-interaction --no-progress
-      # Un site installé pour de vrai : c'est ce qu'exige la suite headless, sur les quatre versions.
+      # Un site installé pour de vrai : c'est ce qu'exige la suite headless, sur les trois versions.
       - name: Installation complète (la suite headless amorce le framework)
         run: php tools/ci-install.php
       - name: Prépare la base des tests d'intégration

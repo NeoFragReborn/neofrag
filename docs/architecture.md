@@ -8,10 +8,10 @@ l'inventaire des composants, [components.md](components.md).
 CMS PHP **monolithique modulaire** pour communautés gaming/esport, fork local de NeoFrag.
 La version courante est `NEOFRAG_VERSION`, dans [index.php](../index.php).
 
-- **PHP ≥ 8.2** (intégration continue sur 8.2 → 8.5 ; production sur PHP 8.5-FPM derrière Caddy)
+- **PHP ≥ 8.3** (intégration continue sur 8.3 → 8.5 ; production sur PHP 8.5-FPM derrière Caddy)
 - **MariaDB 11**, driver **mysqli** (seul driver implémenté : `neofrag/drivers/mysqli.php`)
 - **Composer** (deps dans `vendor/` ; plus de dossier `lib/`)
-- **Bootstrap 5.3.8** (jQuery entièrement retiré — JS vanilla + helper `window.NF`), **SCSS** compilé serveur (scssphp)
+- **Bootstrap 5.3.9** (jQuery entièrement retiré — JS vanilla + helper `window.NF`), **SCSS** compilé serveur (scssphp)
 - **63 modules · 42 widgets · 68 addons distribuables · 8 thèmes distribués** (admin, nebula, blockcraft, granite, forge, extend, chronique, pulse)
 
 ## 2. Cycle de requête

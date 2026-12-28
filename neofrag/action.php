@@ -67,8 +67,7 @@ abstract class Action extends NeoFrag
 
 	protected function modal($title = '')
 	{
-		$model = $this->_model;//TODO 5.6 compatibility
-		return parent::modal($title ?: $this->lang($this->_title), ($this->_icon ?: $model::$icon).' text-'.$this->_color);
+		return parent::modal($title ?: $this->lang($this->_title), ($this->_icon ?: $this->_model::$icon).' text-'.$this->_color);
 	}
 
 	protected function check($model)

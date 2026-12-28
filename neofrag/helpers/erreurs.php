@@ -244,9 +244,15 @@ function nf_langue_autonome(): string
  * démarrage, la base injoignable. Elle ne demande RIEN au site — ni base, ni thème, ni addon de
  * langue : ses textes se lisent directement dans les fichiers de traduction du cœur
  * (`neofrag/langs/<langue>.php`, sous la même clé que `lang()`), et `check-langs` les vérifie.
+ *
+ * `$php` : la version de PHP exigée, quand c'est elle qui manque (garde de `index.php`).
  */
-function nf_page_erreur_autonome(int $code, string $reference = '', string $detail = ''): void
+function nf_page_erreur_autonome(int $code, string $reference = '', string $detail = '', string $php = ''): void
 {
+	// Seule, vraiment : elle s'appelle aussi avant le chargement du cœur (garde de `index.php`, assistant d'installation),
+	// où `nf_texte()` manquait — la page d'erreur tombait elle-même en erreur, sur une page vide (2026-12-27).
+	require_once __DIR__.'/string.php';
+
 	while (ob_get_level() > 0)
 	{
 		ob_end_clean();
@@ -271,6 +277,11 @@ function nf_page_erreur_autonome(int $code, string $reference = '', string $deta
 		? $lang('Il ne parvient pas à joindre sa base de données. Réessayez dans quelques instants.')
 		: $lang('Le site a rencontré un problème et n’a pas pu afficher cette page. L’erreur est notée ; si elle se reproduit, signalez-la à l’administrateur du site avec cette référence :');
 	$accueil = $lang('Retour à l’accueil');
+
+	if ($php !== '')
+	{
+		$texte = sprintf($lang('Cette version de NeoFrag demande PHP %s ou plus récent. L’administrateur du site doit changer la version de PHP dans les réglages de son hébergement.'), $php);
+	}
 
 	if (PHP_SAPI === 'cli')
 	{

@@ -28,19 +28,22 @@ avec ses versions et ses paquets.
 ## Fait
 
 ### Le socle
-- **Fondations modernisées** : PHP 8.2 à 8.5, MariaDB, migrations versionnées, intégration continue,
+
+- **Fondations modernisées** : PHP 8.3 à 8.5, MariaDB, migrations versionnées, intégration continue,
   tests d'intégration, durcissement de la sécurité.
 - **Installeur web en un clic** : prérequis, base de données, compte administrateur. Un installeur en
   ligne de commande existe aussi, pour les déploiements automatisés.
 - **Installation à la carte** : au moment d'installer, vous choisissez le type de site que vous
   montez — complet, gaming et eSport, communauté, association ou club, ou le cœur seul. Rien n'est
   figé : tout reste activable ensuite.
-- **Mise à jour du CMS en un clic** : le paquet est vérifié par empreinte avant d'être posé, une
-  sauvegarde complète — fichiers et base — est prise juste avant d'écrire, et si quelque chose échoue
-  en route, le site revient seul dans son état d'avant.
-- **Marketplace distant sécurisé** : téléchargement en HTTPS, vérifié par empreinte SHA-256.
+- **Mise à jour du CMS en un clic** : le paquet est vérifié par empreinte et par la signature Ed25519 de son
+  manifeste avant d'être posé, une sauvegarde complète — fichiers et base — est prise juste avant d'écrire,
+  et si quelque chose échoue en route, le site revient seul dans son état d'avant.
+- **Marketplace distant sécurisé** : téléchargement en HTTPS, catalogue signé (Ed25519), chaque archive vérifiée par
+  empreinte SHA-256.
 
 ### Le contenu et la communauté
+
 - **Forum, actualités, articles, galerie, wiki, FAQ, annonces, téléchargements, liens, sondages,
   recrutement, calendrier, suivi de bugs, dons** — et le reste du catalogue.
 - **Équipes, matchs, palmarès, jeux, partenaires, serveurs de jeu** pour les communautés gaming.
@@ -58,6 +61,7 @@ avec ses versions et ses paquets.
 - **Connexion par Discord, GitHub ou Google**, à côté du compte classique.
 
 ### L'apparence et l'administration
+
 - **Constructeur de menus** multi-niveaux, réutilisables partout.
 - **Éditeur en direct** : les blocs se déplacent et se règlent sur la page elle-même.
 - **Sept thèmes livrés** — Nebula avec le cœur, six au catalogue —, tous en Bootstrap 5 sans jQuery.
@@ -79,6 +83,7 @@ avec ses versions et ses paquets.
   membre les active sur ses appareils et choisit, type par type, lesquelles il reçoit.
 
 ### La publication
+
 - **Le code ouvert** : depuis le 4 octobre 2026, le CMS ([neofrag](https://github.com/NeoFragReborn/neofrag)),
   les addons à la carte ([extensions](https://github.com/NeoFragReborn/extensions)) et le bot Discord
   ([bot-discord](https://github.com/NeoFragReborn/bot-discord)) sont publiés, chacun avec l'historique de
@@ -89,6 +94,7 @@ avec ses versions et ses paquets.
 ## Prévu
 
 ### Améliorations continues
+
 Performances, qualité du code et sécurité, renforcées au fil des versions **sans bouleverser votre
 site**. C'est un engagement de méthode : chaque version est éprouvée avant d'être publiée, et la mise
 à jour sait revenir en arrière.
@@ -100,7 +106,7 @@ site**. C'est un engagement de méthode : chaque version est éprouvée avant d'
 Ces choix ont été tranchés ; les rouvrir demanderait un fait nouveau.
 
 | Sujet | Décision |
-|---|---|
+| --- | --- |
 | **Statut live Kick** | Écarté. Twitch et YouTube couvrent le besoin ; l'API de Kick est par ailleurs impraticable depuis un serveur. |
 | **Bibliothèques servies par un CDN** | Écarté. Un CDN est un tiers, incompatible avec notre politique de sécurité stricte. Tout est servi par votre site. |
 | **Distribution des addons par Composer** | Écarté. NeoFrag Reborn vise aussi l'hébergement mutualisé sans accès au terminal ; le marketplace fait le même travail. |
@@ -108,4 +114,4 @@ Ces choix ont été tranchés ; les rouvrir demanderait un fait nouveau.
 
 ---
 
-*Dernière mise à jour : 2026-10-15.*
+*Dernière mise à jour : 2026-11-15.*

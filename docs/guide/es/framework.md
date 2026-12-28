@@ -334,7 +334,7 @@ duplicado (`tools/check-assets.php` lo rechaza ahora).
 
 ## Entorno de desarrollo
 
-El proyecto funciona en **cualquier PHP 8.2+ con MySQL o MariaDB** (Apache + `mod_rewrite`, o nginx, o Caddy). El camino
+El proyecto funciona en **cualquier PHP 8.3+ con MySQL o MariaDB** (Apache + `mod_rewrite`, o nginx, o Caddy). El camino
 de referencia del proyecto es una **instalación de pruebas en un servidor**, donde funciona la batería completa:
 `php tools/check-all.php --navigateur`, `vendor/bin/phpunit --fail-on-skipped` y `composer stan`. El entorno, la base de
 pruebas y el ciclo de trabajo se describen en [`docs/development.md`](../../development.md); cada herramienta se

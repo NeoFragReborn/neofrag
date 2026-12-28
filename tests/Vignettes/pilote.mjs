@@ -9,9 +9,8 @@ import path from 'node:path';
 const [liste, largeur, hauteur] = process.argv.slice(2);
 const cartes = JSON.parse(fs.readFileSync(liste, 'utf8'));
 
-// Le Chrome du système d'abord (serveur), celui de Playwright sinon (poste).
-const candidats = [process.env.NF_CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium',
-  'C:/Program Files (x86)/Microsoft/EdgeCore/155.0.4283.45/msedge.exe'].filter(Boolean);
+// Le Chrome du système d'abord, celui de Playwright sinon.
+const candidats = [process.env.NF_CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean);
 const chemin = candidats.find((c) => { try { return fs.existsSync(c); } catch { return false; } });
 
 const nav = await chromium.launch(chemin ? { executablePath: chemin, args: ['--no-sandbox', '--disable-gpu'] }

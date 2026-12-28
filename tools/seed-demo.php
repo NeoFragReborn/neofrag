@@ -1416,8 +1416,7 @@ function seed_moderation(mysqli $db, array $users): void
 /**
  * Gamification : boutique de points, historique et statut VIP.
  *
- * La décision « points seuls » (TODO §11) rend la boutique utilisable sans Stripe : c'est
- * précisément ce que la démo doit montrer.
+ * La boutique marche aux points, sans paiement en argent : c'est ce que la démo doit montrer.
  */
 function seed_gamification(mysqli $db, array $users): void
 {

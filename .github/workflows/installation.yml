@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2', '8.5']
+        php: ['8.3', '8.5']
         variante: ['public']
         include:
           # Le paquet de démonstration importe son contenu à la création du compte : un profil suffit.
@@ -76,7 +76,7 @@ jobs:
       fail-fast: false
       matrix:
         serveur: ['apache', 'nginx', 'caddy']
-        php: ['8.2', '8.5']
+        php: ['8.3', '8.5']
     env:
       COMPOSE_FILE: .github/serveurs-web/compose.yml
       COMPOSE_PROFILES: ${{ matrix.serveur }}
@@ -145,7 +145,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2', '8.5']
+        php: ['8.3', '8.5']
     services:
       db:
         image: mariadb:11.8
@@ -225,7 +225,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2', '8.5']
+        php: ['8.3', '8.5']
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
@@ -248,7 +248,7 @@ jobs:
     env:
       COMPOSE_FILE: .github/serveurs-web/compose.yml
       COMPOSE_PROFILES: mutualise
-      PHP: '8.2'
+      PHP: '8.3'
       OUTILS: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v7

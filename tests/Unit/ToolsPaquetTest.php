@@ -88,4 +88,39 @@ final class ToolsPaquetTest extends TestCase
             $this->assertTrue(nf_paquet_exclu($contenu, 'public'), $contenu);
         }
     }
+
+    /**
+     * `vendor/` n'est pas dans git : ce qu'une bibliothèque abandonne se lit dans les paquets publiés, et dans ce qu'ils
+     * retiraient déjà (un site peut sauter des versions). Rien d'autre : ni un addon, ni la version en cours.
+     */
+    public function test_ce_que_les_bibliotheques_ont_abandonne_se_lit_dans_les_paquets_publies(): void
+    {
+        $dossier = sys_get_temp_dir().'/nf-publies-'.bin2hex(random_bytes(4));
+        mkdir($dossier);
+
+        foreach (['1.2.54' => [['vendor/a/Vieux.php', 'modules/x/x.php'], ['vendor/a/Ancetre.php', 'fonts/fa.ttf']],
+                  '1.2.55' => [['vendor/a/Vieux.php', 'vendor/a/Garde.php', 'vendor/a/'], NULL],
+                  '1.2.56' => [['vendor/a/EnCours.php'], []]] as $version => [$fichiers, $retires]) {
+            $zip = new ZipArchive();
+            $zip->open("{$dossier}/neofrag-reborn-update-{$version}.zip", ZipArchive::CREATE);
+
+            foreach ($fichiers as $fichier) {
+                str_ends_with($fichier, '/') ? $zip->addEmptyDir(rtrim($fichier, '/')) : $zip->addFromString($fichier, 'x');
+            }
+
+            if ($retires !== NULL) {
+                $zip->addFromString('nf-manifest.json', (string) json_encode(['remove' => $retires]));
+            }
+
+            $zip->close();
+        }
+
+        try {
+            $this->assertSame(['vendor/a/Ancetre.php', 'vendor/a/Garde.php', 'vendor/a/Vieux.php'], nf_paquet_vendor_publies($dossier, '1.2.56'));
+            $this->assertNull(nf_paquet_vendor_publies($dossier, '1.2.54'), 'aucun paquet antérieur : rien à dire, et la fabrique refuse');
+        } finally {
+            array_map('unlink', glob($dossier.'/*.zip') ?: []);
+            rmdir($dossier);
+        }
+    }
 }

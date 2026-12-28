@@ -69,7 +69,7 @@ function detect_mime_type(string $path): string
 	// Pas de `finfo_close()` : depuis PHP 8.5, `finfo_open()` rend un OBJET, libéré tout seul quand
 	// la variable sort du champ de visibilité, et l'appel explicite est déprécié. Il produisait les
 	// quatre avertissements de dépréciation de la suite de tests. Le supprimer reste correct sur
-	// PHP 8.2 à 8.4, que le projet prend aussi en charge : la ressource y est libérée de la même
+	// PHP 8.3 et 8.4, que le projet prend aussi en charge : la ressource y est libérée de la même
 	// façon en fin de fonction.
 	if (function_exists('finfo_open') && ($finfo = finfo_open(FILEINFO_MIME_TYPE)))
 	{

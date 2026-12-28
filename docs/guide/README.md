@@ -33,7 +33,7 @@ aux associations : crée le site de ton équipe, de ta guilde, de ton club ou de
 
 ## En bref
 
-NeoFrag Reborn s'installe sur un hébergement **PHP 8.2+ / MySQL ou MariaDB** classique (mutualisé
+NeoFrag Reborn s'installe sur un hébergement **PHP 8.3+ / MySQL ou MariaDB** classique (mutualisé
 compris), **à la carte** : un profil de site à l'installation, puis des modules à activer ou à ajouter.
 Une fois en place, tu composes ton site à la souris : tu places des **widgets** dans les **régions** de
 ton **thème** avec l'éditeur en direct, et tu télécharges des compléments depuis le **marketplace**.

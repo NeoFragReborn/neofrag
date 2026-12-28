@@ -33,7 +33,7 @@ riga di codice, e amplialo quando ne hai voglia.
 
 ## In breve
 
-NeoFrag Reborn si installa su un normale hosting **PHP 8.2+ / MySQL o MariaDB** (hosting condiviso compreso), **à la
+NeoFrag Reborn si installa su un normale hosting **PHP 8.3+ / MySQL o MariaDB** (hosting condiviso compreso), **à la
 carte**: un profilo del sito all'installazione, poi moduli da attivare o aggiungere. Una volta in funzione, costruisci il
 tuo sito con il mouse: metti dei **widget** nelle **regioni** del tuo **tema** con l'Editor live, e scarichi dei
 complementi dal **marketplace**.

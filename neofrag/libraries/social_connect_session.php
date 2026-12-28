@@ -17,17 +17,17 @@ class Social_Connect_Session implements \SocialConnect\Provider\Session\SessionI
 		$this->_session = $session;
 	}
 
-	public function get($key)
+	public function get(string $key): mixed
 	{
 		return unserialize(serialize(call_user_func_array($this->_session, ['SocialConnect', $key])), ['allowed_classes' => false]);
 	}
 
-	public function set($key, $value)
+	public function set(string $key, mixed $value): void
 	{
 		$this->_session->set('SocialConnect', $key, $value);
 	}
 
-	public function delete($key)
+	public function delete(string $key): void
 	{
 		$this->_session->destroy('SocialConnect', $key);
 	}

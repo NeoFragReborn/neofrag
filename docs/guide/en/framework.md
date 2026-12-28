@@ -331,7 +331,7 @@ duplicate (`tools/check-assets.php` now refuses it).
 
 ## Development environment
 
-The project runs on **any PHP 8.2+ with MySQL or MariaDB** (Apache + `mod_rewrite`, or nginx, or Caddy). The
+The project runs on **any PHP 8.3+ with MySQL or MariaDB** (Apache + `mod_rewrite`, or nginx, or Caddy). The
 project's reference path is a **test installation on a server**, where the full battery runs:
 `php tools/check-all.php --navigateur`, `vendor/bin/phpunit --fail-on-skipped` and `composer stan`. The
 environment, the test database and the work loop are described in [`docs/development.md`](../../development.md);

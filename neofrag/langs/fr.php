@@ -550,4 +550,5 @@ return [
 	'3224b62d' => 'Couleurs',
 	'bf42b3a0' => 'Les couleurs d’origine du thème : accent %s, fond %s, texte %s.',
 	'becfae44' => 'Choisir ma langue',
+	'f538ecc8' => 'Cette version de NeoFrag demande PHP %s ou plus récent. L’administrateur du site doit changer la version de PHP dans les réglages de son hébergement.',
 ];

@@ -23,7 +23,7 @@ declare(strict_types=1);
  * Les routes à paramètres (`admin/roles/edit/{id}`) sont tentées avec des valeurs plausibles.
  * Quand la cible n'existe pas sur l'installation, la page ne rend pas 200 : elle est alors
  * déclarée NON JUGÉE, jamais comptée comme bonne. Un rapport qui annoncerait « 47 pages sur 47 »
- * en ayant silencieusement écarté les 160 autres serait pire qu'inutile.
+ * en ayant silencieusement écarté les 160 autres serait pire qu'inutile. Une erreur du serveur (5xx) est un échec.
  *
  * Usage
  * -----
@@ -107,6 +107,7 @@ $base    = $serveur->base.'/fr/';
 // ── 3. Le contrôle ──────────────────────────────────────────────────────────
 $sans      = [];
 $muettes   = [];
+$cassees   = [];
 $controles = 0;
 
 // Les racines de section, telles que l'utilisateur les voit : les entrées du menu latéral. On les
@@ -157,6 +158,14 @@ foreach ($routes as $chemin => $module)
     // retour. D'où l'adresse d'arrivée : on refuse de juger une page qui n'est pas celle demandée.
     $reponse = nf_http($base.$chemin, ['suivre' => 4]);
     $suffixe = isset($parametree[$chemin]) ? ' — route à paramètres' : '';
+
+    // Une erreur du serveur, elle, EST un verdict : « Fermer » et « Supprimer » un sondage rendaient 500 depuis la 1.2.50,
+    // rangés ici parmi les pages non jugées (2026-12-27).
+    if ($reponse['code'] >= 500)
+    {
+        $cassees[] = sprintf('%s (HTTP %d)%s', $chemin, $reponse['code'], $suffixe);
+        continue;
+    }
 
     if ($reponse['code'] !== 200 || $reponse['corps'] === '')
     {
@@ -234,6 +243,16 @@ if ($muettes)
     }
 }
 
+if ($cassees)
+{
+    printf("\n%d page(s) en ERREUR DU SERVEUR — la référence est au journal (logs/php.log) :\n", count($cassees));
+
+    foreach ($cassees as $c)
+    {
+        echo '  ✗ '.$c."\n";
+    }
+}
+
 if ($sans)
 {
     printf("\n%d sous-page(s) SANS aucun moyen de remonter au module :\n", count($sans));
@@ -244,6 +263,11 @@ if ($sans)
     }
 
     nf_echec(sprintf('%d sur %d page(s) réellement jugée(s)', count($sans), $controles));
+}
+
+if ($cassees)
+{
+    nf_echec(count($cassees).' page(s) d\'administration en erreur du serveur');
 }
 
 nf_ok(sprintf('les %d page(s) réellement jugée(s) offrent un retour au module (%d non jugées, jamais comptées comme bonnes)',

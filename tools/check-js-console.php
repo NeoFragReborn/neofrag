@@ -169,6 +169,7 @@ printf("Asset témoin : /fr/css/bootstrap.min.css?v=1 → %s\n\n", $temoin['code
 $fautives   = 0;   // pages avec au moins une erreur bloquante
 $jugees     = 0;
 $non_jugees = [];
+$cassees    = [];
 $muettes    = [];
 $avertis    = 0;   // ressources non-script introuvables : signalées, pas bloquantes
 
@@ -177,6 +178,13 @@ foreach ($chemins as $chemin)
     // Seules les pages en 200 sont jugées : une redirection (page réservée, cible absente) mènerait
     // à juger une AUTRE page que celle annoncée.
     $code = nf_statut($serveur->base.$chemin);
+
+    // Une erreur du serveur n'est pas une page absente : c'est un échec (2026-12-27).
+    if ($code >= 500)
+    {
+        $cassees[] = sprintf('%s (HTTP %d)', $chemin, $code);
+        continue;
+    }
 
     if ($code !== 200)
     {
@@ -253,6 +261,11 @@ if ($muettes)
     }
 }
 
+if ($cassees)
+{
+    printf("\nEn erreur du serveur — la référence est au journal :\n   %s\n", implode("\n   ", $cassees));
+}
+
 if ($jugees === 0)
 {
     nf_refus("aucune page jugée : un contrôle qui n'a rien mesuré ne peut pas être vert");
@@ -266,6 +279,11 @@ if ($muettes && count($muettes) > $jugees / 4)
 if ($fautives)
 {
     nf_echec(sprintf("%d page(s) avec des erreurs JavaScript au chargement — un script qui plante avant d'attacher ses écouteurs ne casse rien de visible, c'est ici qu'on le voit", $fautives));
+}
+
+if ($cassees)
+{
+    nf_echec(count($cassees).' page(s) en erreur du serveur');
 }
 
 nf_ok(sprintf('aucune erreur JavaScript, aucune violation CSP, aucun script introuvable sur %d page(s)', $jugees));

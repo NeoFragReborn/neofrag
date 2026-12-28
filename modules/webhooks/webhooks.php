@@ -38,7 +38,7 @@ class Webhooks extends Module
 			// install/seed.sql l'enregistre dans le coeur : la declaration doit dire ce qui est
 			// REELLEMENT installe. Ses appelants le traitent pourtant deja comme optionnel
 			// (`if ($wh = $this->module('webhooks'))`), donc son passage hors coeur sera possible
-			// quand le seed sera regenere pour le paquet allege. Cf. TODO §1d.
+			// quand le seed sera regenere pour le paquet allege.
 			'core'        => TRUE,
 			'presets'     => [],
 			'requires'    => [],

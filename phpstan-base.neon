@@ -8,7 +8,7 @@ parameters:
     # l'essentiel à fort signal : variables/méthodes/fonctions indéfinies, mauvais nombre d'arguments
     # (c.-à-d. exactement la classe de bug type $mail->AddCC). Le legacy est gelé via le baseline.
     level: 2
-    phpVersion: 80200
+    phpVersion: 80300
     bootstrapFiles:
         - phpstan-bootstrap.php
     scanDirectories:

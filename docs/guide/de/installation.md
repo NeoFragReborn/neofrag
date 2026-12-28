@@ -5,13 +5,13 @@ noch Composer noch Shell-Zugang sind nötig — das Paket bringt seine Abhängig
 
 ## Voraussetzungen
 
-- **PHP 8.2 bis 8.5** mit den Erweiterungen `mysqli`, `mbstring`, `openssl`, `curl`, `gd`, `zip`, `intl`,
+- **PHP 8.3 bis 8.5** mit den Erweiterungen `mysqli`, `mbstring`, `openssl`, `curl`, `gd`, `zip`, `intl`,
   `fileinfo` und `iconv`, und ein PHP, das Passwörter mit **Argon2** hashen kann (das können die meisten). Sie
   werden im Panel deines Hosters aktiviert, oft unter „PHP-Version“ oder „Erweiterungen“. Der Installer prüft
   jede einzelne und fährt nicht fort, wenn eine fehlt.
 - **MySQL 5.7, 8.0 oder 8.4**, oder **MariaDB 10.5, 10.6, 10.11, 11.4 oder 11.8**, mit der Engine **InnoDB** und
   dem Zeichensatz **utf8mb4**. Das sind die Versionen, gegen die jede Version des CMS vor ihrer Veröffentlichung
-  getestet wird, mit PHP 8.2 und 8.5: vollständige Installation, die ganze Testsuite und jedes
+  getestet wird, mit PHP 8.3 und 8.5: vollständige Installation, die ganze Testsuite und jedes
   Installationsprofil.
 - **Apache** mit `mod_rewrite` (eine `.htaccess` liegt bei); oder **nginx** (`nginx.conf`); oder **Caddy**
   (`Caddyfile`).
@@ -114,6 +114,6 @@ Die nächsten Schritte, der Reihe nach: [Erste Schritte](premiers-pas.md).
 
 Der Code liegt auf GitHub: das CMS in [NeoFragReborn/neofrag](https://github.com/NeoFragReborn/neofrag), die
 optionalen Addons in [NeoFragReborn/extensions](https://github.com/NeoFragReborn/extensions) — `tools/assembler.php`
-legt sie in den Baum des CMS. Zum Entwickeln oder Testen genügt jeder Rechner mit PHP 8.2+ und MariaDB oder MySQL; ein
+legt sie in den Baum des CMS. Zum Entwickeln oder Testen genügt jeder Rechner mit PHP 8.3+ und MariaDB oder MySQL; ein
 Docker-Stack (`docker-compose.yml`) liegt bei. Details (Datenbank, Migrationen, Tests, Prüfungen, Deployment):
 [`docs/development.md`](../../development.md).

@@ -351,7 +351,7 @@ cause d'un doublon (`tools/check-assets.php` le refuse désormais).
 
 ## Environnement de développement
 
-Le projet tourne sur **tout PHP 8.2+ avec MySQL ou MariaDB** (Apache + `mod_rewrite`, ou nginx, ou
+Le projet tourne sur **tout PHP 8.3+ avec MySQL ou MariaDB** (Apache + `mod_rewrite`, ou nginx, ou
 Caddy). La voie de référence du projet est une **installation d'épreuve sur un serveur**, où tourne
 la batterie complète : `php tools/check-all.php --navigateur`, `vendor/bin/phpunit --fail-on-skipped`
 et `composer stan`. L'environnement, la base de test et la boucle de travail sont décrits dans

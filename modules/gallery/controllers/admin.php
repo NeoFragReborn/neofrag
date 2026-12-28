@@ -58,12 +58,6 @@ class Admin extends Controller_Module
 									return $data['category_title'];
 								}
 							],
-							/* //TODO
-							array(
-								'title'   => $this->lang('Intégration <i class="fas fa-info-circle text-muted" data-bs-toggle="tooltip" title="Code à intégrer pour afficher cette galerie dans un contenu libre de type html/bbcode"></i>'),
-								'content' => '<code>[gallery-{gallery_id}]</code>'
-							),
-							*/
 							[
 								'title'   => '<i class="far fa-image" data-bs-toggle="tooltip" title="'.$this->lang('Images').'"></i>',
 								'content' => function($data){

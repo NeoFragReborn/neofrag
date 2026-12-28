@@ -333,7 +333,7 @@ stile a causa di un duplicato (`tools/check-assets.php` ora lo rifiuta).
 
 ## Ambiente di sviluppo
 
-Il progetto gira su **qualsiasi PHP 8.2+ con MySQL o MariaDB** (Apache + `mod_rewrite`, o nginx, o Caddy). Il percorso di
+Il progetto gira su **qualsiasi PHP 8.3+ con MySQL o MariaDB** (Apache + `mod_rewrite`, o nginx, o Caddy). Il percorso di
 riferimento del progetto è un'**installazione di test su un server**, dove gira la batteria completa:
 `php tools/check-all.php --navigateur`, `vendor/bin/phpunit --fail-on-skipped` e `composer stan`. L'ambiente, il
 database di test e il ciclo di lavoro sono descritti in [`docs/development.md`](../../development.md); ogni strumento è

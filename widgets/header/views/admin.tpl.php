@@ -30,7 +30,7 @@
 			<div class="col-12 col-lg-3">
 				<div class="input-group">
 					<span class="input-group-text"><?php echo icon('fas fa-paint-brush') ?></span>
-					<input type="text" class="form-control" name="settings[color_title]" value="<?php if (isset($color_title)) echo $color_title ?>" placeholder="#000000" /><!-- //TODO color picker -->
+					<input type="text" class="form-control" name="settings[color_title]" value="<?php if (isset($color_title)) echo $color_title ?>" placeholder="#000000" />
 				</div>
 			</div>
 		</div>
@@ -42,7 +42,7 @@
 			<div class="col-12 col-lg-3">
 				<div class="input-group">
 					<span class="input-group-text"><?php echo icon('fas fa-paint-brush') ?></span>
-					<input type="text" class="form-control" name="settings[color_description]" value="<?php if (isset($color_description)) echo $color_description ?>" placeholder="#000000" /><!-- //TODO color picker -->
+					<input type="text" class="form-control" name="settings[color_description]" value="<?php if (isset($color_description)) echo $color_description ?>" placeholder="#000000" />
 				</div>
 			</div>
 		</div>

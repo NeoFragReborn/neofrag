@@ -338,7 +338,7 @@ angezeigt (`tools/check-assets.php` lehnt das jetzt ab).
 
 ## Entwicklungsumgebung
 
-Das Projekt läuft auf **jedem PHP 8.2+ mit MySQL oder MariaDB** (Apache + `mod_rewrite`, oder nginx, oder Caddy). Der
+Das Projekt läuft auf **jedem PHP 8.3+ mit MySQL oder MariaDB** (Apache + `mod_rewrite`, oder nginx, oder Caddy). Der
 Referenzweg des Projekts ist eine **Testinstallation auf einem Server**, auf der die ganze Batterie läuft:
 `php tools/check-all.php --navigateur`, `vendor/bin/phpunit --fail-on-skipped` und `composer stan`. Die Umgebung, die
 Testdatenbank und die Arbeitsschleife beschreibt [`docs/development.md`](../../development.md); jedes Werkzeug ist in

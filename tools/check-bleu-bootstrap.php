@@ -67,7 +67,7 @@ if ($o['themes'] !== '')
 // ── La sonde ────────────────────────────────────────────────────────────────
 $sonde = <<<'JS'
 (function(){
-    // Les bleus de Bootstrap 5.3.8, en canaux rouge, vert, bleu : la couleur primaire, ses teintes de survol
+    // Les bleus de Bootstrap 5.3.9 (les mêmes qu'en 5.3.8), en canaux rouge, vert, bleu : la couleur primaire, ses teintes de survol
     // et d'appui, celles du mode sombre, les fonds et bordures « subtle », et l'ombre de focus d'un bouton.
     var BLEUS = {
         '13,110,253': '#0d6efd', '11,94,215': '#0b5ed7', '10,88,202': '#0a58ca', '134,183,254': '#86b7fe',

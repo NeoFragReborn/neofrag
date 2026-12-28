@@ -5,7 +5,7 @@ Merci de ton intérêt ! NeoFrag Reborn est la continuité communautaire de [Neo
 
 ## Démarrer
 
-Il faut PHP 8.2 à 8.5, avec les extensions que liste le [guide d'installation](../docs/guide/installation.md#prérequis),
+Il faut PHP 8.3 à 8.5, avec les extensions que liste le [guide d'installation](../docs/guide/installation.md#prérequis),
 Composer, Node.js 22 ou plus (pour ESLint), et MySQL ou MariaDB avec un compte qui peut créer des bases
 (celle du site, puis celle des tests). Le mot de passe de l'administrateur du site se lit dans une
 variable d'environnement, pour ne pas rester dans l'historique du terminal : `export NF_ADMIN_PASS=…`
@@ -30,7 +30,7 @@ qui peut l'employer ; `php tools/ci-install.php` fait une installation complète
 
 ## Avant d'ouvrir une PR — le filet
 
-Fais tourner ce que la CI rejouera (huit jobs, PHP 8.2 à 8.5) :
+Fais tourner ce que la CI rejouera (huit jobs, PHP 8.3 à 8.5) :
 
 <!-- nouveau-venu -->
 ```bash

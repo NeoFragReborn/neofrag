@@ -51,9 +51,9 @@ final class Installer
 	 * vérifiait `json`, qui ne peut plus manquer depuis PHP 8.0.
 	 */
 	const PREREQUIS = [
-		'php'         => '8.2.0',
-		// La plus récente version de PHP éprouvée (la CI joue 8.2 à 8.5) ; les dépendances livrées
-		// (`nette/utils`) s'arrêtent aussi à 8.5. Les documents annoncent « PHP 8.2 à 8.5 ».
+		'php'         => '8.3.0',
+		// La plus récente version de PHP éprouvée (la CI joue 8.3 à 8.5) ; les dépendances livrées
+		// (`nette/utils`) s'arrêtent aussi à 8.5. Les documents annoncent « PHP 8.3 à 8.5 ».
 		'php_eprouve' => '8.5',
 		// Chacune, avec ce qui casse sans elle.
 		'extensions'  => [
@@ -91,10 +91,20 @@ final class Installer
 		return $mesures;
 	}
 
-	/** La version minimale de PHP, telle qu'on l'écrit : « 8.2 ». */
+	/** La version minimale de PHP, telle qu'on l'écrit : « 8.3 ». */
 	public static function php_minimum(): string
 	{
 		return implode('.', array_slice(explode('.', self::PREREQUIS['php']), 0, 2));
+	}
+
+	/**
+	 * Ce PHP suffit-il à la version que propose un manifeste de mise à jour (`php` de version.json) ? Sans cette question,
+	 * un site resté sur un PHP trop ancien se mettait à jour, puis ne s'affichait plus du tout (2026-12-27, au passage à
+	 * PHP 8.3). Un manifeste d'avant ce jour ne porte pas `php` : il n'exige rien de plus.
+	 */
+	public static function php_suffisant(mixed $exige, string $php = PHP_VERSION): bool
+	{
+		return !is_string($exige) || !preg_match('/^\d+(\.\d+){1,2}$/', $exige) || version_compare($php, $exige, '>=');
 	}
 
 	/**

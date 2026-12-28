@@ -8,14 +8,12 @@ declare(strict_types=1);
 return [
 	'05d1ef7d' => 'Deine NeoFrag-Installation',
 	'1ea90f79' => 'Schließen',
-	'24029a5e' => 'Diese PHP-Version wird bald veraltet sein, eine Aktualisierung wird empfohlen',
 	'24b1fd4e' => 'Speichern',
 	'33cad6c4' => 'Speicher',
 	'42b6b45b' => 'Webserver',
 	'48247eae' => 'Aktualisieren',
 	'6851b6c5' => 'Spitzenauslastung',
 	'6febd6fd' => 'Dateien',
-	'73b00435' => 'Diese PHP-Version ist veraltet, bitte aktualisieren Sie Ihren Server',
 	'847bf28f' => 'Datenbankserver',
 	'86bbeff9' => 'Betriebssystem',
 	'880e9889' => 'Verwendeter Speicher',
@@ -313,4 +311,5 @@ return [
 	'9caf154e' => 'Ein Bild gilt als verwaist, wenn kein Text es mehr anzeigt — kein Inhalt, keine Nachricht, keine Einstellung, keine Revision, kein Papierkorb — und es älter als 30 Tage ist.',
 	'03eece5a' => 'Gesamt',
 	'768d6b31' => 'Frei',
+	'66a2d40d' => 'Diese Version benötigt PHP %s oder neuer, diese Website läuft aber mit PHP %s: Ändere zuerst die PHP-Version in den Einstellungen deines Hostings.',
 ];

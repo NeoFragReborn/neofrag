@@ -13,7 +13,53 @@ Michaël BILCOT e Jérémy VALENTIN — um projeto de código aberto com licenç
 
 ---
 
-## [1.2.55] — 2026-11-02
+## [1.2.56] — 2026-12-28
+
+**Esta versão requer PHP 8.3 ou posterior.** Se o seu site usa PHP 8.2, altere a versão do PHP nas definições do seu
+alojamento **antes** de atualizar: a 1.2.55 não o verifica por si própria. A versão utilizada vê-se na administração,
+na página *Monitorização*.
+
+### Segurança
+
+- **Bibliotecas PHP atualizadas**: ficam corrigidos 32 avisos de segurança publicados desde a 1.2.55 (phpseclib
+  3.0.60, PHPMailer 7.5.0, league/commonmark 2.11.5, socialconnect/auth 4.0, symfony/filesystem 7.4.23). Os dois
+  avisos críticos não afetam um site tal como o NeoFrag o entrega: um diz respeito ao início de sessão com o Steam,
+  que o NeoFrag não oferece (apenas Discord, GitHub e Google); o outro diz respeito à phpseclib, instalada com a
+  biblioteca do widget TeamSpeak sem que o site a utilize. Se acrescentou por si próprio um início de sessão com o
+  Steam, atualize sem demora.
+- **O bot Discord passa à versão 0.3.2**: fica corrigida uma falha da sua biblioteca de rede (ws) que permitia esgotar
+  a sua memória.
+
+### Adicionado
+
+- **Uma atualização que o seu PHP não consegue executar é recusada.** A partir desta versão, a *Monitorização* lê a
+  versão do PHP exigida pela atualização; se a do site for demasiado antiga, indica-o e não toca em nenhum ficheiro.
+- **Uma página clara quando o PHP é demasiado antigo**: indica a versão a escolher, na língua do visitante, em vez de
+  uma página quase vazia.
+
+### Alterado
+
+- **O PHP 8.3 é o mínimo**, em vez do PHP 8.2; o NeoFrag Reborn é testado do PHP 8.3 ao 8.5.
+- A *Monitorização* volta a aconselhar a versão do PHP mais recente testada (8.5): o seu conselho tinha ficado no PHP
+  7.4 e já nunca aparecia.
+- Bibliotecas da interface atualizadas: Bootstrap 5.3.9, Chart.js 4.6.1, Tom Select 2.7.0, TinyMCE 8.10.2; altcha
+  2.5.0 para o captcha.
+
+### Corrigido
+
+- **Pesquisa**: a página de resultados dava erro assim que encontrava um membro que nunca tinha voltado desde a sua
+  inscrição.
+- **Sondagens**: na administração, *Fechar* e *Eliminar* davam erro desde a 1.2.50.
+- **Instalação**: quando a base de dados não respondia, a página que devia explicá-lo ficava vazia.
+- **Monitorização**: a mensagem que assinala um manifesto de atualização incompleto aparece também com o PHP 8.4 e
+  8.5.
+- **Atualização**: os ficheiros que uma biblioteca PHP já não inclui são agora removidos do site.
+
+### Documentação
+
+- As páginas iniciais dos repositórios públicos têm em comum um banner, um logótipo e a mesma apresentação.
+
+## [1.2.55] — 2026-11-03
 
 ### Segurança
 

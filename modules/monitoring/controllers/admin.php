@@ -1347,9 +1347,17 @@ class Admin extends Controller_Module
 
 	public function update($version)
 	{
-		$this->theme('admin')->js('update');
-
 		require_once NEOFRAG_CMS.'/neofrag/installer.php';
+
+		// Un PHP trop ancien pour cette version : la fenêtre le dit, et ne propose pas de la lancer.
+		if (!\NF\NeoFrag\Installer::php_suffisant($version->php ?? NULL))
+		{
+			return $this->modal($this->lang('Mise à jour de NeoFrag'), 'fas fa-rocket')
+						->body('<p class="mb-0">'.$this->lang('Cette version demande PHP %s ou plus récent, et ce site tourne sous PHP %s : change d’abord la version de PHP dans les réglages de ton hébergement.', nf_texte($version->php), PHP_VERSION).'</p>')
+						->cancel();
+		}
+
+		$this->theme('admin')->js('update');
 
 		/*
 		 * Ce qu'apporte la version. Le manifeste de NeoFrag d'origine portait ses « nouveautés »

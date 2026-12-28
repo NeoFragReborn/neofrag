@@ -47,6 +47,21 @@ if (is_file($root.'/config/db.php') || is_file($root.'/install/db.txt'))
     nf_refus("cet arbre est installé : l'assistant ne s'y affiche pas — à jouer sur un dépôt sans installation, comme en CI");
 }
 
+// Depuis la 1.2.55, l'installation appartient au premier navigateur venu : l'assistant écrit son empreinte dans
+// config/installation.php et refuse (403) tout autre navigateur. Chaque écran de cette épreuve est un nouveau
+// visiteur, sans cookie : la fiche laissée par l'écran précédent est effacée avant le suivant. Une installation déjà
+// en cours dans cet arbre n'est pas la nôtre : on n'y touche pas.
+$fiche = $root.'/config/installation.php';
+
+if (is_file($fiche))
+{
+    nf_refus("une installation est en cours dans cet arbre (config/installation.php) : à jouer sur un dépôt vierge, comme en CI");
+}
+
+register_shutdown_function(static function () use ($fiche): void {
+    @unlink($fiche);
+});
+
 // ── Les extensions de ce PHP, et celles qu'on peut lui retirer ─────────────────
 $dossier  = (string) ini_get('extension_dir');
 $windows  = stripos(PHP_OS, 'WIN') === 0;
@@ -88,10 +103,11 @@ function juger(string $titre, bool $ok, string $detail = ''): void
 }
 
 /** L'écran des prérequis, servi par un PHP lancé avec ces options. */
-$ecran = static function (array $options) use ($port, $root): array {
+$ecran = static function (array $options) use ($port, $root, $fiche): array {
     $serveur = nf_serveur($port, [], $root, NULL, $options);
     $r       = nf_http($serveur->base.'/?lang=fr', ['suivre' => 0, 'timeout' => 30]);
     $serveur->arreter();
+    @unlink($fiche);
 
     preg_match_all('#<li class="ko">.*?<span class="t">(.*?)</span>#s', $r['corps'], $ko);
 

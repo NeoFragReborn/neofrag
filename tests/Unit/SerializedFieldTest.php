@@ -13,7 +13,7 @@ require_once __DIR__ . '/../../neofrag/fields/serialized.php';
  * COMPLET. Cas réel : anti_flood stocke un Date (qui encapsule un \DateTime) dans la session ; au 2e
  * appel, sans \DateTime dans allowed_classes, le _datetime redevient __PHP_Incomplete_Class → fatal
  * « call a method on an incomplete object » dès timestamp() → cassait email, lost-password, etc.
- * (HTTP 500). Indépendant de la version PHP : doit passer sur 8.2/8.3/8.4/8.5.
+ * (HTTP 500). Indépendant de la version PHP : doit passer sur 8.3/8.4/8.5.
  */
 final class SerializedFieldTest extends TestCase
 {

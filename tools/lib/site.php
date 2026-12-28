@@ -346,8 +346,10 @@ function nf_session_ouvrir(mysqli $db, int $utilisateur, string $quoi): string
 {
     $session   = bin2hex(random_bytes(16));
     $empreinte = nf_session_empreinte($session);
-    $requete   = $db->prepare("INSERT INTO nf_session (id, user_id, remember, data) VALUES (?, ?, '0', '')");
-    $requete->bind_param('si', $empreinte, $utilisateur);
+    // Les deux formes : l'empreinte pour un site en 1.2.55 ou après, le jeton brut pour un site plus ancien — l'essai de la
+    // mise à jour en installe un en version d'avant (check-mise-a-jour).
+    $requete   = $db->prepare("INSERT INTO nf_session (id, user_id, remember, data) VALUES (?, ?, '0', ''), (?, ?, '0', '')");
+    $requete->bind_param('sisi', $empreinte, $utilisateur, $session, $utilisateur);
 
     if (!$requete->execute())
     {
@@ -367,7 +369,7 @@ function nf_session_fermer(mysqli $db, string $session): void
 {
     if ($session !== '')
     {
-        @$db->query("DELETE FROM nf_session WHERE id = '".$db->real_escape_string(nf_session_empreinte($session))."'");
+        @$db->query("DELETE FROM nf_session WHERE id IN ('".$db->real_escape_string(nf_session_empreinte($session))."', '".$db->real_escape_string($session)."')");
     }
 }
 
