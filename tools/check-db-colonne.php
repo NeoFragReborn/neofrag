@@ -31,6 +31,10 @@ declare(strict_types=1);
  * ne trouve alors rien et rend une liste vide sans un mot : la liste des tickets ouverts du
  * Bugtracker revenait vide ainsi, et le bot Discord ne donnait de fil à aucun (2026-10-01).
  *
+ * Une expression compte pour une colonne : `select('IFNULL(MAX(sort_order), 0) AS m')` puis `$row['m']`
+ * échappait au contrôle à cause de sa virgule, et l'ajout d'une question de candidature en est mort
+ * (2026-12-29).
+ *
  * C'est un contrôle STATIQUE, et il cherche les formes qui s'écrivent naturellement : celles des
  * cas trouvés. Il ne suit pas une valeur passée à une autre fonction.
  *
@@ -61,7 +65,9 @@ function analyser_source(string $src): array
 {
     $fautes = [];
 
-    if (!preg_match_all('/->select\(\s*([\'"])([^\'",]+)\1\s*\)/', $src, $m, PREG_OFFSET_CAPTURE))
+    // Une colonne simple, ou une expression : ses virgules sont alors entre parenthèses, comme dans
+    // `IFNULL(MAX(sort_order), 0) AS m`. Une virgule au premier niveau sépare deux colonnes.
+    if (!preg_match_all('/->select\(\s*([\'"])((?:[^\'",()]|(\((?:[^\'"()]|(?3))*\)))+)\1\s*\)/', $src, $m, PREG_OFFSET_CAPTURE))
     {
         return [];
     }
@@ -70,7 +76,7 @@ function analyser_source(string $src): array
     {
         $colonne = $m[2][$i][0];
 
-        if (str_contains($colonne, '*'))
+        if (preg_match('/(?:^|\.)\*$/', trim($colonne)))
         {
             continue;
         }
@@ -110,6 +116,9 @@ function analyser_source(string $src): array
         $debut = max(0, $position - 400);
         $avant = substr($src, $debut, $position - $debut);
         $avant = substr($avant, max((int) strrpos($avant, ';'), (int) strrpos($avant, '{'), (int) strrpos($avant, '}')));
+
+        // Une requête déjà terminée entre l'affectation et celle-ci : la variable a reçu l'autre résultat.
+        $avant = preg_replace('/^.*->(?:get|row)\([^()]*\)/s', '', $avant) ?? $avant;
 
         if (preg_match_all('/\$(\w+)\s*=(?![=>])/', $avant, $r))
         {
@@ -216,16 +225,19 @@ function epreuve(): array
         'sondages (variable puis boucle)' => "<?php \$rows = NeoFrag()->db->select('id')->from('o')->where('s', 1)->get();\nforeach (\$rows as \$row)\n{\n\tif (in_array((int)\$row['id'], \$x)) {}\n}",
         'row() à une colonne'            => "<?php \$u = \$this->db->select('username')->from('nf_user')->where('id', 1)->row();\necho \$u['username'];",
         'requête en deux temps (Bugtracker)' => "<?php \$q = \$this->db->select('id')->from('t')->where('id >', 0);\nif (\$o)\n{\n\t\$q->where('status', ['open']);\n}\nreturn array_map('intval', array_column((array) \$q->order_by('id')->limit(5)->get(), 'id'));",
+        'expression à virgule (recrutement)' => "<?php \$row = \$this->db->select('IFNULL(MAX(sort_order), 0) AS m')->from('f')->where('recruit_id', 1)->row();\n\$n = (int) \$row['m'] + 1;",
         'array_column direct'            => "<?php \$ids = array_column(\$this->db->select('id')->from('t')->get(), 'id');",
     ];
 
     $propres = [
         'valeur lue directement'         => "<?php foreach (\$this->db->select('category_id')->from('c')->get() as \$id)\n{\n\t\$ids[] = \$id;\n}",
         'deux colonnes'                  => "<?php foreach (\$this->db->select('id', 'title')->from('c')->get() as \$c)\n{\n\techo \$c['title'];\n}",
+        'deux colonnes dans une chaîne'  => "<?php \$r = \$this->db->select('id, IFNULL(a, 0) AS b')->from('c')->row();\necho \$r['b'];",
         'get(FALSE) garde les lignes'    => "<?php foreach (\$this->db->select('id')->from('c')->get(FALSE) as \$c)\n{\n\techo \$c['id'];\n}",
         'lecture défendue'               => "<?php foreach (\$this->db->select('id')->from('u')->get() as \$row)\n{\n\t\$uid = is_array(\$row) ? (int)\$row['id'] : (int)\$row;\n}",
         'select(*)'                      => "<?php \$r = \$this->db->select('*')->from('u')->row();\necho \$r['id'];",
         'affectation la plus proche'     => "<?php if ((\$check = post_check('forum_id')) && !is_array(\$is_sub = \$this->db->select('is_subforum')->from('f')->where('forum_id', \$check['forum_id'])->row())) {}",
+        'deux requêtes, une condition'   => "<?php if ((\$c = \$this->db->select('id', 'title')->from('c')->row(FALSE)) && (int) \$this->db->select('COUNT(*)')->from('a')->row() > 0)\n{\n\techo \$c['title'];\n}",
         'row(FALSE) garde la ligne'      => "<?php \$current = \$this->db->select('parent_id')->from('m')->where('id', 1)->row(FALSE);\necho \$current['parent_id'];",
         'deux temps, valeurs lues'       => "<?php \$q = \$this->db->select('id')->from('t');\nif (\$o)\n{\n\t\$q->where('a', 1);\n}\nreturn array_map('intval', (array) \$q->get());",
         'deux temps, get(FALSE)'         => "<?php \$q = \$this->db->select('id')->from('t');\nforeach (\$q->get(FALSE) as \$r)\n{\n\techo \$r['id'];\n}",

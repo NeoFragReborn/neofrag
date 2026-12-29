@@ -31,7 +31,7 @@
 				</div>
 				<a name="<?php echo $message_id ?>"></a><?php echo icon('far fa-clock').' '.time_span($date).' '.($last_message_read && $date <= $last_message_read ? icon('far fa-comment').' '.$this->lang('Message lu') : icon('fas fa-comment').' '.$this->lang('Message non lu')) ?>
 				<hr />
-				<?php echo $this->output->module()->render_mentions($this->output->module()->forum_render($message)) ?>
+				<?php echo $message !== NULL ? $this->output->module()->render_mentions($this->output->module()->forum_render($message)) : $this->lang('<i>Message supprimé</i>') ?>
 				<?php echo $this->output->module()->render_attachments($message_id) ?>
 				<?php if (!empty($solution)): ?>
 				<a class="forum-solution-encart" href="#<?php echo (int) $solution['message_id'] ?>">

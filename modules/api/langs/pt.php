@@ -85,4 +85,5 @@ return [
 	'f8fe9021' => 'Levantada no Discord',
 	'984677f9' => 'Coletivo desconhecido, ou sem espaço no Discord.',
 	'129d1159' => 'Um identificador do Discord é feito de algarismos.',
+	'722261fa' => 'O site não conseguiu guardar a mensagem: nada foi publicado.',
 ];

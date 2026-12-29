@@ -179,17 +179,23 @@ class Index extends Controller_Module
 				// Une pièce jointe refusée : rien n'est publié, le texte reste à renvoyer (audit du 2026-11-02).
 				notify($piece['erreur'], 'danger');
 			}
+			else if ($this->_modele_forum()->titre_trop_long($post['title']))
+			{
+				notify($this->lang('Ce titre est trop long : raccourcis-le.'), 'danger');
+			}
 			else if ($trop = $this->_debit_depasse('sujet'))
 			{
 				notify($trop, 'danger');
 			}
+			else if (!$topic_id = $this->model()->add_topic(	$forum_id,
+																$post['title'],
+																$post['message'],
+																!empty($post['announce']) && in_array('on', $post['announce'])))
+			{
+				notify($this->lang('Rien n\'a été publié : le site n\'a pas pu enregistrer ton message. Ton texte est gardé, réessaie.'), 'danger');
+			}
 			else
 			{
-				$topic_id = $this->model()->add_topic(	$forum_id,
-														$post['title'],
-														$post['message'],
-														!empty($post['announce']) && in_array('on', $post['announce']));
-
 				if ($piece)
 				{
 					// Le message d'ouverture du sujet porte la pièce jointe.
@@ -453,11 +459,13 @@ class Index extends Controller_Module
 					$refus = ['message' => $piece['erreur'] ?? $trop];
 					notify($refus['message'], 'danger');
 				}
+				else if (!$message_id = $this->model()->add_message($topic_id, $post['message'], !empty($_GET['reply_to']) ? (int)$_GET['reply_to'] : NULL))
+				{
+					$refus = ['message' => $this->lang('Rien n\'a été publié : le site n\'a pas pu enregistrer ton message. Ton texte est gardé, réessaie.')];
+					notify($refus['message'], 'danger');
+				}
 				else
 				{
-					$reply_to = !empty($_GET['reply_to']) ? (int)$_GET['reply_to'] : NULL;
-					$message_id = $this->model()->add_message($topic_id, $post['message'], $reply_to);
-
 					if ($piece)
 					{
 						$this->_joindre_piece_jointe((int) $message_id, $piece);
@@ -730,7 +738,9 @@ class Index extends Controller_Module
 
 		$refus = NULL;
 
-		if ($this->form()->is_valid($post) && !($refus = $this->moderation->lien_refuse((int) $this->user->id, $post['title'] ?? NULL, $post['message'])))
+		if ($this->form()->is_valid($post)
+			&& !($refus = $this->_modele_forum()->titre_trop_long($post['title'] ?? '') ? ['message' => $this->lang('Ce titre est trop long : raccourcis-le.')] : NULL)
+			&& !($refus = $this->moderation->lien_refuse((int) $this->user->id, $post['title'] ?? NULL, $post['message'])))
 		{
 			if ($is_topic && $title != $post['title'])
 			{

@@ -236,6 +236,7 @@ cujo `message` é legível:
 | 422 | `validation_failed` | Um campo é inválido — o detalhe está em `error.fields` |
 | 405 | `method_not_allowed` | Método errado (o cabeçalho `Allow` diz qual) |
 | 429 | `too_many_requests` | Limite de frequência atingido (o cabeçalho `Retry-After` diz dentro de quantos segundos tentar outra vez) |
+| 500 | `write_failed` | O site não conseguiu guardar a mensagem: nada foi publicado, o envio pode ser repetido |
 
 ## O limite de frequência
 

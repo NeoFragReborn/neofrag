@@ -93,6 +93,20 @@ final class HelpersAssetsColorTest extends TestCase
         $this->assertSame('#1a2b3c', get_colors('#1a2b3c'));
     }
 
+    /** La valeur entière est une couleur : ce qui suit « #fff » finissait dans une feuille du site (2026-12-29). */
+    public function test_une_couleur_suivie_d_autre_chose_est_refusee(): void
+    {
+        foreach (['#fff; content: "x"', "#fff\n", '#fffff', '#1a2b3cz', 'fff', '#'] as $valeur)
+        {
+            $this->assertFalse(is_color($valeur), $valeur);
+        }
+
+        foreach (['#fff', '#FFFA', '#1a2b3c', '#1a2b3c80', 'primary'] as $valeur)
+        {
+            $this->assertTrue(is_color($valeur), $valeur);
+        }
+    }
+
     public function test_get_colors_null_returns_palette_without_empties(): void
     {
         $palette = get_colors();

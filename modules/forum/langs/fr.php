@@ -316,4 +316,6 @@ return [
 	'346622f5' => 'Ce sujet a des réponses d’autres membres : seule la modération peut le supprimer.',
 	'dae320c0' => 'Le fichier n’a pas pu être envoyé.',
 	'496e4f81' => 'Tu publies trop vite sur le forum. Réessaye dans %d minute(s).',
+	'cdebc8c0' => 'Ce titre est trop long : raccourcis-le.',
+	'3a611ada' => 'Rien n\'a été publié : le site n\'a pas pu enregistrer ton message. Ton texte est gardé, réessaie.',
 ];

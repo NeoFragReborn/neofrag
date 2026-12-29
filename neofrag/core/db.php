@@ -661,9 +661,16 @@ class Db extends Core
 			self::$_requests[] = $request;
 		}
 
-		if (empty($request->error) && $callback)
+		if (empty($request->error))
 		{
-			return $request->$callback();
+			if ($callback)
+			{
+				return $request->$callback();
+			}
+
+			// Personne ne lira la réponse : la rendre, sinon la base refuse la requête SUIVANTE (« Commands out of
+			// sync »). Voter à un sondage tombait ainsi en erreur après son verrou GET_LOCK (audit du 2026-12-29).
+			$request->abandonner();
 		}
 	}
 }

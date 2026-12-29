@@ -108,6 +108,15 @@ class Mysqli extends Driver
 		$results[1]->free_result();
 	}
 
+	/** Rend le jeu de résultats d'une requête que personne ne lira ; sans effet sur une écriture, qui n'en a pas. */
+	public function abandonner($request)
+	{
+		if ($request->stmt->field_count)
+		{
+			$request->stmt->free_result();
+		}
+	}
+
 	// Contrôle transactionnel via l'API mysqli, hors prepared statements :
 	// MySQL 8 refuse PREPARE 'START TRANSACTION' (erreur 1295), MariaDB l'accepte —
 	// router ces ordres vers prepare() cassait toutes les transactions sur MySQL 8.

@@ -238,6 +238,7 @@ programme peut s'y fier) et le `message` lisible :
 | 422 | `validation_failed` | Un champ est invalide — le détail est dans `error.fields` |
 | 405 | `method_not_allowed` | Mauvaise méthode (l'en-tête `Allow` dit laquelle) |
 | 429 | `too_many_requests` | Limite de débit atteinte (l'en-tête `Retry-After` dit dans combien de secondes réessayer) |
+| 500 | `write_failed` | Le site n'a pas pu enregistrer le message : rien n'est publié, l'envoi peut être refait |
 
 ## La limite de débit
 

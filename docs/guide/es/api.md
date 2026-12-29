@@ -237,6 +237,7 @@ Un error devuelve el código HTTP adecuado y un objeto `error`, cuyo `code` es *
 | 422 | `validation_failed` | Un campo no es válido — el detalle está en `error.fields` |
 | 405 | `method_not_allowed` | Método incorrecto (la cabecera `Allow` dice cuál) |
 | 429 | `too_many_requests` | Límite de frecuencia alcanzado (la cabecera `Retry-After` dice en cuántos segundos volver a intentarlo) |
+| 500 | `write_failed` | El sitio no ha podido guardar el mensaje: no se ha publicado nada, el envío puede repetirse |
 
 ## El límite de frecuencia
 

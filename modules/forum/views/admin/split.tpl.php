@@ -1,3 +1,9 @@
+<?php
+/**
+ * @var string    $new_title le titre proposé, ou celui que l'écran vient de refuser
+ * @var list<int> $selected  les messages cochés
+ */
+?>
 <form action="<?php echo url($this->url->request) ?>" method="post">
 	<div class="alert alert-info">
 		<?php echo icon('fas fa-info-circle').' '.$this->lang('Sélectionne les messages à déplacer vers un nouveau sujet. Le 1er message (starter) ne peut pas être déplacé.') ?>
@@ -5,7 +11,7 @@
 
 	<div class="nf-field">
 		<label><?php echo $this->lang('Titre du nouveau sujet') ?></label>
-		<input type="text" class="form-control" name="<?php echo $form_id ?>[new_title]" value="<?php echo nf_texte($this->lang('Re: %s', $title)) ?>" required />
+		<input type="text" class="form-control" name="<?php echo $form_id ?>[new_title]" value="<?php echo nf_texte($new_title) ?>" maxlength="255" required />
 	</div>
 
 	<div class="nf-field">
@@ -25,14 +31,14 @@
 					<tr<?php echo $is_starter ? ' class="table-secondary"' : '' ?>>
 						<td>
 							<?php if (!$is_starter): ?>
-								<input type="checkbox" name="split_messages[]" value="<?php echo (int)$message['message_id'] ?>" />
+								<input type="checkbox" name="split_messages[]" value="<?php echo (int)$message['message_id'] ?>"<?php echo in_array((int)$message['message_id'], $selected, TRUE) ? ' checked' : '' ?> />
 							<?php else: ?>
 								<i class="fas fa-flag" data-bs-toggle="tooltip" title="<?php echo $this->lang('Starter (non déplaçable)') ?>"></i>
 							<?php endif ?>
 						</td>
 						<td><?php echo nf_texte($users[(int)$message['user_id']] ?? '?') ?></td>
 						<td><small><?php echo time_span($message['date']) ?></small></td>
-						<td><small><?php echo nf_texte(strip_tags(str_replace('<br />', ' ', (string)$message['message'])), 120) ?>...</small></td>
+						<td><small><?php echo $message['message'] === NULL ? $this->lang('<i>Message supprimé</i>') : nf_texte(strip_tags(str_replace('<br />', ' ', $message['message'])), 120).'...' ?></small></td>
 					</tr>
 				<?php endforeach ?>
 			</tbody>

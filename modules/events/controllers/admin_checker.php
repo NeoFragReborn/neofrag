@@ -153,7 +153,9 @@ class Admin_Checker extends Module_Checker
 
 		if ($type = $this->model('types')->check_type($type_id, $name))
 		{
-			return $type;
+			// Dans l'ordre de la signature de Admin::_types_edit() : le framework passe les valeurs par POSITION. La ligne
+			// entière mettait la couleur dans le nom, l'icône dans la couleur et le nom dans l'icône (2026-12-29).
+			return [$type['type_id'], $type['type'], $type['title'], $type['color'], $type['icon']];
 		}
 	}
 

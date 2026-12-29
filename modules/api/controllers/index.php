@@ -1153,6 +1153,11 @@ class Index extends Controller_Module
 
 		$topic_id = (int) $modele->add_topic($forum, $this->_texte_du_site($titre, 100), $contenu, '0', $auteur);
 
+		if (!$topic_id)
+		{
+			$this->_erreur(500, 'write_failed', $this->lang('Le site n’a pas pu enregistrer le message : rien n’est publié.'));
+		}
+
 		if ($prefixe)
 		{
 			$modele->set_prefix($topic_id, $prefixe);
@@ -1189,6 +1194,11 @@ class Index extends Controller_Module
 		$this->_exiger_sans_sanction($auteur['user_id'] ?? NULL, 'forum.message_post', $contenu);
 
 		$message_id = (int) $modele->add_message($topic_id, $contenu, $reponse, $auteur);
+
+		if (!$message_id)
+		{
+			$this->_erreur(500, 'write_failed', $this->lang('Le site n’a pas pu enregistrer le message : rien n’est publié.'));
+		}
 
 		$this->_code = 201;
 

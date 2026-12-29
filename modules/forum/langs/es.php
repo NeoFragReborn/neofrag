@@ -318,4 +318,6 @@ return [
 	'346622f5' => 'Este tema tiene respuestas de otros miembros: solo la moderación puede eliminarlo.',
 	'dae320c0' => 'No se ha podido enviar el archivo.',
 	'496e4f81' => 'Estás publicando demasiado rápido en el foro. Vuelve a intentarlo dentro de %d minuto(s).',
+	'cdebc8c0' => 'Este título es demasiado largo: acórtalo.',
+	'3a611ada' => 'No se ha publicado nada: el sitio no ha podido guardar tu mensaje. Tu texto se conserva, vuelve a intentarlo.',
 ];

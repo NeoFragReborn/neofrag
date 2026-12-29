@@ -10,6 +10,29 @@ namespace NF\Modules\Forum\Models;
 /** Modération avancée (split / merge / trash, Phase 7-bis) — extrait du modèle Forum. */
 trait Forum_Moderation
 {
+	/**
+	 * Une écriture dont dépend la suite de la transaction : la base qui la refuse rend NULL sans lever d'exception, et
+	 * tout ce qui suivait était validé quand même — compteurs gonflés, sujet vide (audit du 2026-12-29).
+	 *
+	 * @return mixed le résultat de l'écriture
+	 * @throws \UnexpectedValueException quand la base l'a refusée ; à rattraper par un rollback()
+	 */
+	private function _ecrit($resultat)
+	{
+		if ($resultat === NULL)
+		{
+			throw new \UnexpectedValueException('Écriture refusée par la base.');
+		}
+
+		return $resultat;
+	}
+
+	/** Un titre que la base refuserait : 255 caractères, dans la forme ENREGISTRÉE, où « & » en compte cinq. */
+	public function titre_trop_long(string $titre): bool
+	{
+		return mb_strlen($titre) > 255;
+	}
+
 	public function split_topic($source_topic_id, array $message_ids, $new_title)
 	{
 		$message_ids = array_filter(array_map('intval', $message_ids));
@@ -29,68 +52,60 @@ trait Forum_Moderation
 
 		// Seuls les messages du sujet scindé : les numéros postés désignaient n'importe quel message du forum, qu'un
 		// modérateur d'une catégorie arrachait ainsi d'un sujet qu'il ne pouvait pas modérer (audit du 2026-11-02).
-		// Une requête à UNE colonne rend des scalaires (`Db::get()`).
-		$message_ids = array_map('intval', (array) $this->db	->select('message_id')
-																->from('nf_forum_messages')
-																->where('topic_id', (int)$source_topic_id)
-																->where('message_id', array_values($message_ids))
-																->get());
-
 		// Sécurité : on ne permet pas de split le starter (il deviendrait orphelin de topic)
-		$message_ids = array_values(array_diff($message_ids, [(int)$source['starter_id']]));
-		if (empty($message_ids))
+		$choisis = $this->db->select('message_id', 'deleted_at')
+							->from('nf_forum_messages')
+							->where('topic_id', (int)$source_topic_id)
+							->where('message_id', array_values($message_ids))
+							->where('message_id !=', (int)$source['starter_id'])
+							->order_by('message_id')
+							->get();
+
+		// Le nouveau sujet s'ouvre sur le plus ancien message ENCORE LÀ : ouvert sur une réponse supprimée, il partait tout
+		// entier, réponses vivantes comprises, quand elle quittait la corbeille. Les réponses supprimées d'avant restent
+		// dans l'ancien sujet : la page montre en tête le plus ancien message.
+		$vivants = array_filter((array) $choisis, static fn (array $m): bool => $m['deleted_at'] === NULL);
+
+		if (!$vivants)
 		{
 			return FALSE;
 		}
 
-		// Le nouveau starter du new topic = le plus ancien message déplacé
-		sort($message_ids);
-		$new_starter_id = (int)$message_ids[0];
+		$new_starter_id = (int) reset($vivants)['message_id'];
+		$message_ids    = array_values(array_filter(array_map('intval', array_column($choisis, 'message_id')), static fn (int $id): bool => $id >= $new_starter_id));
 
 		$this->db->transaction();
 
 		try
 		{
-			// Crée le nouveau topic
-			$new_topic_id = $this->db->ignore_foreign_keys()->insert('nf_forum_topics', [
+			// Le titre est obligatoire en base : écrit après coup, il faisait refuser la création, et la scission échouait
+			// en gonflant le compteur de sujets (audit du 2026-12-29).
+			$new_topic_id = (int) $this->_ecrit($this->db->ignore_foreign_keys()->insert('nf_forum_topics', [
 				'forum_id'   => (int)$source['forum_id'],
 				'message_id' => $new_starter_id,
+				'title'      => (string)$new_title,
 				'status'     => '0'
-			]);
-
-			// Title du nouveau topic
-			$this->db	->where('topic_id', $new_topic_id)
-						->update('nf_forum_topics', ['title' => (string)$new_title]);
+			]));
 
 			// Déplace les messages sélectionnés vers le nouveau topic
 			$ids_csv = implode(',', $message_ids);
-			$this->db	->where('message_id IN ('.$ids_csv.')')
-						->update('nf_forum_messages', ['topic_id' => $new_topic_id]);
+			$this->_ecrit($this->db	->where('message_id IN ('.$ids_csv.')')
+									->update('nf_forum_messages', ['topic_id' => $new_topic_id]));
 
-			// Recompte les counts
-			$source_count = $this->db->from('nf_forum_messages')->where('topic_id', (int)$source_topic_id)->count() - 1;
-			$new_count    = $this->db->from('nf_forum_messages')->where('topic_id', $new_topic_id)->count() - 1;
+			// Le sujet d'origine d'abord : `last_message_id` est unique, le nouveau reprend le sien.
+			$this->_recompter_sujet((int)$source_topic_id);
+			$this->_recompter_sujet($new_topic_id);
 
-			$source_last = $this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', (int)$source_topic_id)->order_by('message_id DESC')->row();
-			$new_last    = $this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', $new_topic_id)->order_by('message_id DESC')->row();
-
-			$this->db	->where('topic_id', (int)$source_topic_id)
-						->update('nf_forum_topics', [
-							'count_messages'  => max(0, $source_count),
-							'last_message_id' => $source_last ?: NULL
-						]);
-
-			$this->db	->where('topic_id', $new_topic_id)
-						->update('nf_forum_topics', [
-							'count_messages'  => max(0, $new_count),
-							'last_message_id' => $new_last ?: NULL
-						]);
-
-			// Update forum count_topics
-			$this->db	->where('forum_id', (int)$source['forum_id'])
-						->update('nf_forum', 'count_topics = count_topics + 1');
+			// Un sujet de plus, et une réponse de moins : le premier message déplacé devient l'ouverture du nouveau sujet.
+			$this->_ecrit($this->db	->where('forum_id', (int)$source['forum_id'])
+									->update('nf_forum', 'count_topics = count_topics + 1, count_messages = GREATEST(CAST(count_messages AS SIGNED) - 1, 0)'));
 
 			$this->db->commit();
+		}
+		catch (\UnexpectedValueException $e)
+		{
+			$this->db->rollback();
+			return FALSE;
 		}
 		catch (\Throwable $e)
 		{
@@ -108,6 +123,19 @@ trait Forum_Moderation
 		return $new_topic_id;
 	}
 
+	/** Le nombre de réponses et le dernier message d'un sujet, relus dans ses messages. */
+	private function _recompter_sujet(int $topic_id): void
+	{
+		$reponses = $this->count_messages($topic_id);
+		$dernier  = $this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', $topic_id)->order_by('message_id DESC')->row();
+
+		$this->_ecrit($this->db	->where('topic_id', $topic_id)
+								->update('nf_forum_topics', [
+									'count_messages'  => max(0, $reponses),
+									'last_message_id' => $dernier ?: NULL
+								]));
+	}
+
 	public function merge_topics($source_topic_id, $target_topic_id)
 	{
 		if ((int)$source_topic_id === (int)$target_topic_id)
@@ -115,11 +143,11 @@ trait Forum_Moderation
 			return FALSE;
 		}
 
-		$source = $this->db	->select('forum_id', 'count_messages')
+		$source = $this->db	->select('topic_id', 'forum_id')
 							->from('nf_forum_topics')
 							->where('topic_id', (int)$source_topic_id)
 							->row();
-		$target = $this->db	->select('forum_id', 'count_messages')
+		$target = $this->db	->select('topic_id', 'forum_id')
 							->from('nf_forum_topics')
 							->where('topic_id', (int)$target_topic_id)
 							->row();
@@ -134,31 +162,54 @@ trait Forum_Moderation
 		try
 		{
 			// Déplacer tous les messages du source vers le target
-			$this->db	->where('topic_id', (int)$source_topic_id)
-						->update('nf_forum_messages', ['topic_id' => (int)$target_topic_id]);
+			$deplaces = (int) $this->_ecrit($this->db	->where('topic_id', (int)$source_topic_id)
+														->update('nf_forum_messages', ['topic_id' => (int)$target_topic_id]));
 
 			// Supprimer le source topic (mais garder ses messages déjà déplacés)
 			// On set message_id et last_message_id NULL avant pour éviter FK violation
-			$this->db	->where('topic_id', (int)$source_topic_id)
-						->update('nf_forum_topics', ['message_id' => NULL, 'last_message_id' => NULL]);
-			$this->db	->where('topic_id', (int)$source_topic_id)
-						->delete('nf_forum_topics');
+			$this->_ecrit($this->db	->where('topic_id', (int)$source_topic_id)
+									->update('nf_forum_topics', ['message_id' => NULL, 'last_message_id' => NULL]));
+			$this->_ecrit($this->db	->where('topic_id', (int)$source_topic_id)
+									->delete('nf_forum_topics'));
 
-			// Recompte target
-			$target_count = $this->db->from('nf_forum_messages')->where('topic_id', (int)$target_topic_id)->count() - 1;
-			$target_last  = $this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', (int)$target_topic_id)->order_by('message_id DESC')->row();
+			$this->_recompter_sujet((int)$target_topic_id);
 
-			$this->db	->where('topic_id', (int)$target_topic_id)
-						->update('nf_forum_topics', [
-							'count_messages'  => max(0, $target_count),
-							'last_message_id' => $target_last ?: NULL
-						]);
+			// La page montre en tête le plus ancien message : c'est lui qui ouvre le sujet, sinon « Supprimer » sur une simple
+			// réponse, l'ancienne ouverture, emportait le sujet entier.
+			if ($ouverture = $this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', (int)$target_topic_id)->where('deleted_at', NULL)->order_by('message_id')->row())
+			{
+				$this->_ecrit($this->db	->where('topic_id', (int)$target_topic_id)
+										->update('nf_forum_topics', ['message_id' => (int)$ouverture]));
+			}
 
-			// Update forum count_topics (-1 car source disparu)
-			$this->db	->where('forum_id', (int)$source['forum_id'])
-						->update('nf_forum', 'count_topics = GREATEST(count_topics - 1, 0)');
+			// Le forum d'origine perd un sujet et ses réponses ; celui de la cible gagne tous les messages, l'ouverture du
+			// sujet fusionné devenant une réponse. Le même forum gagne donc une réponse (audit du 2026-12-29).
+			foreach ([
+				[(int)$source['forum_id'], -1, 1 - $deplaces],
+				[(int)$target['forum_id'],  0, $deplaces]
+			] as [$forum_id, $sujets, $reponses])
+			{
+				$this->_ecrit($this->db	->where('forum_id', $forum_id)
+										->update('nf_forum', sprintf('count_topics = GREATEST(CAST(count_topics AS SIGNED) + (%d), 0), count_messages = GREATEST(CAST(count_messages AS SIGNED) + (%d), 0)', $sujets, $reponses)));
+			}
+
+			if ((int)$source['forum_id'] !== (int)$target['forum_id'])
+			{
+				foreach ([(int)$source['forum_id'], (int)$target['forum_id']] as $forum_id)
+				{
+					$dernier = $this->get_last_message_id($forum_id);
+
+					$this->_ecrit($this->db	->where('forum_id', $forum_id)
+											->update('nf_forum', ['last_message_id' => $dernier]));
+				}
+			}
 
 			$this->db->commit();
+		}
+		catch (\UnexpectedValueException $e)
+		{
+			$this->db->rollback();
+			return FALSE;
 		}
 		catch (\Throwable $e)
 		{
@@ -232,7 +283,8 @@ trait Forum_Moderation
 								->where('message_id', (int)$message_id)
 								->row();
 
-			if (!$msg)
+			// Le message qui ouvre un sujet emporterait avec lui toutes ses réponses (clés étrangères en cascade).
+			if (!$msg || $this->db->select('topic_id')->from('nf_forum_topics')->where('message_id', (int)$message_id)->row())
 			{
 				$this->db->rollback();
 				return FALSE;

@@ -4,7 +4,7 @@
 		<tbody class="forum-content">
 			<?php if (!empty($forum_id) || !empty($is_topic)): ?>
 			<tr>
-				<td><input type="text" class="form-control form-control-lg" name="<?php echo $form_id ?>[title]" value="<?php echo nf_texte(isset($post['title']) ? $post['title'] : (isset($title) && !empty($is_topic) ? $title : '')) ?>" placeholder="<?php echo $this->lang('Titre du sujet') ?>" /></td>
+				<td><input type="text" class="form-control form-control-lg" name="<?php echo $form_id ?>[title]" maxlength="255" value="<?php echo nf_texte(isset($post['title']) ? $post['title'] : (isset($title) && !empty($is_topic) ? $title : '')) ?>" placeholder="<?php echo $this->lang('Titre du sujet') ?>" /></td>
 			</tr>
 			<?php if (!empty($prefixes)): $choisi = (int) ($post['prefix'] ?? ($prefix ?? 0)); ?>
 			<tr>

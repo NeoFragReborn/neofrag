@@ -13,6 +13,32 @@ Michaël BILCOT e Jérémy VALENTIN — um projeto de código aberto com licenç
 
 ---
 
+## [1.2.57] — 2026-12-29
+
+### Segurança
+
+- **Um ficheiro anexado no fórum ou numa mensagem privada podia ser executado pelo servidor.** Um membro podia anexar
+  uma fonte de folha de estilos (`.scss`) com código PHP; o site executava-o mais tarde, quando um administrador atualizava o
+  site, guardava a página de manutenção ou instalava um tema. O site passa a ler apenas as suas próprias fontes, e
+  estes ficheiros já não podem ser anexados. Nenhum caso conhecido; para verificar o seu site, procure um ficheiro
+  `.scss` na pasta `upload/`: não deve haver nenhum.
+- **Página de manutenção**: as suas cores e definições de imagem só aceitam os valores propostos no ecrã. Com uma
+  conta de administrador roubada era possível introduzir código executado pelo servidor.
+- **Bibliotecas PHP atualizadas**: três avisos de segurança publicados entre 26 e 28 de dezembro estão corrigidos
+  (league/commonmark 2.12.1, nette/utils 4.1.7, PHPMailer 7.5.2). Nenhum afeta um site tal como o NeoFrag o entrega.
+
+### Corrigido
+
+- **Sondagens**: votar dava erro desde a 1.2.55. Agora também se pode votar quando os resultados são visíveis antes do
+  voto, e uma sondagem de várias respostas já não obriga a assinalá-las todas.
+- **Recrutamento**: adicionar uma pergunta ao formulário de candidatura dava erro.
+- **Fórum**: dividir um tópico falhava sempre, e cada tentativa somava um tópico ao contador do fórum. Dividir e
+  juntar mantêm agora o número de respostas do fórum, e um título demasiado longo é recusado com uma mensagem, sem
+  perder o texto. Um tópico fundido abre sempre com a sua mensagem mais antiga. Reconstruir o índice da pesquisa dava erro.
+- **Eventos**: modificar um tipo de evento misturava o seu nome, cor e ícone.
+- **Diagnóstico**: uma consulta recusada pela base de dados é escrita no registo de erros mesmo com as ferramentas de
+  diagnóstico ligadas.
+
 ## [1.2.56] — 2026-12-28
 
 **Esta versão requer PHP 8.3 ou posterior.** Se o seu site usa PHP 8.2, altere a versão do PHP nas definições do seu

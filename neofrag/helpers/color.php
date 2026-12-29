@@ -38,7 +38,9 @@ function get_colors($name = NULL, $convert = TRUE, $signaler = TRUE)
 		{
 			return $convert ? $colors[$color] : $name;
 		}
-		else if ($convert && preg_match('/^#([a-f0-9]{3}){1,2}/i', $name))
+		// La valeur ENTIÈRE est une couleur : sans fin d'ancre, « #fff » suivi de n'importe quoi passait, jusque dans une
+		// feuille que le serveur interprète (audit du 2026-12-29).
+		else if ($convert && preg_match('/^#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/iD', $name))
 		{
 			return $name;
 		}

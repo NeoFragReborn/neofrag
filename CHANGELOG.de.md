@@ -13,6 +13,34 @@ Michaël BILCOT und Jérémy VALENTIN — ein Open-Source-Projekt unter der Lize
 
 ---
 
+## [1.2.57] — 2026-12-29
+
+### Sicherheit
+
+- **Eine im Forum oder an eine private Nachricht angehängte Datei konnte vom Server ausgeführt werden.** Ein Mitglied
+  konnte dort eine Stylesheet-Quelle (`.scss`) mit PHP-Code anhängen; die Website führte ihn später aus, wenn ein
+  Administrator die Website aktualisierte, die Wartungsseite speicherte oder ein Theme installierte. Die Website liest
+  jetzt nur noch ihre eigenen Quellen, und solche Dateien lassen sich nicht mehr anhängen. Kein Fall bekannt; um Ihre
+  Website zu prüfen, suchen Sie im Ordner `upload/` nach einer `.scss`-Datei: Es darf keine geben.
+- **Wartungsseite**: Ihre Farben und Bildeinstellungen nehmen nur noch die angebotenen Werte an. Über ein gestohlenes
+  Administratorkonto ließ sich dort Code einschleusen, den der Server ausführte.
+- **PHP-Bibliotheken aktualisiert**: Drei zwischen dem 26. und 28. Dezember veröffentlichte Sicherheitshinweise sind
+  behoben (league/commonmark 2.12.1, nette/utils 4.1.7, PHPMailer 7.5.2). Keiner betrifft eine Website, wie NeoFrag
+  sie ausliefert.
+
+### Behoben
+
+- **Umfragen**: Abstimmen führte seit 1.2.55 zu einem Fehler. Abstimmen ist jetzt auch möglich, wenn die Ergebnisse
+  vorher sichtbar sind, und eine Umfrage mit mehreren Antworten zwingt nicht mehr dazu, alle anzukreuzen.
+- **Rekrutierung**: Das Hinzufügen einer Frage zum Bewerbungsformular führte zu einem Fehler.
+- **Forum**: Das Teilen eines Themas schlug immer fehl, und jeder Versuch erhöhte den Themenzähler des Forums um eins.
+  Teilen und Zusammenführen halten jetzt die Zahl der Antworten des Forums richtig, und ein zu langer Titel wird mit
+  einer Meldung abgelehnt, ohne dass der Text verloren geht. Ein zusammengeführtes Thema
+  beginnt immer mit seiner ältesten Nachricht. Der Neuaufbau des Suchindex führte zu einem Fehler.
+- **Veranstaltungen**: Beim Bearbeiten eines Veranstaltungstyps wurden Name, Farbe und Symbol vertauscht.
+- **Diagnose**: Eine von der Datenbank abgelehnte Abfrage steht auch bei eingeschalteten Diagnosewerkzeugen im
+  Fehlerprotokoll.
+
 ## [1.2.56] — 2026-12-28
 
 **Diese Version benötigt PHP 8.3 oder neuer.** Wenn Ihre Website mit PHP 8.2 läuft, ändern Sie die PHP-Version in den

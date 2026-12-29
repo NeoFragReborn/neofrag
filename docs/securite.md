@@ -35,7 +35,8 @@ privé, et quelles versions reçoivent des correctifs.
 - **Comptes devinables** : « mot de passe oublié » répond la même chose qu'une adresse ait un compte ou
   non ; l'inscription ne dit qu'une adresse est déjà prise que cinq fois par heure et par réseau.
 - **Envois de fichiers** : le type réel est lu dans le contenu (*magic bytes*, extension PHP `fileinfo`)
-  **et** une liste d'extensions est refusée d'office (scripts, exécutables, HTML, SVG) ; l'extension
+  **et** une liste d'extensions est refusée d'office (scripts, exécutables, HTML, SVG, et pour un membre les sources
+  que le serveur interprète : gabarits, Sass) ; l'extension
   écrite sur le disque est contrôlée à part, car un fichier peut être à la fois une image et un script.
   Une image collée ou glissée dans l'éditeur riche est réservée aux membres connectés (jeton de session,
   débit borné), refusée si elle porte du code, bornée en poids et en dimensions avant tout décodage, puis
@@ -43,6 +44,9 @@ privé, et quelles versions reçoivent des correctifs.
   conversations ne sont pas servies par le serveur web (`upload/forum/`, `upload/talks/` refusés) : le site les
   donne lui-même, à qui peut lire le sujet ou la conversation, une image ou un PDF à l'affichage, tout autre
   type au téléchargement, sous une politique de contenu qui n'autorise aucun script.
+- **Sources Sass** : elles passent par PHP avant d'être compilées (les couleurs réglées dans l'administration) ; seules
+  celles du code — `modules/`, `widgets/`, `themes/`, `addons/`, `neofrag/`, `overrides/` — sont
+  lues, jamais un fichier envoyé.
 - **Sessions** : empreinte de l'agent (contre le détournement d'un cookie), `unserialize` borné par
   `allowed_classes`. En HTTPS, le cookie de session porte le préfixe `__Host-` : le navigateur ne l'accepte
   que posé par le site lui-même, pour tout le site, et ne l'envoie à aucun sous-domaine. L'adresse IP notée

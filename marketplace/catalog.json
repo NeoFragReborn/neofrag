@@ -1,8 +1,8 @@
 {
     "schema": 1,
     "project": "NeoFrag Reborn",
-    "base_version": "1.2.55",
-    "generated_at": "2026-11-03T12:38:53+00:00",
+    "base_version": "1.2.56",
+    "generated_at": "2026-12-28T09:50:55+00:00",
     "count": 68,
     "addons": [
         {
@@ -40,9 +40,9 @@
             "file": "modules/ads.zip",
             "preview": "modules/ads.jpg",
             "size": 74240,
-            "sha256": "df97328bc485c0cf37a3981e02b130bdff8e0befb100a66afc6a5fde3f2cea80",
+            "sha256": "ce5acda990bc7baea5fc2459f3284448d72a94863d1714a6d1c00e597b958a5a",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -85,9 +85,9 @@
             "file": "modules/api.zip",
             "preview": "modules/api.jpg",
             "size": 104319,
-            "sha256": "713d4fb8a6b2c78b98120d25683c23744d7b5b4da544cf1ecb8e615b52066f1a",
+            "sha256": "2581d6cde9c4038cc8947df76c0dbc93c094695da094990c6c823a7e9016333a",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -128,9 +128,9 @@
             "file": "modules/articles.zip",
             "preview": "modules/articles.jpg",
             "size": 110222,
-            "sha256": "184555db0ca0d7e9996bc3e9f22a78f3127498b9ce7e59979219d9f0ae91bc01",
+            "sha256": "3f1a1c1d6ecf821d061c719cf05134748756735ffae828b511a8032b219edba8",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -173,9 +173,9 @@
             "file": "modules/awards.zip",
             "preview": "modules/awards.jpg",
             "size": 92795,
-            "sha256": "a4415d5072b1b059613605e37e0836179664ca272c1e5140603d144f9efb23d6",
+            "sha256": "74e437f5fb718cd660ff27772ccba26886a450dd806a52bc4fb7fe08d9a97b86",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "teams",
                     "games"
@@ -221,9 +221,9 @@
             "file": "modules/bugtracker.zip",
             "preview": "modules/bugtracker.jpg",
             "size": 86122,
-            "sha256": "7c4caf698025ced7c80fd02bcce0c370f18b07cab45f3a2435e3e851b8abaa6b",
+            "sha256": "709b32b6a7ed7b947b9b712f360a2de12956370a9c239a7c64faa638fe6089ee",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -264,9 +264,9 @@
             "file": "modules/calendar.zip",
             "preview": "modules/calendar.jpg",
             "size": 86144,
-            "sha256": "b2803593f0753436d656982dc0c670f045e1b4de7a4e12c20e4053c61b0f06d2",
+            "sha256": "2736c1cd133b40baeda9641882c7b5249cd25e2d719192fabcd89d1c728214c6",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -309,9 +309,9 @@
             "file": "modules/classifieds.zip",
             "preview": "modules/classifieds.jpg",
             "size": 92022,
-            "sha256": "3ba8cf23be03dd2bacdf5beae3fa7e22061579267aaca0ceca6c2e1794e2f110",
+            "sha256": "2adf9edc20bb4bd5f56f0f31fe38fded59f7461aff4f50dba3ab5a0701c55c5f",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -352,9 +352,9 @@
             "file": "modules/collectives.zip",
             "preview": "modules/collectives.jpg",
             "size": 89639,
-            "sha256": "9429df6e01d85aed6f97b9b45fb2790b2a00705370de8eff9e47b4792295f3f5",
+            "sha256": "abce57f8053ab9417a2915f05190db6517f4cc3b2ee98cba3bd5b215053e6d67",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -395,9 +395,9 @@
             "file": "modules/discord.zip",
             "preview": "modules/discord.jpg",
             "size": 167652,
-            "sha256": "eaa70162f42cdbde02af911ca6753d844c65d82eda996f742063fb5c60606eda",
+            "sha256": "7f322761e732aa467c1c40c8c7facb3d2797063043f99c943b9efa4fd2fa9618",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "api"
                 ]
@@ -440,9 +440,9 @@
             "file": "modules/donations.zip",
             "preview": "modules/donations.jpg",
             "size": 98373,
-            "sha256": "bbd89269a5f5dcbb515cced14ce1444af546ce7acb8a6592db5693cf5b0b2c7e",
+            "sha256": "3ddfd6d68835633c079ed4da3391113515e78402331bf00ef0b15a3607f8f834",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -485,9 +485,9 @@
             "file": "modules/downloads.zip",
             "preview": "modules/downloads.jpg",
             "size": 81875,
-            "sha256": "d8103502b3551456a845333b11f25a212a70da37fde300d16449b5338408c97a",
+            "sha256": "bfb6f25d7ca425f4950ef78beefc9e36d7343334ffb8172978262dbefaa972aa",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -530,9 +530,9 @@
             "file": "modules/emojis.zip",
             "preview": "modules/emojis.jpg",
             "size": 62699,
-            "sha256": "282831006950c606e4b7f9f251bed99e3bb89e953255098395193b5f8ce85963",
+            "sha256": "87d56b15b936b92786194d8482216a9f469c663e93a65a232fca055a0d6b6e96",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -573,9 +573,9 @@
             "file": "modules/events.zip",
             "preview": "modules/events.jpg",
             "size": 232655,
-            "sha256": "39a1bd5c9d18d1a3e8525672c29478de426c5694c4e2d97f6ca5b835c04801b9",
+            "sha256": "d8a68613e5d34fc2ddd55661d39cb66d436b0e4fbcf11f52ac10082467e36df9",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -618,9 +618,9 @@
             "file": "modules/faq.zip",
             "preview": "modules/faq.jpg",
             "size": 70425,
-            "sha256": "c41c7151b37a5dca25be898930cc46303c73ed3a5cc1dda59cc54989b85a493c",
+            "sha256": "b206ba81bc1e5e0627b555da078bd53782a53de77c412a47dfb17e45fcec1e3a",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -661,9 +661,9 @@
             "file": "modules/feeds.zip",
             "preview": "modules/feeds.jpg",
             "size": 67784,
-            "sha256": "30fd6d79f0ce4d17c0c66fa6162e450801607797036f56fc748f74be448f8d87",
+            "sha256": "349ada321002ea3acbe2e550d51c6f60c39f776087a22b0733178577a5d4fe34",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "news",
                     "articles"
@@ -707,9 +707,9 @@
             "file": "modules/forum.zip",
             "preview": "modules/forum.jpg",
             "size": 191169,
-            "sha256": "3d9add12d3cd2071cd450faa073a320102f77113f731a8ef1bdec1158aa2b061",
+            "sha256": "0c8786e13e510f554b639d2b5bf81345c03d2699852ce760c594aa2b481be346",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -751,10 +751,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/gallery.zip",
             "preview": "modules/gallery.jpg",
-            "size": 120482,
-            "sha256": "268e52db84357b28dc489300b79927e2127c939b4bef3bab0734e5d61935dd40",
+            "size": 120365,
+            "sha256": "e867fcdc3d242215969cb80cf1cee3396f81d0c9e8308ef8cb43aa3de998cf88",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -797,9 +797,9 @@
             "file": "modules/games.zip",
             "preview": "modules/games.jpg",
             "size": 86309,
-            "sha256": "b09447673d6eb3d4e3cd5a498598baaf5ba9f0028080ca285daefe9a9cb3f3df",
+            "sha256": "4477c30a0f1b90ff202777a83e8dc45a050d735c05e94c52559750dd57aedd45",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -840,9 +840,9 @@
             "file": "modules/gamification.zip",
             "preview": "modules/gamification.jpg",
             "size": 72768,
-            "sha256": "b5561c8351f9a331d9c615409b5612b60dd7c409e1695ef12add78179c8bf257",
+            "sha256": "caa400f2975eaf305460f419f65de171ed90a51ad46a7c7a8a7f0fd6d2731b50",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -883,9 +883,9 @@
             "file": "modules/glossary.zip",
             "preview": "modules/glossary.jpg",
             "size": 74303,
-            "sha256": "6663959dd773a9b458693cf23d4e4c6f7ea16e2acbf68b48b22897959835be8f",
+            "sha256": "885b75a540f3b08bbe1a83a754b1afdf7bf2b01774464f50b5914e630c496a62",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -926,9 +926,9 @@
             "file": "modules/guestbook.zip",
             "preview": "modules/guestbook.jpg",
             "size": 81753,
-            "sha256": "62f5e4d64f44fe8303b8246014bfd8f3f6cd11b0d179124490c25eaf072ff232",
+            "sha256": "3e2f57fc472548da096d9ba815c723c7879fddd6dd97d5669fc9517ab3295237",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -971,9 +971,9 @@
             "file": "modules/links.zip",
             "preview": "modules/links.jpg",
             "size": 79884,
-            "sha256": "b943596c21814f0c51ea9d091599119f064ca85918bbb6d4bfaab440190d833f",
+            "sha256": "4fe3355633954923b02f1ab55cddfc1e37acc536e21bfe8f7f598f18b1bf2fc6",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -1016,9 +1016,9 @@
             "file": "modules/news.zip",
             "preview": "modules/news.jpg",
             "size": 105554,
-            "sha256": "9fa1f4137f288752ffaf4387daf361985378ee827481022722c5dd9d7c4bd4cf",
+            "sha256": "503f7a91b714506819cd454cc1b120815f849e858c5b80f8f2feb786f2e6ef6c",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -1061,9 +1061,9 @@
             "file": "modules/newsletter.zip",
             "preview": "modules/newsletter.jpg",
             "size": 89841,
-            "sha256": "46bd6970e368e4e3213cd86b3f58ae432f0300d29f9d4d132144587a87f77add",
+            "sha256": "71fb2856074bc9d82bac11588cf879ae49adc865880761ddc25aaa62b0fed000",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -1106,9 +1106,9 @@
             "file": "modules/partners.zip",
             "preview": "modules/partners.jpg",
             "size": 84846,
-            "sha256": "ae4b816466bf5016376b4037d26cb1ed12f48e32c0888bfcf8a37d48a94135ca",
+            "sha256": "0fb0f7b2d4bd6d96a8c676404b8fb043f82fa770f0520f2fc1d261dfb9152411",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -1151,9 +1151,9 @@
             "file": "modules/payments.zip",
             "preview": "modules/payments.jpg",
             "size": 95926,
-            "sha256": "3e4eda6933b99a3e79f74253cc53902d67e48bfd10d84e184a1fc61502bb60e2",
+            "sha256": "d7264063b1360c72d76de39dcc3f2dba5c9a59a6ebb486bf75a95dc4641af262",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1194,9 +1194,9 @@
             "file": "modules/places.zip",
             "preview": "modules/places.jpg",
             "size": 131183,
-            "sha256": "94e07d6313793075be1f413e292f90f3da9717e655da345c93593b8623c259d8",
+            "sha256": "a3d7b3a1a0807a27692222af8e71f34fe3cc5d7effcace27f60f1aea33fff597",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1237,9 +1237,9 @@
             "file": "modules/quotes.zip",
             "preview": "modules/quotes.jpg",
             "size": 69645,
-            "sha256": "739f92635ed92f60eb095dc3783dedf247844f7ebafdab12b7944924860e8b58",
+            "sha256": "efb1c25acca1f586af3cc23f60534a6a20d7e90bcecbe2253de968ebc4cd1139",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1280,9 +1280,9 @@
             "file": "modules/recipes.zip",
             "preview": "modules/recipes.jpg",
             "size": 74571,
-            "sha256": "62135fdd51b098d679c169c3a4d03901fe8c6b60fa71ada0dba6d853b409b777",
+            "sha256": "ce157fe5ee31f548be2d9c3b25c326650af7c34304a86ebaca508c7a95537d62",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1323,9 +1323,9 @@
             "file": "modules/recruits.zip",
             "preview": "modules/recruits.jpg",
             "size": 121443,
-            "sha256": "2e42162815bdd0cc740fc91325490522fbce1cee1faee2928c07e2e8c04555b2",
+            "sha256": "b57a201713000d86d25c63ebc4ff06a27ed9b4ef2ea753c3b6d88060974ea821",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "teams",
                     "games"
@@ -1371,9 +1371,9 @@
             "file": "modules/sandbox.zip",
             "preview": "modules/sandbox.jpg",
             "size": 69855,
-            "sha256": "41c99a6963b87382e46bde4185e4a218576bc5aa8d0a357fda97ab17c9ed7167",
+            "sha256": "9df1e22d34dca2f02030a38b5a206ea1f0d9f631714a9ae3d79b6ef1077d97fa",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1414,9 +1414,9 @@
             "file": "modules/shop.zip",
             "preview": "modules/shop.jpg",
             "size": 75947,
-            "sha256": "ee084c92a2694641fee1ee48051b3c8f78db12c22ea00dc5252dad2ccfe5ab60",
+            "sha256": "f4658babecade878e7aa24a6c2e4000f6ef495d104fd6a91244d512158716f86",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1456,10 +1456,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/surveys.zip",
             "preview": "modules/surveys.jpg",
-            "size": 82257,
-            "sha256": "97ff24507e09b4aabcf7b868a4fa2fa7475b61ca32e9226ac9a0d7eadbd030c4",
+            "size": 82466,
+            "sha256": "8866c93004d80d2de0dbbf1e561907cedc7e6fb2ddbd3f5a7ed11dc2475270d2",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [
@@ -1502,9 +1502,9 @@
             "file": "modules/teams.zip",
             "preview": "modules/teams.jpg",
             "size": 93399,
-            "sha256": "974b4c7b1bd0cf2e7ac1d551fd3e2d41971b54a3aca1180df419d8eb352993a2",
+            "sha256": "716ab29e6ce7df6380fecad58523fa6e60a44275a50b91b3d2ac890b26661f1a",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "games"
                 ]
@@ -1549,9 +1549,9 @@
             "file": "modules/webradio.zip",
             "preview": "modules/webradio.jpg",
             "size": 84544,
-            "sha256": "26cfa44934b77004356492cd3ce80dbef7e4926d3c4b51d993dc91610b6c2f2e",
+            "sha256": "7b75bfb0aa40b8a5fd894c5f67bafac8cbddbefaa774569c2c32f116e77f90a2",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1592,9 +1592,9 @@
             "file": "modules/wiki.zip",
             "preview": "modules/wiki.jpg",
             "size": 80580,
-            "sha256": "c6c2c96f94824811415068cb3b4572c8bfc39798e0b15eeba0e53ff344279904",
+            "sha256": "e12bc680f5978821fe29a70d7b8ce3a3f5af17a24f53426c7cb7d9705402d7df",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1630,9 +1630,9 @@
             "file": "themes/blockcraft.zip",
             "preview": "themes/blockcraft.jpg",
             "size": 167078,
-            "sha256": "97254ef2c8e1868f8e1db1bbe72e3730474e87e78e2620c26c4d848e64eb46b1",
+            "sha256": "c3551dda42b2eee884767f90cf2609ea2d6e324e656fb0158d06f11d87147e10",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1668,9 +1668,9 @@
             "file": "themes/chronique.zip",
             "preview": "themes/chronique.jpg",
             "size": 79866,
-            "sha256": "4c73730eb95fb8054db6f72264a033a295c04f86708041cb81f54df849b0518a",
+            "sha256": "7a8d8aee9c7f7bf3a09ebd59a7fbedcf7cdaf99608e62d1e2382dae2a3a3f284",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1706,9 +1706,9 @@
             "file": "themes/extend.zip",
             "preview": "themes/extend.jpg",
             "size": 102616,
-            "sha256": "bfa349ee271bb38aa40e67e5329d4fce3b73d6c78c071e15fd52cc60975fff11",
+            "sha256": "a8d8f700ab05a80e7ceba1622091abe764eecab0aa289bc2125bf491f95b279e",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1744,9 +1744,9 @@
             "file": "themes/forge.zip",
             "preview": "themes/forge.jpg",
             "size": 115060,
-            "sha256": "113ba3931bd0ee493a44d78073efc523ee34bd46cd59dd27603d4b155e46afb6",
+            "sha256": "46665a646ff4c38c8981e6aa3773bf7c9dd72453a31f78075b85f09ccfa217d9",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1782,9 +1782,9 @@
             "file": "themes/granite.zip",
             "preview": "themes/granite.jpg",
             "size": 122595,
-            "sha256": "9582061edd19b3f3f114f088331aa6a71bd0008bc090900a541929dcfb3c6136",
+            "sha256": "4da8f7e289b5dd75cefe2b626b2390d727911a34649f30b807a3e3f3be381b50",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1820,9 +1820,9 @@
             "file": "themes/pulse.zip",
             "preview": "themes/pulse.jpg",
             "size": 94136,
-            "sha256": "08c159f98e62605bc8bef0d51ed3a3b88bb992e6bacd0143428a34fc57cf936e",
+            "sha256": "89854f8d506680cfb09efcf4e4bb7840921525555ae9cea6c80d7b916ffd4bda",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1863,9 +1863,9 @@
             "file": "widgets/about.zip",
             "preview": "widgets/about.jpg",
             "size": 72986,
-            "sha256": "22e2cc7854ac15c3164a6f27aa26aaea1f79aaa7d248f7f1d19cfe29a29981b1",
+            "sha256": "4da85ad23840f75399084cca1364f5ebb504cdde70c49b44d22289dc41a4613c",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1906,9 +1906,9 @@
             "file": "widgets/ads.zip",
             "preview": "widgets/ads.jpg",
             "size": 62509,
-            "sha256": "3648ba32c97c3585b74796c17af3331c746b403d12e7cf6d4004afa4f4332a8d",
+            "sha256": "e58d2c35fa58e4851f0d4ad4516ba44e37a4d281ef580115d8cf96bb9859a48d",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "ads"
                 ]
@@ -1951,9 +1951,9 @@
             "file": "widgets/articles.zip",
             "preview": "widgets/articles.jpg",
             "size": 66659,
-            "sha256": "5a71efac39bab338337e9117dc40521ad781d8ff79d676d58b992e0cc3b19168",
+            "sha256": "0461c26bc172a98eca9bc1afd7db674338492bd1eace01558ec375a4a0455bda",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "articles"
                 ]
@@ -1996,9 +1996,9 @@
             "file": "widgets/awards.zip",
             "preview": "widgets/awards.jpg",
             "size": 69771,
-            "sha256": "76fb2a18d9d98e044cfba304664ccd57a55bd521ebd0cb5f25411dda294d787c",
+            "sha256": "ee92193937557b076674adefccc292bff68faf690bf53d71d6b198f570901e7a",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "awards"
                 ]
@@ -2041,9 +2041,9 @@
             "file": "widgets/calendar.zip",
             "preview": "widgets/calendar.jpg",
             "size": 79971,
-            "sha256": "20be9a85ba32d3d6cd931f9c5d71bd5513edd4a9bb53223545251946cc663871",
+            "sha256": "34e590a333864e7ad9bc121f403a2dc8567a0b7866327eff6eedb6a39a53222c",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "calendar"
                 ]
@@ -2086,9 +2086,9 @@
             "file": "widgets/chiffres.zip",
             "preview": "widgets/chiffres.jpg",
             "size": 79952,
-            "sha256": "3b28a15e37128d19392ec259fc659891d42d74d3047311d7ba769fd103885685",
+            "sha256": "41b13fc1cee7f0af67f6aec4b906ad1787f7bf9e10d7314028cfbcba670698c1",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2129,9 +2129,9 @@
             "file": "widgets/donations.zip",
             "preview": "widgets/donations.jpg",
             "size": 77618,
-            "sha256": "6e9220b8dc64ab4014ffc2c04244d583a2e975ae644a066f2429490995b5ce90",
+            "sha256": "f8dd606faadf8905090183e077776801f5ae263932f64d704149f84812c6c430",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "donations"
                 ]
@@ -2174,9 +2174,9 @@
             "file": "widgets/downloads.zip",
             "preview": "widgets/downloads.jpg",
             "size": 69956,
-            "sha256": "4603d56f8f623214d7afbe062c099a4b0296999ef94b5196e03882352cb61f34",
+            "sha256": "40f91db8f63a8650aae4598ef7b028141117c9ba83a9e30724fc42be98663c2b",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "downloads"
                 ]
@@ -2219,9 +2219,9 @@
             "file": "widgets/events.zip",
             "preview": "widgets/events.jpg",
             "size": 80799,
-            "sha256": "0544cf4bdbe88072a8d6c81d4ba54e0b3fa0be6eca1a701152aa5f4c1df92785",
+            "sha256": "48edf37ae17bdfefb9a21f3d8401fec9115af93706b3b5c9f36ed808d18335fd",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "events"
                 ]
@@ -2264,9 +2264,9 @@
             "file": "widgets/forum.zip",
             "preview": "widgets/forum.jpg",
             "size": 72565,
-            "sha256": "4eed33bd2219777d6ac5c9b565bca653357477a02743f4cc632395a3eaf75619",
+            "sha256": "32fe090b6bf01e35813855088cbfa94aa5e9290d203bdcfea91fdf34c3b9e50e",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "forum"
                 ]
@@ -2309,9 +2309,9 @@
             "file": "widgets/frise.zip",
             "preview": "widgets/frise.jpg",
             "size": 81402,
-            "sha256": "244e1bdc1017ef1fbe88da6e648dbd67008602df497b197a037622f9e5878809",
+            "sha256": "c34e112017dfeea6fa576b09b2649ae8bd649c039fedb9aede14ab2041b71a49",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2352,9 +2352,9 @@
             "file": "widgets/gallery.zip",
             "preview": "widgets/gallery.jpg",
             "size": 79878,
-            "sha256": "1406cbdd0df51a8102243939d0b385c00e46a4276196af80bb208de1c3143f78",
+            "sha256": "af766a16524d38ca95189910e271a2d0660ed229eb34a0bea1904a7f4f211d70",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "gallery"
                 ]
@@ -2397,9 +2397,9 @@
             "file": "widgets/gameserver.zip",
             "preview": "widgets/gameserver.jpg",
             "size": 88315,
-            "sha256": "b6d2dedbd101d4a0fb077340eb2b2685dd3f1912fa64222ecf57bd3671cfe768",
+            "sha256": "884bba8dd338a4b740a7027c552555f7ff51c40e8e5294e369b1f4694ab1dff8",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2440,9 +2440,9 @@
             "file": "widgets/guestbook.zip",
             "preview": "widgets/guestbook.jpg",
             "size": 68332,
-            "sha256": "6d8a7a2be62f19700bc298c5caff1ae59afecb72fd592921518f3b00ce5e7e95",
+            "sha256": "812244ea64d95d570eff37169a78b58af7fc6982e3b1ef9858791cb0ad3ab28f",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "guestbook"
                 ]
@@ -2485,9 +2485,9 @@
             "file": "widgets/links.zip",
             "preview": "widgets/links.jpg",
             "size": 65556,
-            "sha256": "d10f1de3fef255356b5f62f97f863887431971575f279cbba7087991087dfd44",
+            "sha256": "ffc247607a28a938245eb7f3676da295c9a6984ff6a714ac740fc0585d2b5c9e",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "links"
                 ]
@@ -2530,9 +2530,9 @@
             "file": "widgets/news.zip",
             "preview": "widgets/news.jpg",
             "size": 68647,
-            "sha256": "aa4af4ed22ff74a12a407fb1f3b38b4dee04a1afd9b040914583bab0e49851f0",
+            "sha256": "a324f8a2e7659bdadecce778c91ba93c356e2afbe6987fc1997825e410994175",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "news"
                 ]
@@ -2575,9 +2575,9 @@
             "file": "widgets/newsletter.zip",
             "preview": "widgets/newsletter.jpg",
             "size": 69124,
-            "sha256": "316ecdebf4544eefb92a7873d43acac23f0f52ee0bda9310531c96608a80057a",
+            "sha256": "ae2000a80aa3938e3881b044b9461b930322735f88d326decfc188624f4c65b9",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "newsletter"
                 ]
@@ -2620,9 +2620,9 @@
             "file": "widgets/partners.zip",
             "preview": "widgets/partners.jpg",
             "size": 75773,
-            "sha256": "a972427db5324c421bedf49f2dcc063098fab46b64272701b18b841a17a2ab9e",
+            "sha256": "de0846ef0312a756f89cd6f45340c6b3ae6f1cbed3409b032ba26e7b8f8ed93a",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "partners"
                 ]
@@ -2665,9 +2665,9 @@
             "file": "widgets/recruits.zip",
             "preview": "widgets/recruits.jpg",
             "size": 75294,
-            "sha256": "e09994f7ed66d6c5a92c88df22c845bc09863b882ac74655f832155bcc640215",
+            "sha256": "fba28743e68bc300d6ab90eaa2e66ec4e4fb251d51e57a3e880eaeb51ab20353",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "recruits",
                     "teams"
@@ -2711,9 +2711,9 @@
             "file": "widgets/rss.zip",
             "preview": "widgets/rss.jpg",
             "size": 75614,
-            "sha256": "ff3d9e0c027fc46a3d60a86daea6ba14671b942c1336de238c0f5bc822a1ba5f",
+            "sha256": "372cffe897196ac756df51a6b0ee82890c88e71ad6688b6344f1f13fdd463a52",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2754,9 +2754,9 @@
             "file": "widgets/seasonal.zip",
             "preview": "widgets/seasonal.jpg",
             "size": 71476,
-            "sha256": "a9810525f78b2902a33a9a3e2002e16671e11b747dfeed7ceaad47fe91277167",
+            "sha256": "08f4bf49e026a242f3f000ee6d345379111cdeeeea3fc126dca85ffa81575316",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2797,9 +2797,9 @@
             "file": "widgets/steam.zip",
             "preview": "widgets/steam.jpg",
             "size": 69635,
-            "sha256": "b4547c21511dddd4be1acec92fa2f55777785e2db4d08880532fd64975a68916",
+            "sha256": "9442e4831bd9771ce03d2254f1cbe624766050b56f396f0912f006d5a9318a12",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2840,9 +2840,9 @@
             "file": "widgets/surveys.zip",
             "preview": "widgets/surveys.jpg",
             "size": 66782,
-            "sha256": "b25d92c3fdc91379996b12e9c2ad7f0f0809882fad183033498ec6dfc23632f9",
+            "sha256": "7a1fa8f39b4bb64192a17e7d9e94c1b32016ddf545257b8e4b35a14f8b92e048",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "surveys"
                 ]
@@ -2885,9 +2885,9 @@
             "file": "widgets/teams.zip",
             "preview": "widgets/teams.jpg",
             "size": 68872,
-            "sha256": "73427a14b1f9ed5d1b588913834c851f140abe68d5662632eb702fb6184341d7",
+            "sha256": "bb5058f79011b4212698e2b4ddd1c59dac3ba940a88ad2ffdc39c9f68af3dfcb",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": [
                     "teams"
                 ]
@@ -2930,9 +2930,9 @@
             "file": "widgets/teamspeak.zip",
             "preview": "widgets/teamspeak.jpg",
             "size": 84831,
-            "sha256": "db41892454c3fe9f5587726328347ef0f89d7ec93c54708a27651fecaa1a2779",
+            "sha256": "ad10b4d088b1b8cbcaf33534eedf1b38febf5dcb3e10010a0ab02e74218a4977",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2973,9 +2973,9 @@
             "file": "widgets/twitch.zip",
             "preview": "widgets/twitch.jpg",
             "size": 88994,
-            "sha256": "885ad32244117ba147966c9208feb0d9bc85b720c34acb2473b4fc1fa3f20200",
+            "sha256": "45c8619da1bcfde0ee8cd4c66f38a8d877cd1445419ab9e0b58fcc73d8314aa8",
             "requires": {
-                "base": ">=1.2.55",
+                "base": ">=1.2.56",
                 "addons": []
             },
             "provides_widgets": [],

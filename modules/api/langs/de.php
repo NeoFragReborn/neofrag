@@ -85,4 +85,5 @@ return [
 	'f8fe9021' => 'Auf Discord aufgehoben',
 	'984677f9' => 'Unbekanntes Kollektiv oder eines ohne Bereich auf Discord.',
 	'129d1159' => 'Eine Discord-ID besteht aus Ziffern.',
+	'722261fa' => 'Die Website konnte die Nachricht nicht speichern: Nichts wurde veröffentlicht.',
 ];

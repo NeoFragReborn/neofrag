@@ -318,4 +318,6 @@ return [
 	'346622f5' => 'Dieses Thema hat Antworten anderer Mitglieder: Nur die Moderation kann es löschen.',
 	'dae320c0' => 'Die Datei konnte nicht hochgeladen werden.',
 	'496e4f81' => 'Du schreibst zu schnell im Forum. Versuche es in %d Minute(n) erneut.',
+	'cdebc8c0' => 'Dieser Titel ist zu lang: Kürze ihn.',
+	'3a611ada' => 'Nichts wurde veröffentlicht: Die Website konnte deine Nachricht nicht speichern. Dein Text bleibt erhalten, versuche es erneut.',
 ];

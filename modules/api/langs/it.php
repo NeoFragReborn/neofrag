@@ -85,4 +85,5 @@ return [
 	'f8fe9021' => 'Revocata su Discord',
 	'984677f9' => 'Collettivo sconosciuto, o senza spazio su Discord.',
 	'129d1159' => 'Un ID Discord è fatto di cifre.',
+	'722261fa' => 'Il sito non ha potuto salvare il messaggio: non è stato pubblicato nulla.',
 ];

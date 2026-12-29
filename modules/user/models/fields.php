@@ -105,9 +105,7 @@ class Fields extends Model
 	 * Le rang le plus élevé déjà attribué, ou 0.
 	 *
 	 * `row()` ne rend PAS toujours un tableau : sur une sélection d'une seule colonne calculée, il
-	 * rend la valeur elle-même (ici la chaîne « 0 »). Mesuré le 2026-09-20 ; le modèle `recruits`
-	 * fait la même requête et lit `$row['m']`, ce qui ne tient que tant que le constructeur se
-	 * comporte autrement avec un `where`. On ne parie pas là-dessus : on accepte les deux formes.
+	 * rend la valeur elle-même (ici la chaîne « 0 »). Mesuré le 2026-09-20 ; on accepte les deux formes.
 	 */
 	private function dernier_ordre(): int
 	{

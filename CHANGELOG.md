@@ -11,6 +11,32 @@ Michaël BILCOT et Jérémy VALENTIN — projet open source sous licence LGPLv3.
 
 ---
 
+## [1.2.57] — 2026-12-29
+
+### Sécurité
+
+- **Un fichier joint au forum ou à un message privé pouvait être exécuté par le serveur.** Un membre pouvait y joindre
+  une source de feuille de style (`.scss`) contenant du code PHP ; le site l'exécutait plus tard, quand un administrateur mettait
+  le site à jour, enregistrait la page de maintenance ou installait un thème. Le site ne lit plus que ses propres
+  sources, et ces fichiers ne peuvent plus être joints. Aucun cas connu ; pour vérifier votre site, cherchez un
+  fichier `.scss` dans le dossier `upload/` : il ne doit pas y en avoir.
+- **Page de maintenance** : ses couleurs et ses réglages d'image n'acceptent plus que les valeurs proposées à l'écran.
+  Un compte administrateur volé pouvait y glisser du code exécuté par le serveur.
+- **Bibliothèques PHP à jour** : trois avis de sécurité publiés entre le 26 et le 28 décembre sont corrigés
+  (league/commonmark 2.12.1, nette/utils 4.1.7, PHPMailer 7.5.2). Aucun ne touche un site tel que NeoFrag le livre.
+
+### Corrigé
+
+- **Sondages** : voter tombait en erreur depuis la 1.2.55. Le vote est aussi proposé, désormais, quand les résultats
+  sont visibles avant de voter, et un sondage à plusieurs réponses n'oblige plus à toutes les cocher.
+- **Recrutement** : ajouter une question au formulaire de candidature tombait en erreur.
+- **Forum** : scinder un sujet échouait toujours, et chaque essai ajoutait un sujet au compteur du forum. Scinder et
+  fusionner tiennent maintenant le nombre de réponses du forum, et un titre trop long est refusé avec un message, sans
+  perdre le texte. Un sujet fusionné s'ouvre toujours sur son plus ancien message. Reconstruire l'index de la recherche tombait en erreur.
+- **Événements** : modifier un type d'événement mélangeait son nom, sa couleur et son icône.
+- **Diagnostic** : une requête refusée par la base s'écrit au journal des erreurs même quand les outils de diagnostic
+  sont allumés.
+
 ## [1.2.56] — 2026-12-28
 
 **Cette version demande PHP 8.3 ou plus récent.** Si votre site tourne sous PHP 8.2, changez la version de PHP dans

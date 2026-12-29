@@ -555,6 +555,19 @@ function nf_formulaire(string $html, string $champ_attendu): ?array
             $champs[$n[1]] = preg_match('/value="([^"]*)"/i', $balise[1], $v) ? html_entity_decode($v[1], ENT_QUOTES, 'UTF-8') : '';
         }
 
+        // Le choix d'une icône est un bouton, que js/iconpicker.js double d'un champ caché : sans lui, un formulaire
+        // réenvoyé « tel quel » perdait son icône, et la base refusait l'écriture (2026-12-29).
+        preg_match_all('#<button\b([^>]*\biconpicker\b[^>]*)>#i', $corps, $icones, PREG_SET_ORDER);
+
+        foreach ($icones as $icone)
+        {
+            if (preg_match('/name="([^"]+)"/i', $icone[1], $n))
+            {
+                $valeur = preg_match('/data-icon="([^"]*)"/i', $icone[1], $v) ? html_entity_decode($v[1], ENT_QUOTES, 'UTF-8') : '';
+                $champs[$n[1]] = $valeur === 'empty' ? '' : $valeur;
+            }
+        }
+
         preg_match_all('#<textarea\b([^>]*)>(.*?)</textarea>#is', $corps, $zones, PREG_SET_ORDER);
 
         foreach ($zones as $zone)

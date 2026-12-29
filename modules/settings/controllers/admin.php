@@ -1511,6 +1511,10 @@ class Admin extends Controller_Module
 		// court-circuitait le défaut ci-dessous (isset vrai sur une valeur vide) → radio non coché.
 		$position = array_values(array_filter(explode(' ', (string)$this->config->nf_maintenance_background_position), 'strlen'));
 
+		// La feuille ne prend qu'une couleur de la palette ou un code : une autre valeur s'enregistrait sans rien dire, et
+		// l'aperçu montrait une couleur que le visiteur ne voyait pas.
+		$couleur = fn ($valeur) => is_empty($valeur) || is_color(trim((string) $valeur)) ? TRUE : NeoFrag()->lang('Couleur invalide');
+
 		$form_maintenance = $this->form()
 			->add_rules([
 				'title' => [
@@ -1583,12 +1587,14 @@ class Admin extends Controller_Module
 					'label' => $this->lang('Couleur de fond'),
 					'value' => $this->config->nf_maintenance_background_color ?: '#343a40',
 					'type'  => 'colorpicker',
+					'check' => $couleur,
 					'size'  => 'col-md-6 col-xl-4'
 				],
 				'text_color' => [
 					'label' => $this->lang('Couleur du texte'),
 					'value' => $this->config->nf_maintenance_text_color ?: '#fff',
 					'type'  => 'colorpicker',
+					'check' => $couleur,
 					'size'  => 'col-md-6 col-xl-4'
 				]
 			])

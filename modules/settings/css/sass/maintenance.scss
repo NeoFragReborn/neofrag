@@ -1,10 +1,19 @@
+<?php
+// Ces réglages s'écrivent tels quels dans une feuille du site : seules les valeurs que l'écran propose y entrent.
+$nf_couleur  = static fn ($valeur, string $defaut): string => get_colors(is_color((string) $valeur) ? (string) $valeur : $defaut);
+$nf_position = (string) $this->config->nf_maintenance_background_position;
+// Un mot seul (« top ») : ce que l'écran a longtemps enregistré quand rien n'était coché.
+$nf_position = preg_match('/^(?:left|center|right|top|bottom|(?:left|center|right) (?:top|center|bottom))$/D', $nf_position) ? $nf_position : 'center center';
+$nf_repeat   = (string) $this->config->nf_maintenance_background_repeat;
+$nf_repeat   = in_array($nf_repeat, ['no-repeat', 'repeat-x', 'repeat-y', 'repeat'], TRUE) ? $nf_repeat : 'no-repeat';
+?>
 <?php $nf_maintenance_bg = $this->config->nf_maintenance_background ? NeoFrag()->model2('file', $this->config->nf_maintenance_background)->path() : ''; ?>
 html,
 body {
 <?php if ($nf_maintenance_bg): ?>
 	background-image: url("<?php echo $nf_maintenance_bg ?>");
-	background-position: <?php echo $this->config->nf_maintenance_background_position ?: 'center center' ?>;
-	background-repeat: <?php echo $this->config->nf_maintenance_background_repeat ?: 'no-repeat' ?>;
+	background-position: <?php echo $nf_position ?>;
+	background-repeat: <?php echo $nf_repeat ?>;
 	background-size: cover;
 <?php else: ?>
 	/* Aucune image configurée : dégradé CSS plein écran (couvre tout format d'écran, ultrawide compris). */
@@ -12,7 +21,7 @@ body {
 	background-size: cover;
 <?php endif ?>
 	background-attachment: scroll;
-	background-color: <?php echo get_colors($this->config->nf_maintenance_background_color ?: '#1a1d27') ?>;
+	background-color: <?php echo $nf_couleur($this->config->nf_maintenance_background_color, '#1a1d27') ?>;
 	height: 100%;
 }
 
@@ -75,7 +84,7 @@ a:hover {
 }
 
 header, main, footer {
-	color: <?php echo get_colors($this->config->nf_maintenance_text_color ?: '#fff') ?>;
+	color: <?php echo $nf_couleur($this->config->nf_maintenance_text_color, '#fff') ?>;
 }
 
 @media (min-width: 48em) {

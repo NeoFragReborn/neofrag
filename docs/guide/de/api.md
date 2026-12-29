@@ -240,6 +240,7 @@ sich darauf verlassen) und dessen `message` lesbar ist:
 | 422 | `validation_failed` | Ein Feld ist ungültig — die Details stehen in `error.fields` |
 | 405 | `method_not_allowed` | Falsche Methode (der Header `Allow` sagt, welche) |
 | 429 | `too_many_requests` | Ratenbegrenzung erreicht (der Header `Retry-After` sagt, in wie vielen Sekunden man es erneut versucht) |
+| 500 | `write_failed` | Die Website konnte die Nachricht nicht speichern: Nichts wurde veröffentlicht, die Anfrage kann wiederholt werden |
 
 ## Die Ratenbegrenzung
 

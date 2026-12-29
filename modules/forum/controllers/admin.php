@@ -300,13 +300,17 @@ class Admin extends Controller_Module
 					]
 				]);
 
+		$selected = isset($_POST['split_messages']) && is_array($_POST['split_messages']) ? array_map('intval', $_POST['split_messages']) : [];
+
 		if ($this->form()->is_valid($post))
 		{
-			$selected = isset($_POST['split_messages']) && is_array($_POST['split_messages']) ? array_map('intval', $_POST['split_messages']) : [];
-
 			if (empty($selected))
 			{
 				notify($this->lang('Sélectionne au moins 1 message à déplacer'), 'danger');
+			}
+			else if ($this->_modele_forum()->titre_trop_long($post['new_title']))
+			{
+				notify($this->lang('Ce titre est trop long : raccourcis-le.'), 'danger');
 			}
 			else
 			{
@@ -314,7 +318,7 @@ class Admin extends Controller_Module
 
 				if ($new_topic_id)
 				{
-					notify($this->lang('Sujet scindé : %d messages déplacés vers le nouveau sujet', count($selected)));
+					notify($this->lang('Sujet scindé : %d messages déplacés vers le nouveau sujet', $this->_modele_forum()->count_messages($new_topic_id) + 1));
 					redirect('forum/topic/'.$new_topic_id.'/'.url_title($post['new_title']));
 				}
 				else
@@ -331,7 +335,9 @@ class Admin extends Controller_Module
 				'title'      => $title,
 				'starter_id' => $starter_id,
 				'messages'   => $messages,
-				'users'      => $users
+				'users'      => $users,
+				'new_title'  => $post['new_title'] ?? $this->lang('Re: %s', $title),
+				'selected'   => $selected
 			]));
 	}
 

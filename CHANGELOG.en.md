@@ -13,6 +13,30 @@ Michaël BILCOT and Jérémy VALENTIN — an open source project under the LGPLv
 
 ---
 
+## [1.2.57] — 2026-12-29
+
+### Security
+
+- **A file attached to the forum or to a private message could be executed by the server.** A member could attach a
+  style sheet source (`.scss`) containing PHP code; the site ran it later, when an administrator updated the site, saved the
+  maintenance page or installed a theme. The site now reads only its own sources, and these files can no longer be
+  attached. No known case; to check your site, look for a `.scss` file in the `upload/` folder: there should be none.
+- **Maintenance page**: its colours and image settings now accept only the values offered on screen. A stolen
+  administrator account could slip in code that the server ran.
+- **PHP libraries up to date**: three security advisories published between 26 and 28 December are fixed
+  (league/commonmark 2.12.1, nette/utils 4.1.7, PHPMailer 7.5.2). None affects a site as NeoFrag ships it.
+
+### Fixed
+
+- **Polls**: voting failed with an error since 1.2.55. Voting is now also offered when the results are visible
+  beforehand, and a multiple-answer poll no longer forces you to tick every answer.
+- **Recruitment**: adding a question to the application form failed with an error.
+- **Forum**: splitting a topic always failed, and each attempt added one topic to the forum's counter. Splitting and
+  merging now keep the forum's number of replies right, and a title that is too long is refused with a message,
+  without losing the text. A merged topic always opens on its oldest message. Rebuilding the search index failed with an error.
+- **Events**: editing an event type mixed up its name, colour and icon.
+- **Diagnostics**: a query refused by the database is written to the error log even when the diagnostic tools are on.
+
 ## [1.2.56] — 2026-12-28
 
 **This version requires PHP 8.3 or later.** If your site runs PHP 8.2, change the PHP version in your hosting settings

@@ -237,6 +237,7 @@ it) and whose `message` is readable:
 | 422 | `validation_failed` | A field is invalid — the details are in `error.fields` |
 | 405 | `method_not_allowed` | Wrong method (the `Allow` header says which) |
 | 429 | `too_many_requests` | Rate limit reached (the `Retry-After` header says in how many seconds to retry) |
+| 500 | `write_failed` | The site could not save the message: nothing was published, the request can be sent again |
 
 ## Rate limit
 

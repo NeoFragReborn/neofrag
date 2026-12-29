@@ -85,4 +85,5 @@ return [
 	'f8fe9021' => 'Lifted on Discord',
 	'984677f9' => 'Unknown collective, or one without a space on Discord.',
 	'129d1159' => 'A Discord ID is made of digits.',
+	'722261fa' => 'The site could not save the message: nothing was published.',
 ];

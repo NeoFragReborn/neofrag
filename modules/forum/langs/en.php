@@ -320,4 +320,6 @@ return [
 	'346622f5' => 'This topic has replies from other members: only the moderators can delete it.',
 	'dae320c0' => 'The file could not be uploaded.',
 	'496e4f81' => 'You are posting too fast on the forum. Try again in %d minute(s).',
+	'cdebc8c0' => 'This title is too long: shorten it.',
+	'3a611ada' => 'Nothing was published: the site could not save your message. Your text is kept, try again.',
 ];

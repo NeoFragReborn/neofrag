@@ -7,24 +7,15 @@ declare(strict_types=1);
 
 namespace NF\Modules\Tools\Controllers;
 
+use NF\Modules\Tools\Lib\Sources_Sass;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Api extends Controller_Module
 {
 	public function scss($action = 'reload')
 	{
-		$list_scss_files = function(){
-			$files = [];
-
-			dir_scan('.', function($file) use (&$files){
-				if (preg_match('#\.scss$#', $file, $match))
-				{
-					$files[] = $file;
-				}
-			});
-
-			return $files;
-		};
+		// Compiler un fichier, c'est l'exécuter (cf. $build_mirror) : seules les sources du code sont lues, jamais un envoi.
+		$list_scss_files = static fn (): array => Sources_Sass::chercher();
 
 		$cleanup_dir = function($dir) use (&$cleanup_dir){
 			if (!is_dir($dir))
@@ -72,7 +63,7 @@ class Api extends Controller_Module
 				}
 
 				ob_start();
-				include $file;
+				include './'.$file;
 				file_put_contents($dst, ob_get_clean());
 			}
 
@@ -107,6 +98,15 @@ class Api extends Controller_Module
 
 							$md5    = md5_file($css);
 							$result = $scss->compileString(file_get_contents($entryFile), $entryFile);
+
+							// Une feuille du produit qui porte une balise PHP s'interprète (Output::asset(), même motif) : le
+							// résultat d'une compilation n'en porte jamais, et un réglage ne doit pas pouvoir l'y mettre.
+							// « <?xml », dans une image SVG intégrée à la feuille, n'en est pas une.
+							if (preg_match('/<\?(?:php\b|=)/i', $result->getCss()))
+							{
+								error_log('[sass] '.$css.' refusée : la feuille compilée porte une balise PHP');
+								throw new \RuntimeException('balise PHP dans la feuille compilée');
+							}
 
 							file_put_contents($css, $result->getCss());
 

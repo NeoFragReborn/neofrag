@@ -32,6 +32,7 @@ abstract class Driver
 	abstract public function check_foreign_keys($check);
 	abstract public function fetch($check, $type = 'assoc');
 	abstract public function free($check);
+	abstract public function abandonner($request);
 	abstract public function transaction();
 	abstract public function commit();
 	abstract public function rollback();
@@ -82,7 +83,10 @@ abstract class Driver
 			{
 				NeoFrag()->debug('DB_QUERY', sprintf('%.3f', $request->time * 1000).'ms', $request->sql.(!empty($request->bind) ? ' '.json_encode($request->bind) : ''));
 			}
-			else
+
+			// Une requête refusée s'écrit au journal dans tous les cas. Outils de diagnostic allumés, elle n'allait qu'à la
+			// barre de débogage : la recette, jouée sur un site ainsi réglé, ne voyait aucune erreur SQL (2026-12-29).
+			if (!empty($request->error))
 			{
 				trigger_error($request->error.' ['.$request->sql.']'.(!empty($request->bind) ? ' '.json_encode($request->bind) : '').' in '.$request->file.' on line '.$request->line, E_USER_WARNING);
 			}

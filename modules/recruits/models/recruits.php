@@ -256,16 +256,18 @@ class Recruits extends Model
 
 	public function add_field($recruit_id, $label, $type, $required)
 	{
-		$row = $this->db	->select('IFNULL(MAX(sort_order), 0) AS m')
-							->from('nf_recruits_fields')
-							->where('recruit_id', (int)$recruit_id)
-							->row();
+		// Une seule colonne : `row()` rend la valeur, pas une ligne. Lue comme un tableau, elle faisait tomber l'ajout
+		// d'une question en erreur (audit du 2026-12-29).
+		$dernier = (int) $this->db	->select('IFNULL(MAX(sort_order), 0) AS m')
+									->from('nf_recruits_fields')
+									->where('recruit_id', (int)$recruit_id)
+									->row();
 
 		$field_id = (int) $this->db->insert('nf_recruits_fields', [
 			'recruit_id' => (int)$recruit_id,
 			'type'       => in_array($type, ['text', 'textarea'], TRUE) ? $type : 'text',
 			'required'   => $required ? 1 : 0,
-			'sort_order' => (int)$row['m'] + 1
+			'sort_order' => $dernier + 1
 		]);
 
 		$this->db->ecrire_lang('nf_recruits_fields_lang',

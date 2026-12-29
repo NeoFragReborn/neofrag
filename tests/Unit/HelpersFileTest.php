@@ -63,7 +63,9 @@ final class HelpersFileTest extends TestCase
     /** La pièce jointe d'un membre : en plus, rien qu'un navigateur exécute servi depuis le site (audit du 2026-10-09). */
     public function test_member_attachment_refuses_browser_active_types(): void
     {
-        foreach (['x.js', 'x.MJS', 'style.css', 'feed.xml', 'page.xsl', 'anim.swf', 'shell.php', 'vector.svg'] as $f) {
+        foreach (['x.js', 'x.MJS', 'style.css', 'feed.xml', 'page.xsl', 'anim.swf', 'shell.php', 'vector.svg',
+            // … ni une source que le serveur interprète (audit du 2026-12-29).
+            'notes.scss', 'notes.SASS', 'notes.less', 'vue.tpl', 'bloc.inc'] as $f) {
             $this->assertTrue(nf_piece_jointe_refusee($f), "$f doit être refusé");
         }
 
@@ -175,6 +177,7 @@ alert(1);
             $this->assertSame('png', nf_extension_d_apres_le_type($png, 'photo.JPG'));
             $this->assertNull(nf_extension_d_apres_le_type($texte, 'script.js'), 'un .js est refusé');
             $this->assertNull(nf_extension_d_apres_le_type($texte, 'feuille.CSS'), 'un .css aussi, en majuscules');
+            $this->assertNull(nf_extension_d_apres_le_type($texte, 'notes.scss'), 'une source Sass passe par PHP');
             $this->assertNull(nf_extension_d_apres_le_type($texte, 'sans-extension'));
             $this->assertSame('txt', nf_extension_d_apres_le_type($texte, 'notes.TXT'), 'un autre fichier garde son extension, en minuscules');
         }

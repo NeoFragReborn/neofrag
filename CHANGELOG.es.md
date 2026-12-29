@@ -13,6 +13,33 @@ Michaël BILCOT y Jérémy VALENTIN — un proyecto de código abierto con licen
 
 ---
 
+## [1.2.57] — 2026-12-29
+
+### Seguridad
+
+- **El servidor podía ejecutar un archivo adjuntado en el foro o en un mensaje privado.** Un miembro podía adjuntar una
+  fuente de hoja de estilos (`.scss`) con código PHP; el sitio lo ejecutaba más tarde, cuando un administrador actualizaba el
+  sitio, guardaba la página de mantenimiento o instalaba un tema. El sitio ya solo lee sus propias fuentes, y estos
+  archivos ya no se pueden adjuntar. Ningún caso conocido; para comprobar su sitio, busque un archivo `.scss` en la
+  carpeta `upload/`: no debe haber ninguno.
+- **Página de mantenimiento**: sus colores y sus ajustes de imagen ya solo aceptan los valores propuestos en pantalla.
+  Con una cuenta de administrador robada se podía introducir código que el servidor ejecutaba.
+- **Bibliotecas PHP al día**: se corrigen tres avisos de seguridad publicados entre el 26 y el 28 de diciembre
+  (league/commonmark 2.12.1, nette/utils 4.1.7, PHPMailer 7.5.2). Ninguno afecta a un sitio tal como lo entrega
+  NeoFrag.
+
+### Corregido
+
+- **Encuestas**: votar daba error desde la 1.2.55. Ahora también se puede votar cuando los resultados son visibles de
+  antemano, y una encuesta de varias respuestas ya no obliga a marcarlas todas.
+- **Reclutamiento**: añadir una pregunta al formulario de candidatura daba error.
+- **Foro**: dividir un tema fallaba siempre, y cada intento sumaba un tema al contador del foro. Dividir y fusionar
+  mantienen ahora el número de respuestas del foro, y un título demasiado largo se rechaza con un mensaje, sin perder
+  el texto. Un tema fusionado empieza siempre por su mensaje más antiguo. Reconstruir el índice de búsqueda daba error.
+- **Eventos**: al modificar un tipo de evento se mezclaban su nombre, su color y su icono.
+- **Diagnóstico**: una consulta rechazada por la base de datos se escribe en el registro de errores aunque las
+  herramientas de diagnóstico estén encendidas.
+
 ## [1.2.56] — 2026-12-28
 
 **Esta versión requiere PHP 8.3 o posterior.** Si su sitio funciona con PHP 8.2, cambie la versión de PHP en los

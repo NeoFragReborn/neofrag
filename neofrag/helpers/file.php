@@ -105,12 +105,14 @@ function is_dangerous_upload(string $filename): bool
  * La pièce jointe d'un MEMBRE (forum, messagerie) qu'on refuse : ce que is_dangerous_upload() refuse partout, et ce
  * qu'un navigateur exécute ou interprète quand le site le sert lui-même — un `.js` servi depuis notre origine
  * contournerait la politique des scripts (`script-src 'self'`), une feuille XML/XSL peut porter du HTML actif (audit du
- * 2026-10-09). L'administration, qui propose ce qu'elle veut au téléchargement, n'est pas concernée.
+ * 2026-10-09) — et les sources que le SERVEUR interprète : gabarits, fragments PHP, Sass (audit du 2026-12-29).
+ * L'administration, qui propose ce qu'elle veut au téléchargement, n'est pas concernée.
  */
 function nf_piece_jointe_refusee(string $filename): bool
 {
 	return is_dangerous_upload($filename)
-		|| in_array(extension($filename), ['js', 'mjs', 'cjs', 'css', 'xml', 'xsl', 'xslt', 'swf', 'shtml', 'wasm', 'map'], TRUE);
+		|| in_array(extension($filename), ['js', 'mjs', 'cjs', 'css', 'xml', 'xsl', 'xslt', 'swf', 'shtml', 'wasm', 'map',
+			'scss', 'sass', 'less', 'tpl', 'inc'], TRUE);
 }
 
 /**

@@ -1003,6 +1003,7 @@ class Forum extends Model
 
 	/**
 	 * @param array{user_id?: ?int, identity_id?: ?int, name?: string}|null $auteur  l'auteur, si ce n'est pas le membre connecté
+	 * @return int|false  le numéro du sujet, FALSE si la base a refusé l'écriture : rien n'est alors publié ni compté
 	 */
 	public function add_topic($forum_id, $title, $message, $announce, ?array $auteur = NULL)
 	{
@@ -1013,32 +1014,32 @@ class Forum extends Model
 
 		try
 		{
-			$topic_id = $this->db	->ignore_foreign_keys()
-									->insert('nf_forum_topics', [
-										'forum_id' => (int)$forum_id,
-										'title'    => $title,
-										'status'   => $announce
-									]);
+			$topic_id = $this->_ecrit($this->db	->ignore_foreign_keys()
+												->insert('nf_forum_topics', [
+													'forum_id' => (int)$forum_id,
+													'title'    => $title,
+													'status'   => $announce
+												]));
 
-			$message_id = $this->db	->insert('nf_forum_messages', [
-										'topic_id'    => $topic_id,
-										'user_id'     => $uid,
-										'identity_id' => $auteur['identity_id'],
-										'message'     => $message
-									]);
+			$message_id = $this->_ecrit($this->db->insert('nf_forum_messages', [
+				'topic_id'    => $topic_id,
+				'user_id'     => $uid,
+				'identity_id' => $auteur['identity_id'],
+				'message'     => $message
+			]));
 
 			$count_topics = $this->db->select('count_topics')->from('nf_forum')->where('forum_id', $forum_id)->row();
 
-			$this->db	->where('forum_id', $forum_id)
-						->update('nf_forum', [
-							'last_message_id' => $message_id,
-							'count_topics'    => $count_topics + 1
-						]);
+			$this->_ecrit($this->db	->where('forum_id', $forum_id)
+									->update('nf_forum', [
+										'last_message_id' => $message_id,
+										'count_topics'    => $count_topics + 1
+									]));
 
-			$this->db	->where('topic_id', $topic_id)
-						->update('nf_forum_topics', [
-							'message_id' => $message_id
-						]);
+			$this->_ecrit($this->db	->where('topic_id', $topic_id)
+									->update('nf_forum_topics', [
+										'message_id' => $message_id
+									]));
 
 			if ($uid)
 			{
@@ -1049,6 +1050,11 @@ class Forum extends Model
 			}
 
 			$this->db->commit();
+		}
+		catch (\UnexpectedValueException $e)
+		{
+			$this->db->rollback();
+			return FALSE;
 		}
 		catch (\Throwable $e)
 		{
@@ -1109,6 +1115,7 @@ class Forum extends Model
 
 	/**
 	 * @param array{user_id?: ?int, identity_id?: ?int, name?: string}|null $auteur  l'auteur, si ce n'est pas le membre connecté
+	 * @return int|false  le numéro du message, FALSE si la base a refusé l'écriture : rien n'est alors publié ni compté
 	 */
 	public function add_message($topic_id, $message, $parent_id = NULL, ?array $auteur = NULL)
 	{
@@ -1135,19 +1142,19 @@ class Forum extends Model
 				$insert['parent_id'] = $parent_id;
 			}
 
-			$message_id = $this->db->insert('nf_forum_messages', $insert);
+			$message_id = $this->_ecrit($this->db->insert('nf_forum_messages', $insert));
 
-			$this->db	->where('forum_id', $topic['forum_id'])
-						->update('nf_forum', [
-							'last_message_id' => $message_id,
-							'count_messages' => $count_messages + 1
-						]);
+			$this->_ecrit($this->db	->where('forum_id', $topic['forum_id'])
+									->update('nf_forum', [
+										'last_message_id' => $message_id,
+										'count_messages'  => $count_messages + 1
+									]));
 
-			$this->db	->where('topic_id', $topic_id)
-						->update('nf_forum_topics', [
-							'last_message_id' => $message_id,
-							'count_messages'  => $topic['count_messages'] + 1
-						]);
+			$this->_ecrit($this->db	->where('topic_id', $topic_id)
+									->update('nf_forum_topics', [
+										'last_message_id' => $message_id,
+										'count_messages'  => $topic['count_messages'] + 1
+									]));
 
 			if ($uid)
 			{
@@ -1162,6 +1169,11 @@ class Forum extends Model
 			}
 
 			$this->db->commit();
+		}
+		catch (\UnexpectedValueException $e)
+		{
+			$this->db->rollback();
+			return FALSE;
 		}
 		catch (\Throwable $e)
 		{
