@@ -46,8 +46,11 @@ trait Forum_Subscriptions
 		return TRUE;
 	}
 
+	/** Les abonnements du membre connecté, sans les sujets qu'il ne peut plus lire (sujet déplacé, rôle perdu). */
 	public function get_subscriptions($user_id)
 	{
+		$forums = $this->forums_lisibles() ?: [0];   // d'abord : elle fait ses propres requêtes
+
 		return $this->db->select(	't.topic_id',
 									't.title',
 									't.forum_id',
@@ -66,25 +69,39 @@ trait Forum_Subscriptions
 						->join('nf_user um',          'um.id = m.user_id AND um.deleted = "0"')
 						->where('tr.user_id', (int)$user_id)
 						->where('tr.type',    'topic')
+						->where('t.forum_id', $forums)
 						->order_by('m.date DESC')
 						->get();
 	}
 
-	public function get_subscribers($topic_id, $exclude_user_id = NULL)
+	/**
+	 * Les abonnés d'un sujet à prévenir : ceux qui peuvent encore le lire. Un sujet déplacé dans une catégorie réservée,
+	 * ou un rôle retiré, laissait partir la cloche et le courriel, titre et auteur compris (2026-12-29). Un abonné sans
+	 * adresse e-mail (inscrit par Discord) en est aussi : il a la cloche, l'envoi des courriels le saute.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public function get_subscribers($topic_id, $exclude_user_id = NULL): array
 	{
+		$categorie = $this->categorie_du_forum((int) $this->db->select('forum_id')->from('nf_forum_topics')->where('topic_id', (int) $topic_id)->row());
+
+		if ($categorie === NULL)
+		{
+			return [];
+		}
+
 		$this->db	->select('tr.user_id', 'u.username', 'u.email')
 					->from('nf_forum_track tr')
 					->join('nf_user u', 'u.id = tr.user_id AND u.deleted = "0"')
 					->where('tr.topic_id', (int)$topic_id)
-					->where('tr.type',     'topic')
-					->where('u.email !=',  '');
+					->where('tr.type',     'topic');
 
 		if ($exclude_user_id !== NULL)
 		{
 			$this->db->where('tr.user_id !=', (int)$exclude_user_id);
 		}
 
-		return $this->db->get();
+		return array_values(array_filter($this->db->get(), fn (array $abonne): bool => $this->membre_peut_lire((int) $abonne['user_id'], $categorie)));
 	}
 
 	public function mark_subscribers_notified($topic_id, $user_ids)

@@ -7,7 +7,7 @@
 define('NEOFRAG_MEMORY',  memory_get_usage());
 define('NEOFRAG_TIME',    microtime(TRUE));
 define('NEOFRAG_CMS',     __DIR__);
-define('NEOFRAG_VERSION', '1.2.57');
+define('NEOFRAG_VERSION', '1.2.58');
 
 error_reporting(E_ALL);
 
@@ -272,6 +272,28 @@ if (($schema = (string) NeoFrag()->config->nf_migrations_version) !== NEOFRAG_VE
 	{
 		NeoFrag()->config('nf_migrations_version', 'echec:'.time());
 		error_log('[migrations] '.$e->getMessage());
+	}
+}
+
+// De même, une fois par version : les gardes Apache restées telles que livrées se remplacent par celles de la version, et
+// les anciennes copies de l'éditeur de fichiers quittent le web (libraries/gardes_serveur.php). Un échec — des droits
+// d'écriture, un envoi par FTP encore en cours — se retente dix minutes plus tard, et le Monitoring le montre. Il est
+// noté d'AVANCE : les visites suivantes n'attendent pas la première.
+if (($gardes = (string) NeoFrag()->config->nf_gardes_version) !== NEOFRAG_VERSION
+	&& !(str_starts_with($gardes, 'echec:') && time() - (int) substr($gardes, 6) < 600))
+{
+	NeoFrag()->config('nf_gardes_version', 'echec:'.time());
+
+	try
+	{
+		if (\NF\NeoFrag\Libraries\Gardes_Serveur::appliquer(NEOFRAG_CMS))
+		{
+			NeoFrag()->config('nf_gardes_version', NEOFRAG_VERSION);
+		}
+	}
+	catch (\Throwable $e)
+	{
+		error_log('[gardes] '.$e->getMessage());
 	}
 }
 

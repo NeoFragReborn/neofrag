@@ -54,7 +54,7 @@ class Talks extends Model
 		// Le nom d'un salon PUBLIC se traduit (m32, 2026-10-15) : `nf_talks_lang` porte ses traductions, et
 		// `nf_talks.name` reste le texte des conversations des membres (et du salon, en secours). Toute lecture prend
 		// donc COALESCE(traduction, base).
-		return $this->db->select('t.talk_id', 'COALESCE(tl.name, t.name) AS name')
+		return $this->db->select('t.talk_id', 'COALESCE(tl.name, t.name) AS name', 't.audience')
 						->from('nf_talks t')
 						->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')
 						->where('t.deleted_at', NULL)
@@ -87,7 +87,7 @@ class Talks extends Model
 			'description' => (string) $description
 		]);
 		$this->ecrire_texte((int) $talk_id, (string) $title, (string) $description);
-		$this->access->init('talks', 'talks', $talk_id);
+		$this->access->init('talks', 'talk', $talk_id);
 		return $talk_id;
 	}
 
@@ -189,9 +189,9 @@ class Talks extends Model
 	{
 		$masques = ($condition = $this->moderation->condition_sans_masques('m.user_id')) ? ' AND '.$condition : '';
 
-		// Retourne les talks (group, direct, public) où je suis participant ni archivé ni supprimé.
-		return $this->db->select(
-								't.talk_id', 'COALESCE(tl.name, t.name) AS name', 't.type', 'COALESCE(tl.description, t.description) AS description', 't.creator_id',
+		// Retourne les talks (group, direct, public) où je suis participant ni archivé ni supprimé, et que je peux encore lire.
+		$conversations = $this->db->select(
+								't.talk_id', 'COALESCE(tl.name, t.name) AS name', 't.type', 't.audience', 'COALESCE(tl.description, t.description) AS description', 't.creator_id',
 								't.created_at', 't.updated_at',
 								'p.role', 'p.last_read_at', 'p.notify_email',
 								'(SELECT COUNT(*) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL'.$masques.' AND (p.last_read_at IS NULL OR m.date > p.last_read_at)) as unread_count',
@@ -207,14 +207,16 @@ class Talks extends Model
 						->where('t.deleted_at', NULL)
 						->order_by('last_message_date DESC, t.updated_at DESC')
 						->get();
+
+		return array_values(array_filter($conversations, fn (array $talk): bool => $this->ouverte_a($talk, (int) $user_id)));
 	}
 
 	public function get_archived_conversations($user_id)
 	{
 		// Conversations archivées par l'user (volontairement masquées de la liste principale).
 		// Exclut les supprimées (deleted_at NOT NULL) qui ont leur propre cycle (rétention 14j).
-		return $this->db->select(
-								't.talk_id', 'COALESCE(tl.name, t.name) AS name', 't.type', 'COALESCE(tl.description, t.description) AS description', 'p.archived_at',
+		$conversations = $this->db->select(
+								't.talk_id', 'COALESCE(tl.name, t.name) AS name', 't.type', 't.audience', 'COALESCE(tl.description, t.description) AS description', 'p.archived_at',
 								'(SELECT COUNT(*) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL) as messages_count',
 								'(SELECT COUNT(*) FROM nf_talks_participants p2 WHERE p2.talk_id = t.talk_id AND p2.archived_at IS NULL AND p2.deleted_at IS NULL) as participants_count',
 								'(SELECT MAX(date) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL) as last_message_date'
@@ -228,6 +230,8 @@ class Talks extends Model
 						->where('t.deleted_at', NULL)
 						->order_by('p.archived_at DESC')
 						->get();
+
+		return array_values(array_filter($conversations, fn (array $talk): bool => $this->ouverte_a($talk, (int) $user_id)));
 	}
 
 	public function get_public_channels($user_id = NULL, $is_admin = FALSE)
@@ -241,7 +245,7 @@ class Talks extends Model
 		];
 		if ($user_id)
 		{
-			$selects[] = '(SELECT 1 FROM nf_talks_participants p WHERE p.talk_id = t.talk_id AND p.user_id = '.(int)$user_id.' AND p.archived_at IS NULL AND p.deleted_at IS NULL) as is_joined';
+			$selects[] = '(SELECT 1 FROM nf_talks_participants p WHERE p.talk_id = t.talk_id AND p.user_id = '.(int)$user_id.' AND p.deleted_at IS NULL) as is_joined';
 		}
 
 		$this->db->select(...$selects)
@@ -255,7 +259,70 @@ class Talks extends Model
 			$this->db->where('t.audience', 'all');
 		}
 
-		return $this->db->order_by('name')->get();
+		// Et seulement ceux que celui qui regarde a le droit de lire (droit « Lire » du salon).
+		return array_values(array_filter($this->db->order_by('name')->get(), fn (array $talk): bool => !$user_id || $this->ouverte_a(['type' => 'public'] + $talk, (int) $user_id)));
+	}
+
+	/**
+	 * Une conversation est-elle ouverte à ce membre, par son audience et ses droits ? Le salon de l'équipe est aux
+	 * administrateurs ; un autre salon public, à qui a le droit « Lire » sur lui ; une conversation privée ne dépend que de
+	 * la participation, que l'appelant vérifie. La règle UNIQUE de la page, des listes, de la recherche et des avis : la
+	 * recherche rendait encore le salon de l'équipe à un ancien administrateur (2026-12-29).
+	 *
+	 * @param array<string, mixed> $talk  `talk_id`, `type` et `audience`
+	 */
+	public function ouverte_a(array $talk, int $user_id, ?bool $is_admin = NULL): bool
+	{
+		if ($user_id <= 0)
+		{
+			return FALSE;
+		}
+
+		$moi      = $this->user() && $user_id === (int) $this->user->id;
+		$is_admin ??= $moi
+			? (bool) $this->access->effective_admin()
+			: (string) $this->db->select('admin')->from('nf_user')->where('id', $user_id)->row() === '1';
+
+		if (($talk['audience'] ?? 'all') === 'staff')
+		{
+			return $is_admin;
+		}
+
+		return ($talk['type'] ?? '') !== 'public' || $is_admin || $this->access->can('talks.read', (int) $talk['talk_id'], $moi ? NULL : $user_id);
+	}
+
+	/** Celui qui regarde peut-il écrire dans cette conversation ? Dans un salon public, il faut le droit « Écrire ». */
+	public function peut_ecrire(array $talk): bool
+	{
+		return ($talk['type'] ?? '') !== 'public' || $this->access->can('talks.write', (int) $talk['talk_id']);
+	}
+
+	/**
+	 * Celui qui regarde peut-il supprimer ce message ? Le sien ; ou, dans une conversation qu'il peut lire, avec le droit
+	 * « Supprimer un message » du salon ou « Modérer toutes conversations ».
+	 *
+	 * @param array<string, mixed> $talk
+	 */
+	public function peut_supprimer(array $talk, int $auteur_id): bool
+	{
+		return $this->user() && ($auteur_id === (int) $this->user->id
+			|| $this->access->can('talks.admin_moderate')
+			|| (($talk['type'] ?? '') === 'public' && $this->access->can('talks.delete', (int) $talk['talk_id'])));
+	}
+
+	/**
+	 * Un message supprimé : son texte et ses pièces jointes s'effacent, sa place reste dans le fil (« Message supprimé »).
+	 * Une pièce retenue par un signalement en cours reste, pour la modération (delete_attachment()).
+	 */
+	public function supprimer_message(int $message_id, int $par): void
+	{
+		foreach ($this->db->select('attachment_id')->from('nf_talks_attachments')->where('message_id', $message_id)->get() as $piece)
+		{
+			$this->delete_attachment((int) $piece);
+		}
+
+		$this->db	->where('message_id', $message_id)
+					->update('nf_talks_messages', ['message' => '', 'deleted_at' => date('Y-m-d H:i:s'), 'deleted_by' => $par]);
 	}
 
 	public function get_conversation($talk_id)
@@ -276,14 +343,13 @@ class Talks extends Model
 			return FALSE;
 		}
 
-		// Audience staff : seulement les admins peuvent voir
-		if (!empty($talk['audience']) && $talk['audience'] === 'staff' && !$is_admin)
+		// Le salon de l'équipe aux administrateurs, un salon public à qui a le droit de le lire.
+		if (!$this->ouverte_a($talk, (int) $user_id, (bool) $is_admin))
 		{
 			return FALSE;
 		}
 
-		// Public : tout le monde authentifié peut lire (sauf staff-only filtré au-dessus)
-		if ($talk['type'] === 'public' && $user_id)
+		if ($talk['type'] === 'public')
 		{
 			return $talk;
 		}
@@ -364,8 +430,12 @@ class Talks extends Model
 				$this->ecrire_texte((int) $talk_id, trim((string)$name), trim((string)$description));
 			}
 
-			// Init ACL legacy (read/write/delete) pour rétrocompat ACL
-			$this->access->init('talks', 'talks', $talk_id);
+			// Les droits du salon (lire, écrire, supprimer un message). Une conversation privée n'en a pas : seule la
+			// participation l'ouvre. Le type s'appelait « talks », qui n'existe pas : rien n'était posé (2026-12-29).
+			if ($type === 'public')
+			{
+				$this->access->init('talks', 'talk', $talk_id);
+			}
 
 			$this->db->commit();
 		}
@@ -385,13 +455,27 @@ class Talks extends Model
 		return $talk_id;
 	}
 
+	/**
+	 * Inscrit un membre, ou le fait revenir : qui avait archivé la conversation, ou l'avait supprimée pour lui, garde sa
+	 * ligne, et une seconde ne peut pas s'écrire. « Rejoindre » ne faisait alors rien (2026-12-29).
+	 */
 	public function add_participant($talk_id, $user_id, $role = 'member')
 	{
-		$this->db->insert('nf_talks_participants', [
-			'talk_id' => (int)$talk_id,
-			'user_id' => (int)$user_id,
-			'role'    => $role
-		]);
+		if ($this->db->from('nf_talks_participants')->where('talk_id', (int)$talk_id)->where('user_id', (int)$user_id)->empty())
+		{
+			$this->db->insert('nf_talks_participants', [
+				'talk_id' => (int)$talk_id,
+				'user_id' => (int)$user_id,
+				'role'    => $role
+			]);
+		}
+		else
+		{
+			$this->db	->where('talk_id', (int)$talk_id)
+						->where('user_id', (int)$user_id)
+						->update('nf_talks_participants', ['archived_at' => NULL, 'deleted_at' => NULL]);
+		}
+
 		return TRUE;
 	}
 
@@ -446,8 +530,8 @@ class Talks extends Model
 		// Cutoff calculé côté PHP pour éviter les soucis d'expression SQL brute dans where()
 		$cutoff = date('Y-m-d H:i:s', strtotime('-'.(int)$retention_days.' days'));
 
-		return $this->db->select(
-								't.talk_id', 'COALESCE(tl.name, t.name) AS name', 't.type', 'COALESCE(tl.description, t.description) AS description', 'p.deleted_at',
+		$conversations = $this->db->select(
+								't.talk_id', 'COALESCE(tl.name, t.name) AS name', 't.type', 't.audience', 'COALESCE(tl.description, t.description) AS description', 'p.deleted_at',
 								'(SELECT COUNT(*) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL) as messages_count',
 								'TIMESTAMPDIFF(DAY, p.deleted_at, NOW()) as days_since_delete'
 							)
@@ -460,11 +544,13 @@ class Talks extends Model
 						->where('t.deleted_at', NULL)
 						->order_by('p.deleted_at DESC')
 						->get();
+
+		return array_values(array_filter($conversations, fn (array $talk): bool => $this->ouverte_a($talk, (int) $user_id)));
 	}
 
 	public function is_participant($talk_id, $user_id)
 	{
-		$row = $this->db	->select('role', 'archived_at')
+		$row = $this->db	->select('role', 'deleted_at')
 							->from('nf_talks_participants')
 							->where('talk_id', (int)$talk_id)
 							->where('user_id', (int)$user_id)
@@ -473,7 +559,9 @@ class Talks extends Model
 		{
 			return FALSE;
 		}
-		return empty($row['archived_at']) ? $row['role'] : FALSE;
+
+		// Archivée, elle reste la sienne ; supprimée pour lui, il n'en est plus.
+		return empty($row['deleted_at']) ? $row['role'] : FALSE;
 	}
 
 	public function send_message($talk_id, $user_id, $content, $parent_id = NULL)
@@ -515,12 +603,6 @@ class Talks extends Model
 		return $message_id;
 	}
 
-	public function send_system_message($talk_id, $content)
-	{
-		// Message posté par le système (user_id = NULL) — utilisé pour les auto-posts
-		return $this->send_message($talk_id, NULL, $content);
-	}
-
 	public function mark_read($talk_id, $user_id)
 	{
 		$this->db	->where('talk_id', (int)$talk_id)
@@ -548,17 +630,12 @@ class Talks extends Model
 			return [];
 		}
 
-		// Talks accessibles par cet user (participant non archivé)
-		$accessible = $this->db	->select('talk_id')
-								->from('nf_talks_participants')
-								->where('user_id', (int)$user_id)
-								->where('archived_at', NULL)
-								->get();
-		if (empty($accessible))
+		// Les conversations de ma liste, et elles seules : ni archivées, ni supprimées pour moi, ni fermées depuis.
+		if (!($accessible = array_map('intval', array_column($this->get_my_conversations($user_id), 'talk_id'))))
 		{
 			return [];
 		}
-		$accessible_csv = implode(',', array_map('intval', $accessible));
+		$accessible_csv = implode(',', $accessible);
 
 		$this->db->select(	'm.message_id', 'm.talk_id', 'm.user_id',
 							'm.message', 'UNIX_TIMESTAMP(m.date) as date',

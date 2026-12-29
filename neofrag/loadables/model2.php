@@ -232,7 +232,7 @@ abstract class Model2 extends NeoFrag implements \NF\NeoFrag\Loadable
 			{
 				$value = NULL;
 			}
-			else if (method_exists($value, '__toArray'))
+			else if (is_object($value) && method_exists($value, '__toArray'))
 			{
 				if (!array_key_exists($id = spl_object_hash($value), $objects))
 				{

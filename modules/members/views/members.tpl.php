@@ -31,7 +31,7 @@
 				<?php if ($this->user()): ?>
 				<div class="card-footer">
 					<?php if ($this->user->id != $member->id): ?>
-						<?php echo $this->button()->label('Contacter')->icon('far fa-envelope')->color('dark btn-sm')->url('talks/new?type=direct&user='.urlencode($member->username)) ?>
+						<?php if ($this->module('talks') && $this->access('talks', 'create_conversation')) echo $this->button()->label('Contacter')->icon('far fa-envelope')->color('dark btn-sm')->url('talks/new?type=direct&user='.urlencode($member->username)) ?>
 					<?php else: ?>
 						<?php echo $this->button()->label($this->lang('Gérer mon compte'))->icon('fas fa-cog')->color('primary btn-sm')->url('user') ?>
 					<?php endif ?>

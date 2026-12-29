@@ -660,12 +660,13 @@ class Moderation extends Library
 				try
 				{
 					(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.sanction.blocked_hierarchy', [
-						'attempted_by'  => $issued_by,
-						'target_user'   => $user_id,
-						'issuer_tier'   => $issuer_tier,
-						'target_tier'   => $target_tier,
-						'attempted_type' => $type
-					], FALSE);
+						'user_id'     => $issued_by > 0 ? $issued_by : NULL,
+						'username'    => $this->_pseudo($issued_by),
+						'target_type' => 'user',
+						'target_id'   => $user_id,
+						'details'     => ['type' => $type, 'issuer_tier' => $issuer_tier, 'target_tier' => $target_tier],
+						'success'     => FALSE
+					]);
 				}
 				catch (\Throwable $e) {}
 				return 0;
@@ -780,14 +781,19 @@ class Moderation extends Library
 		try
 		{
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.sanction.created', [
-				'sanction_id' => $id,
-				'user_id'     => $user_id,
-				'type'        => $type,
-				'scope'       => $scope,
-				'duration'    => $duration,
-				'reason'      => $opts['reason'] ?? '',
-				'issued_by'   => $opts['issued_by'] ?? 0,
-				'requires_approval' => $requires_approval
+				// L'auteur est celui qui sanctionne (0 : le site, par l'escalade) ; le membre sanctionné est la cible.
+				'user_id'     => $issued_by > 0 ? $issued_by : NULL,
+				'username'    => $this->_pseudo($issued_by),
+				'target_type' => 'user',
+				'target_id'   => $user_id,
+				'details'     => [
+					'reason'            => (string) ($opts['reason'] ?? ''),
+					'sanction_id'       => $id,
+					'type'              => $type,
+					'scope'             => $scope,
+					'duration'          => $duration,
+					'requires_approval' => $requires_approval
+				]
 			]);
 		}
 		catch (\Throwable $e) {}
@@ -953,8 +959,11 @@ class Moderation extends Library
 		try
 		{
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.sanction.approved', [
-				'sanction_id' => $sanction_id,
-				'admin_id'    => $admin_id
+				'user_id'     => $admin_id,
+				'username'    => $this->_pseudo((int) $admin_id),
+				'target_type' => 'sanction',
+				'target_id'   => $sanction_id,
+				'details'     => ['membre' => (int) $s['user_id'], 'type' => (string) $s['type']]
 			]);
 		}
 		catch (\Throwable $e) {}
@@ -1042,9 +1051,11 @@ class Moderation extends Library
 		try
 		{
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.sanction.revoked', [
-				'sanction_id' => $sanction_id,
-				'admin_id'    => $admin_id,
-				'reason'      => $reason
+				'user_id'     => $admin_id,
+				'username'    => $this->_pseudo((int) $admin_id),
+				'target_type' => 'sanction',
+				'target_id'   => $sanction_id,
+				'details'     => ['reason' => $reason, 'membre' => (int) $s['user_id']]
 			]);
 		}
 		catch (\Throwable $e) {}
@@ -1198,6 +1209,14 @@ class Moderation extends Library
 		return ($ids = $this->auteurs_masques()) ? '('.$colonne.' IS NULL OR '.$colonne.' NOT IN ('.implode(',', array_map('intval', $ids)).'))' : NULL;
 	}
 
+	/** Le pseudo de l'auteur d'une action, pour le journal d'audit ; NULL pour le site lui-même. */
+	private function _pseudo(int $user_id): ?string
+	{
+		$pseudo = $user_id > 0 ? $this->db->select('username')->from('nf_user')->where('id', $user_id)->row() : NULL;
+
+		return is_scalar($pseudo) ? (string) $pseudo : NULL;
+	}
+
 	/** @param list<array<string, mixed>> $lignes  Les lignes dont `$cle` n'est pas un auteur masqué. @return list<array<string, mixed>> */
 	public function sans_masques(array $lignes, string $cle = 'user_id'): array
 	{
@@ -1281,7 +1300,8 @@ class Moderation extends Library
 		// Crée un talk group via le module talks
 		try
 		{
-			if (!($talks = $this->module('talks'))) return 0;
+			$messagerie = $this->module('talks')?->model();
+			if (!$messagerie instanceof \NF\Modules\Talks\Models\Talks) return 0;
 
 			$participants = array_unique(array_filter([
 				(int)$report['reporter_id'],
@@ -1291,7 +1311,7 @@ class Moderation extends Library
 			// La raison en clair (« Harcèlement »), pas son code (`harassment`), dans le titre et le premier message.
 			$raison = ($module = $this->module('moderation')) instanceof \NF\Modules\Moderation\Moderation ? $module->libelle('raison', $report['reason']) : (string) $report['reason'];
 
-			$talk_id = $talks->model()->create_conversation(
+			$talk_id = $messagerie->create_conversation(
 				$moderator_id,
 				'group',
 				$this->lang('Médiation #%d — %s', $report_id, $raison),
@@ -1302,15 +1322,15 @@ class Moderation extends Library
 
 			// Premier message système expliquant le contexte
 			$intro = $this->lang('Bonjour. Cette discussion a été ouverte par un modérateur suite à un signalement (raison : %s). L\'objectif est de comprendre les deux points de vue et d\'arriver à une issue. Merci de rester courtois.', $raison);
-			$talks->model()->send_system_message($talk_id, $intro);
+			$messagerie->send_message($talk_id, NULL, $intro);
 
 			// Audit log
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.mediation.opened', [
-				'report_id'    => $report_id,
-				'talk_id'      => $talk_id,
-				'moderator_id' => $moderator_id,
-				'reporter_id'  => $report['reporter_id'],
-				'target_user_id' => $report['target_user_id']
+				'user_id'     => $moderator_id,
+				'username'    => $this->_pseudo((int) $moderator_id),
+				'target_type' => 'report',
+				'target_id'   => $report_id,
+				'details'     => ['talk_id' => $talk_id, 'reporter_id' => $report['reporter_id'], 'target_user_id' => $report['target_user_id']]
 			]);
 
 			// Stocke le talk_id dans handled_note du report (et marque comme reviewed)

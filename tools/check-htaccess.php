@@ -25,6 +25,10 @@ declare(strict_types=1);
  * les blocs `deny all` de `nginx.conf` — et leur copie dans le guide de déploiement (`deploy-ftp.md`,
  * pour nginx sur Plesk), qui ne refusait que trois dossiers sur huit.
  *
+ * Et la mise à jour des sites : `.htaccess` et `upload/.htaccess` se remplacent chez qui les a gardés tels quels
+ * (`neofrag/libraries/gardes_serveur.php`). Leur copie de référence, sous `neofrag/install/`, doit être le fichier
+ * lui-même, et son empreinte figurer parmi les versions livrées — sans quoi la version d'après les croirait adaptés.
+ *
  * Ce qu'il ne fait pas
  * --------------------
  * Il ne lance ni Apache, ni nginx, ni Caddy : il vérifie que les RÈGLES sont écrites, pas qu'un serveur
@@ -39,6 +43,7 @@ declare(strict_types=1);
 
 require __DIR__.'/lib/outil.php';
 require __DIR__.'/lib/interdits.php';
+require_once __DIR__.'/../neofrag/libraries/gardes_serveur.php';
 
 [$o]     = nf_options(['verbeux' => FALSE]);
 $racine  = nf_racine();
@@ -261,6 +266,23 @@ foreach ($caches as $fichier => $motif)
     preg_match($motif, (string) @file_get_contents($racine.'/'.$fichier))
         ? $vu($fichier, 'chemins cachés refusés')
         : $manques[] = [$fichier, 'ne refuse pas les chemins cachés (`/.git/`, `/.env`…)', 'un dépôt git déployé avec le site serait lisible'];
+}
+
+// ── Les copies de référence que les mises à jour posent, et la liste des versions livrées ───────────────────────────
+$gardes = \NF\NeoFrag\Libraries\Gardes_Serveur::class;
+
+foreach ($gardes::FICHIERS as $fichier => $reference)
+{
+    $livre     = str_replace("\r", '', (string) @file_get_contents($racine.'/'.$fichier));
+    $empreinte = $gardes::empreinte($livre);
+
+    $livre !== '' && $livre === str_replace("\r", '', (string) @file_get_contents($racine.'/'.$reference))
+        ? $vu($reference, 'copie de '.$fichier)
+        : $manques[] = [$reference, "n'est pas la copie de `{$fichier}`", "les sites déjà installés garderaient d'anciennes règles : cp {$fichier} {$reference}"];
+
+    in_array($empreinte, $gardes::LIVREES[$fichier], TRUE)
+        ? $vu($fichier, 'empreinte connue')
+        : $manques[] = [$fichier, 'son empreinte manque à Gardes_Serveur::LIVREES', "à ajouter en fin de liste : {$empreinte}"];
 }
 
 // ── Le verdict ──────────────────────────────────────────────────────────────

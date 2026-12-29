@@ -15,13 +15,15 @@ class Audit_Log extends Library
 	 * Enregistre une action.
 	 *
 	 * @param string $action Identifiant de l'action (ex: "login.success", "user.password_changed", "totp.enabled")
-	 * @param array $opts Options : user_id, username, target_type, target_id, details (string|array), success (bool, défaut TRUE)
+	 * @param array $opts Options : user_id, username (l'AUTEUR de l'action, par défaut celui qui est connecté), target_type,
+	 *                    target_id (ce qu'elle vise), details (string|array), success (bool, défaut TRUE). Toute autre clé
+	 *                    rejoint `details` : seize actions en passaient, et le journal les perdait sans un mot (2026-12-29).
 	 */
 	public function log($action, array $opts = []): void
 	{
 		$user = NeoFrag()->user();
 
-		$details = $opts['details'] ?? NULL;
+		$details = self::details($opts);
 		if (is_array($details))
 		{
 			$details = json_encode($details, JSON_UNESCAPED_UNICODE);
@@ -30,8 +32,10 @@ class Audit_Log extends Library
 		$user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? substr($_SERVER['HTTP_USER_AGENT'], 0, 500) : NULL;
 
 		NeoFrag()->db->insert('nf_audit_log', [
-			'user_id'     => $opts['user_id']     ?? ($user ? $user->id : NULL),
-			'username'    => $opts['username']    ?? ($user ? $user->username : NULL),
+			// NULL donné par l'appelant : personne, donc le site lui-même (l'escalade des sanctions). Le membre connecté ne
+			// vaut que si l'appelant n'a rien dit (2026-12-29).
+			'user_id'     => array_key_exists('user_id', $opts)  ? $opts['user_id']  : ($user ? $user->id : NULL),
+			'username'    => array_key_exists('username', $opts) ? $opts['username'] : ($user ? $user->username : NULL),
 			'action'      => $action,
 			'target_type' => $opts['target_type'] ?? NULL,
 			'target_id'   => isset($opts['target_id']) ? (string)$opts['target_id'] : NULL,
@@ -40,6 +44,28 @@ class Audit_Log extends Library
 			'user_agent'  => $user_agent,
 			'success'     => isset($opts['success']) ? (int)(bool)$opts['success'] : 1
 		]);
+	}
+
+	/**
+	 * Les détails d'une action, avec les clés que le journal n'a pas de colonne pour garder.
+	 *
+	 * @param array<string, mixed> $opts
+	 * @return array<int|string, mixed>|string|null
+	 */
+	public static function details(array $opts): array|string|null
+	{
+		$details = $opts['details'] ?? NULL;
+		$autres  = array_filter(
+			array_diff_key($opts, array_flip(['user_id', 'username', 'target_type', 'target_id', 'details', 'success'])),
+			static fn ($valeur): bool => $valeur !== NULL && $valeur !== ''
+		);
+
+		if (!$autres)
+		{
+			return is_array($details) || $details === NULL ? ($details ?: NULL) : (string) $details;
+		}
+
+		return (is_array($details) ? $details : ($details === NULL || $details === '' ? [] : ['details' => (string) $details])) + $autres;
 	}
 
 	/**
@@ -61,6 +87,7 @@ class Audit_Log extends Library
 			'addon.install'                          => NeoFrag()->lang('Extension installée'),
 			'addon.update'                           => NeoFrag()->lang('Extension mise à jour'),
 			'addon.uninstalled'                      => NeoFrag()->lang('Extension désinstallée'),
+			'addon.reset'                            => NeoFrag()->lang('Extension remise à zéro'),
 			'api.token.created'                      => NeoFrag()->lang('Clé d’API créée'),
 			'api.token.revoked'                      => NeoFrag()->lang('Clé d’API révoquée'),
 			'banlist.ip_added'                       => NeoFrag()->lang('Adresse IP bannie'),
@@ -95,6 +122,7 @@ class Audit_Log extends Library
 			'monitoring.traductions.vide'            => NeoFrag()->lang('Liste des traductions manquantes vidée'),
 			'monitoring.introuvables.vide'           => NeoFrag()->lang('Relevé des pages introuvables vidé'),
 			'monitoring.images_editeur.effacees'    => NeoFrag()->lang('Images abandonnées de l’éditeur effacées'),
+			'monitoring.sauvegarde.telechargee'      => NeoFrag()->lang('Sauvegarde téléchargée'),
 			'monitoring.debogage.allume'             => NeoFrag()->lang('Mode débogage allumé'),
 			'monitoring.debogage.eteint'             => NeoFrag()->lang('Mode débogage éteint'),
 			'monitoring.trace.allume'                => NeoFrag()->lang('Trace des pages allumée'),
@@ -110,6 +138,8 @@ class Audit_Log extends Library
 			'user.account_deleted'                   => NeoFrag()->lang('Compte supprimé par son titulaire'),
 			'user.admin_deleted'                     => NeoFrag()->lang('Membre supprimé'),
 			'user.admin_edited'                      => NeoFrag()->lang('Membre modifié'),
+			'user.inactif_efface'                    => NeoFrag()->lang('Compte inactif effacé'),
+			'user.lost_password.mail_failed'         => NeoFrag()->lang('Courriel de mot de passe oublié non parti'),
 			'user.email_changed'                     => NeoFrag()->lang('Adresse e-mail changée'),
 			'user.auth.linked'                       => NeoFrag()->lang('Compte externe lié'),
 			'user.auth.unlinked'                     => NeoFrag()->lang('Compte externe délié'),

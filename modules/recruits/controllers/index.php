@@ -273,36 +273,7 @@ class Index extends Controller_Module
 							}
 						}
 
-						// Migration MP → Talks : notification aux décideurs via conversation direct.
-						// Si candidat anonyme (pas de $this->user->id), on prend le premier décideur comme expéditeur (bot-style).
-						if ($recipients && ($talks = $this->module('talks')))
-						{
-							try
-							{
-								$sender_id = (int)$this->user->id ?: (int)$recipients[0]['id'];
-								$body      = '<div class="alert alert-info m-0"><b>'.$this->lang('Message automatique.').'</b><br />'
-								           .$this->lang('Une nouvelle candidature vient d\'être déposée par %s.', nf_texte($this->user->id ? $this->user->username : $post['pseudo']))
-								           .'<br /><br />'.$this->lang('Pour la visualiser, <a href="%s">cliquer ici</a>.', url('admin/recruits/candidacy/'.$candidacy_id.'/'.url_title($title))).'</div>';
-
-								foreach ($recipients as $recipient)
-								{
-									if ((int)$recipient['id'] === $sender_id) continue;
-
-									$talk_id = $talks->model()->create_conversation(
-										$sender_id,
-										'direct',
-										(string) $this->lang('Candidature : %s', $title),
-										'',
-										[(int)$recipient['id']]
-									);
-									if ($talk_id)
-									{
-										$talks->model()->send_message($talk_id, $sender_id, $body);
-									}
-								}
-							}
-							catch (\Throwable $e) {}
-						}
+						$this->_prevenir_les_decideurs(array_map(static fn (array $user): int => (int) $user['id'], $recipients), (int) $candidacy_id, $title);
 					}
 
 					notify($this->lang('Candidature envoyée avec succès'));
@@ -378,5 +349,53 @@ class Index extends Controller_Module
 									]))
 					)
 					->append($this->panel_back());
+	}
+
+	/**
+	 * Une candidature vient d'arriver : ceux qui en décident reçoivent un message du candidat dans la messagerie, ou, s'il n'a
+	 * pas le droit d'y écrire (rôle, sanction) ou qu'elle est absente, un avis du site. Postuler ouvrait autant de
+	 * conversations privées que de décideurs à un membre qui ne pouvait pas en créer (2026-12-29).
+	 *
+	 * @param list<int> $decideurs
+	 */
+	private function _prevenir_les_decideurs(array $decideurs, int $candidacy_id, string $title): void
+	{
+		$candidat = (int) $this->user->id;
+		$adresse  = 'admin/recruits/candidacy/'.$candidacy_id.'/'.url_title($title);
+		$talks    = $this->module('talks');
+		$modele   = $talks instanceof \NF\NeoFrag\Addons\Module && $talks->is_enabled()
+			&& $this->access('talks', 'create_conversation') && !$this->moderation->is_blocked_for($candidat, 'talks.create_conversation')
+			? $talks->model('talks')
+			: NULL;
+
+		foreach ($decideurs as $decideur)
+		{
+			if ($decideur === $candidat)
+			{
+				continue;
+			}
+
+			try
+			{
+				if ($modele instanceof \NF\Modules\Talks\Models\Talks)
+				{
+					$talk_id = $modele->create_conversation($candidat, 'direct', (string) $this->lang('Candidature : %s', $title), '', [$decideur]);
+
+					$modele->send_message($talk_id, $candidat, nf_texte_depuis_html(
+						'<p>'.$this->lang('Message automatique.').'</p><p>'
+						.$this->lang('Une nouvelle candidature vient d\'être déposée par %s.', nf_texte($this->user->username)).'</p><p>'
+						.$this->lang('Pour la visualiser, <a href="%s">cliquer ici</a>.', nf_texte(absolute_url($adresse))).'</p>'
+					));
+				}
+				else if (($notifications = $this->module('notifications')) instanceof \NF\Modules\Notifications\Notifications)
+				{
+					$notifications->push($decideur, 'recruits-candidacy', (string) $this->lang('Une nouvelle candidature vient d\'être déposée par %s.', $this->user->username), $adresse, $candidat);
+				}
+			}
+			catch (\Throwable $e)
+			{
+				nf_journaliser_erreur('recruits', 'décideur non prévenu : '.$e->getMessage(), $e->getFile().':'.$e->getLine());
+			}
+		}
 	}
 }

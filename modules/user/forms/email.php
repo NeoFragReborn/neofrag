@@ -22,7 +22,7 @@ $this	->rule($this->form_email('email')
 							return $this->lang('Trop de tentatives. Réessayez dans %d minute(s).', (int) ceil($etat['retry_after'] / 60));
 						}
 
-						if ($data['email'] && !$this->db()->from('nf_user')->where('email', $data['email'])->where('deleted', FALSE)->where_if($this->_values, 'id <>', $this->_values->id)->empty())
+						if ($data['email'] && \NF\Modules\User\User::adresse_prise((string) $data['email'], $this->_values ? (int) $this->_values->id : 0))
 						{
 							$limite?->hit($cle, 5, 3600, 3600);
 

@@ -70,7 +70,7 @@ class Form2 extends Library
 
 			foreach ($this->_rules as $rule)
 			{
-				if ($rule && method_exists($rule, 'bind') && ($callback = $rule->bind()))
+				if (is_object($rule) && method_exists($rule, 'bind') && ($callback = $rule->bind()))
 				{
 					$callback(array_key_exists($rule->name(), $post) ? $post[$rule->name()] : $this->_values->{$rule->name()}, $rule);
 				}
@@ -172,7 +172,7 @@ class Form2 extends Library
 					// de contact sans résoudre de défi (2026-10-16).
 					foreach ($this->_rules as $rule)
 					{
-						if ($rule && method_exists($rule, 'abouti'))
+						if (is_object($rule) && method_exists($rule, 'abouti'))
 						{
 							$rule->abouti();
 						}
@@ -500,7 +500,7 @@ class Form2 extends Library
 				$has_upload = TRUE;
 			}
 
-			if (method_exists($rule, 'form2'))
+			if (is_object($rule) && method_exists($rule, 'form2'))
 			{
 				$rule->form2($this);
 			}

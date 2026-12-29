@@ -11,6 +11,59 @@ Michaël BILCOT et Jérémy VALENTIN — projet open source sous licence LGPLv3.
 
 ---
 
+## [1.2.58] — 2026-12-29
+
+### Sécurité
+
+- **Un moyen de faire charger un fichier du site par une simple recherche** est fermé : un texte saisi par un visiteur
+  servait de nom de classe à PHP. Aucun abus connu, et aucun fichier livré n'était dangereux à charger ainsi.
+- **Messagerie** : les droits *Lire*, *Écrire* et *Créer une conversation* se réglaient dans l'administration sans être
+  appliqués. Ils le sont, dans les pages, la recherche, les avis et les widgets. La mise à jour les accorde aux
+  membres, qui gardent ce qu'ils pouvaient faire ; un refus que vous aviez déjà réglé prend effet. Un ancien
+  administrateur ne retrouve plus le salon de l'équipe par la recherche, ni ne reçoit ses avis.
+- **Télécharger une sauvegarde** demande le mot de passe webmaster, et s'écrit au journal d'audit.
+- **Connexion** : se connecter à son propre compte ne remet plus à zéro les essais comptés pour l'adresse IP ; un pseudo
+  ne peut plus avoir la forme d'une adresse e-mail (celui d'un autre membre l'empêchait de se connecter).
+- **Site en maintenance** : une requête de script (AJAX) est refusée comme une page ; elle passait.
+- **Apache : le `.htaccess` des sites déjà installés se met enfin à jour.** Les protections ajoutées depuis plusieurs
+  versions (pièces jointes, documentation, dossiers cachés) n'arrivaient qu'aux nouvelles installations, contrairement
+  à ce qu'annonçaient ces notes. Un fichier que vous n'avez pas modifié est remplacé ; si vous l'avez adapté, il ne
+  change pas et le *Monitoring* dit les règles qui y manquent.
+- **Fichiers modifiés depuis le *Monitoring*** : l'ancienne version restait à côté du fichier, lisible par son adresse.
+  Elle est gardée dans `backups/editeur/`, et les anciennes copies y sont rangées. Sous nginx ou Caddy, ajoutez `nfbak`
+  et `nftmp` aux extensions refusées (voir `nginx.conf` et `Caddyfile` livrés).
+- **Site derrière un relais** : l'en-tête de Cloudflare n'est cru que si `NEOFRAG_TRUSTED_PROXY` vaut `'cloudflare'`. Si
+  votre site est derrière Cloudflare avec la valeur `TRUE`, changez-la dans `config/neofrag.php`.
+- **Contenus réservés** : un message du forum qu'on ne peut pas lire ne se signale plus (son texte était copié dans la
+  file de modération) ; un abonné qui n'a plus accès à un sujet n'en reçoit plus les avis ; le widget *Événements* réglé
+  sur un type réservé ne se montre plus à tout le monde ; le widget *Salon* cache les messages d'un membre masqué.
+- **Formulaires** : une liste ou un bouton radio n'accepte plus que les choix proposés.
+- **Carte des lieux** : le relais des images de carte est limité par réseau, et s'arrête quand la carte n'est pas installée.
+- **Annonces vers Discord et les services reliés** : un sujet ouvert dans une catégorie réservée, ou un commentaire sur un
+  contenu réservé, n'y envoie plus son titre.
+- **Gestionnaire de fichiers du *Monitoring*** : supprimer un lien symbolique effaçait le dossier qu'il désigne.
+
+### Corrigé
+
+- **Créer un article, une catégorie du blog, un sondage, une page de wiki ou une petite annonce** finissait en erreur 500, en
+  laissant une ligne sans texte dans la base. Les cinq écrans créent à nouveau leur contenu.
+- **Modération du forum** : le droit de supprimer s'applique dans les sous-forums, où il était refusé à tort.
+- **Messagerie** : un message se supprime (le sien, ou avec le droit *Supprimer un message*) ; aucun bouton n'y menait.
+  Le premier salon créé se modifie, se règle et se supprime comme les autres.
+- **Journal d'audit** : seize actions — sanctionner, valider ou lever une sanction, bannir une adresse… — perdaient leurs
+  détails : on y lit maintenant qui, contre qui et pourquoi. Supprimer un dossier depuis le *Monitoring* n'annonce plus
+  un échec quand il a réussi.
+- **Messages automatiques** : une candidature, sa réponse et une invitation à un événement s'affichaient avec leurs balises,
+  et leur lien ne menait nulle part. Sans le droit de créer une conversation, un candidat ne l'ouvre plus : l'équipe
+  reçoit un avis du site ; un message à un vendeur part par courriel, et l'écran ne le dit envoyé que s'il l'est.
+- **Messagerie** : supprimer un message efface aussi ses pièces jointes ; un salon supprimé de sa liste se rejoint de
+  nouveau.
+- **Événements** : un membre qui ne peut plus voir un événement n'en reçoit plus le rappel.
+- **Forum** : le bouton *Supprimer* suit le droit de supprimer, plus celui de modifier ; un abonné sans adresse e-mail
+  reçoit l'avis du site.
+- **Site en maintenance** : on peut se connecter par un service relié (Discord, GitHub…), et la fenêtre ne propose plus de
+  créer un compte.
+
 ## [1.2.57] — 2026-12-29
 
 ### Sécurité
@@ -622,8 +675,9 @@ la mise à jour** : le cookie de session change de nom.
 - **Les pièces jointes du forum et des conversations sont servies par le site**, à qui peut lire le sujet ou la
   conversation, et plus par le serveur web à quiconque avait leur adresse. Une image ou un PDF s'affichent, le reste
   se télécharge ; une pièce jointe qu'un navigateur exécuterait est refusée à l'envoi. Sur Apache, le fichier
-  `upload/.htaccess` livré s'en charge ; sur nginx ou Caddy, reportez dans la configuration du serveur la règle qui
-  refuse `upload/forum/` et `upload/talks/` (voir `nginx.conf` et `Caddyfile` livrés).
+  `upload/.htaccess` livré s'en charge (un site installé avant la 1.2.55 ne le reçoit qu'avec la version qui suit la
+  1.2.57) ; sur nginx ou Caddy, reportez dans la configuration du serveur la règle qui refuse `upload/forum/` et
+  `upload/talks/` (voir `nginx.conf` et `Caddyfile` livrés).
 - **Ce que le serveur va chercher lui-même** (relais d'images, flux RSS, webhooks) se limite aux adresses publiques au
   sens strict, sur les ports 80 et 443.
 - **Les clés Stripe ne se relisent plus en clair** dans l'administration : enregistrées chiffrées, jamais

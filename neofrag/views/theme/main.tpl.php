@@ -352,6 +352,7 @@ window.NF = (function(){
 				// Lu prudemment : une réponse sans en-têtes (un double de test, un polyfill) ne doit pas
 				// faire perdre le statut à l'erreur.
 				error.reference = (response.headers && typeof response.headers.get === 'function' && response.headers.get('X-NF-Reference')) || '';
+				error.maintenance = !!(response.headers && typeof response.headers.get === 'function' && response.headers.get('X-NF-Maintenance'));
 				error.nfAjax = true;
 				throw error;
 			}
@@ -523,7 +524,7 @@ window.addEventListener('unhandledrejection', function(ev){
 
 	ev.preventDefault();
 
-	var message = e.status === 0
+	var message = e.maintenance ? <?php echo json_encode((string) $this->lang('Le site est en maintenance : réessayez plus tard.'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?> : e.status === 0
 		? <?php echo json_encode((string) $this->lang('Le site ne répond pas : vérifiez votre connexion, puis réessayez.'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>
 		: (e.status === 403 || e.status === 401
 			? <?php echo json_encode((string) $this->lang('Action refusée : vous n’avez pas les droits nécessaires, ou votre session a expiré.'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>

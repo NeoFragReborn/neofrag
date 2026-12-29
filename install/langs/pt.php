@@ -84,6 +84,7 @@ return [
 	'0e9bdc93' => 'Falha na inicialização da base de dados: %s',
 	'be822a34' => 'O nome do site é obrigatório.',
 	'cd9e2666' => 'O nome de utilizador do administrador é obrigatório.',
+	'bc0d9a9d' => 'Um nome de utilizador não pode ser um endereço de email',
 	'83a039af' => 'Endereço de e-mail inválido.',
 	'efdb97e8' => 'A palavra-passe deve ter pelo menos 8 caracteres.',
 	'1981934c' => 'As duas palavras-passe não coincidem.',

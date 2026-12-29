@@ -147,10 +147,9 @@ class Index extends Controller_Module
 				try
 				{
 					(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.private_access', [
-						'report_id'   => $id,
-						'admin_id'    => $this->user->id,
 						'target_type' => $report['target_type'],
-						'target_id'   => $report['target_id']
+						'target_id'   => $report['target_id'],
+						'details'     => ['report_id' => $id]
 					]);
 				}
 				catch (\Throwable $e) {}
@@ -417,10 +416,9 @@ class Index extends Controller_Module
 				try
 				{
 					(new \NF\NeoFrag\Libraries\Audit_Log($controller))->log('moderation.snapshot_download_private', [
-						'snapshot_id' => $snapshot_id,
-						'report_id'   => $snap['report_id'],
-						'admin_id'    => (int)$controller->user->id,
-						'file_name'   => $snap['original_name']
+						'target_type' => 'report',
+						'target_id'   => $snap['report_id'],
+						'details'     => ['snapshot_id' => $snapshot_id, 'file_name' => $snap['original_name']]
 					]);
 				}
 				catch (\Throwable $e) {}
@@ -447,10 +445,9 @@ class Index extends Controller_Module
 		try
 		{
 			(new \NF\NeoFrag\Libraries\Audit_Log($controller))->log('moderation.snapshot_download', [
-				'snapshot_id' => $snapshot_id,
-				'report_id'   => $snap['report_id'],
-				'admin_id'    => (int)$controller->user->id,
-				'file_name'   => $snap['original_name']
+				'target_type' => 'report',
+				'target_id'   => $snap['report_id'],
+				'details'     => ['snapshot_id' => $snapshot_id, 'file_name' => $snap['original_name']]
 			]);
 		}
 		catch (\Throwable $e) {}

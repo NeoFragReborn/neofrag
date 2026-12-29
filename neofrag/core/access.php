@@ -60,9 +60,31 @@ class Access extends Core
 	 */
 	private $_admin_check_cache = NULL;
 
+	/** Juge-t-on, pour l'instant, comme pour un visiteur ? cf. en_visiteur() */
+	private bool $_en_visiteur = FALSE;
+
 	public function __construct()
 	{
 		$this->reload();
+	}
+
+	/**
+	 * Pose une question de droits comme le ferait un visiteur, quel que soit le membre connecté : pour ce qui SORT du site —
+	 * un salon Discord, un service relié —, où le titre d'un contenu réservé n'a rien à faire (2026-12-29).
+	 */
+	public function en_visiteur(callable $question): mixed
+	{
+		$avant              = $this->_en_visiteur;
+		$this->_en_visiteur = TRUE;
+
+		try
+		{
+			return $question();
+		}
+		finally
+		{
+			$this->_en_visiteur = $avant;
+		}
 	}
 
 	/**
@@ -125,6 +147,11 @@ class Access extends Core
 	public function can($permission, $scope = 0, $user_id = NULL)
 	{
 		$scope = (int)$scope;
+
+		if ($user_id === NULL && $this->_en_visiteur)
+		{
+			return $this->_evaluate([$this->_default_role_id(FALSE)], $permission, $scope);
+		}
 
 		// R1.9 — Mode preview : si l'admin a activé "voir comme [role/user]", on override les rôles
 		// uniquement quand on check pour le user courant (pas quand on check pour un user explicite).
@@ -793,7 +820,7 @@ class Access extends Core
 	 */
 	public function effective_admin()
 	{
-		if (!isset($this->user) || !$this->user())
+		if ($this->_en_visiteur || !isset($this->user) || !$this->user())
 		{
 			return FALSE;
 		}

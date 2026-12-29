@@ -124,7 +124,8 @@ paquet de mise à jour, vérifie son empreinte, puis remplace le code.
   (ne pas réessayer sur une base à moitié créée).
 - **Sécurité** : CSP stricte déjà active par défaut — servie par `index.php` (nonce par requête, plus
   d'`unsafe-inline`/`unsafe-eval` ni de `https:` générique sur le `script-src`), en-têtes de sécurité dans
-  `.htaccess`. Rien à durcir à la main.
+  `.htaccess`. Rien à durcir à la main. Une mise à jour remplace un `.htaccess` resté tel que livré ; si tu l'as
+  adapté, il ne change pas et le *Monitoring* dit les règles à y ajouter.
 
 ## nginx / Plesk (important)
 
@@ -160,8 +161,8 @@ ajoute dans les *Directives nginx supplémentaires* :
 ```nginx
 location ~ /\.(?!well-known/) { deny all; }
 location ~ ^/(backups|cache|config|logs|install|tools|tests|docs)/ { deny all; }
-location ~ ^/(upload/forum|upload/talks)/ { deny all; }
-location ~* \.(sql|lock|scssc|map|dist|ini|sh|neon|md)$ { deny all; }
+location ~ ^/(upload/forum|upload/talks|upload/files)/ { deny all; }
+location ~* \.(sql|lock|scssc|map|dist|ini|sh|neon|md|nfbak|nftmp)$ { deny all; }
 location ~ ^/(package\.json|package-lock\.json|eslint\.config\.js|playwright\.config\.js|Caddyfile|nginx\.conf)$ { deny all; }
 ```
 

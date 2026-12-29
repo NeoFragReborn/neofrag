@@ -57,8 +57,11 @@
 								<?php if (!$is_system && !$is_me && !$is_deleted && ($mod = $this->module('moderation'))): ?>
 									<?php echo $mod->report_button('talks_message', (int)$m['message_id'], \url('talks/'.(int)$talk_id.'/'.\url_title($title)), NULL, (int)$m['user_id']) ?>
 								<?php endif ?>
+								<?php if (!empty($supprimables[(int)$m['message_id']])): ?>
+									<?php echo $this->button_delete('ajax/talks/delete/'.(int)$m['message_id']) ?>
+								<?php endif ?>
 								<?php
-									$msg_attachments = $attachments_map[(int)$m['message_id']] ?? [];
+									$msg_attachments = $is_deleted ? [] : $attachments_map[(int)$m['message_id']] ?? [];
 									if (!empty($msg_attachments)):
 								?>
 									<div class="talks-attachments mt-2" style="border-top: 1px dashed rgba(0,0,0,0.1); padding-top: 6px;">
@@ -88,7 +91,9 @@
 				<a name="bottom"></a>
 			</div>
 
-			<?php if (!empty($user_id)): ?>
+			<?php if (!empty($user_id) && empty($peut_ecrire)): ?>
+			<div class="card-footer text-muted"><?php echo \icon('fas fa-lock').' '.$this->lang('Tu ne peux pas écrire dans ce salon.') ?></div>
+			<?php elseif (!empty($user_id)): ?>
 			<?php $is_staff_audience = !empty($talk['audience']) && $talk['audience'] === 'staff'; ?>
 			<?php if (!$is_staff_audience): ?><?php $this->js('talks-emoji'); ?><?php endif ?>
 			<div class="card-footer">

@@ -834,7 +834,7 @@ class Index extends Controller_Module
 			// Le sujet entier part avec ses réponses, sans corbeille : son auteur ne l'efface donc que s'il n'y a écrit que
 			// lui, et pas une fois verrouillé. Il effaçait le fil d'une dispute, réponses signalées comprises (audit du
 			// 2026-11-02).
-			if ($is_self_delete && $is_topic && !$this->access('forum', 'category_delete', (int) $this->db->select('parent_id')->from('nf_forum')->where('forum_id', $forum_id)->row())
+			if ($is_self_delete && $is_topic && !$this->access('forum', 'category_delete', $this->_modele_forum()->categorie_du_forum((int) $forum_id)['category_id'] ?? 0)
 				&& ($this->db->select('COUNT(*)')->from('nf_forum_messages')->where('topic_id', $topic_id)->where('user_id !=', (int) $this->user->id)->row()
 					|| in_array((string) $this->db->select('status')->from('nf_forum_topics')->where('topic_id', $topic_id)->row(), ['-2', '-1'], TRUE)))
 			{

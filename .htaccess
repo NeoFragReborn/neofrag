@@ -25,7 +25,7 @@ DirectorySlash Off
 # 2026-09-21 : `neon` et `md` manquaient, si bien que sur un hébergement Apache — c'est-à-dire la
 # cible de ce produit — toute la documentation de travail était lisible. `tools/check-htaccess.php`
 # garde les trois configurations en phase.
-<FilesMatch "\.(sql|lock|scssc|map|dist|ini|sh|neon|md)$">
+<FilesMatch "\.(sql|lock|scssc|map|dist|ini|sh|neon|md|nfbak|nftmp)$">
     Require all denied
 </FilesMatch>
 

@@ -803,6 +803,15 @@ class Forum extends Model
 		return is_array($ligne) && $ligne ? ['category_id' => (int) $ligne['category_id'], 'vip_only' => (bool) (int) $ligne['vip_only']] : NULL;
 	}
 
+	/** Un visiteur lit-il ce forum ? Ce qui s'annonce hors du site (webhooks, salons Discord) le demande. */
+	public function ouvert_aux_visiteurs(int $forum_id): bool
+	{
+		$categorie = $this->categorie_du_forum($forum_id);
+
+		return $categorie !== NULL && !$categorie['vip_only']
+			&& $this->access->en_visiteur(fn (): bool => (bool) $this->access('forum', 'category_read', $categorie['category_id']));
+	}
+
 	/**
 	 * Catégorie verrouillée pour le membre courant ? (VIP requis et non satisfait).
 	 * Les administrateurs effectifs voient tout.
@@ -1096,8 +1105,9 @@ class Forum extends Model
 		]);
 
 		// Le sujet d'un auteur sous shadow ban ne part pas aux webhooks, pas plus qu'aux événements (Events::PUBLICATIONS ;
-		// audit du 2026-11-02).
-		if (($wh = $this->module('webhooks')) && !($uid && $this->moderation->est_masque((int) $uid)))
+		// audit du 2026-11-02). Celui d'une catégorie fermée aux visiteurs, ou réservée aux VIP, non plus : son titre
+		// s'affichait dans le salon Discord relié (2026-12-29).
+		if (($wh = $this->module('webhooks')) && !($uid && $this->moderation->est_masque((int) $uid)) && $this->ouvert_aux_visiteurs((int) $forum_id))
 		{
 			$wh->trigger('forum.topic', [
 				'topic_id' => $topic_id,

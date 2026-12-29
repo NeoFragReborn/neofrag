@@ -45,7 +45,7 @@ class Serialized
 	public function raw($value): string
 	{
 		$convert = function(&$value) use (&$convert){
-			if ((is_string($value) || is_object($value)) && method_exists($value, '__toArray'))
+			if (is_object($value) && method_exists($value, '__toArray'))
 			{
 				$value = $value->__toArray();
 

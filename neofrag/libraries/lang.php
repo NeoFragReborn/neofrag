@@ -50,7 +50,9 @@ class Lang extends Library
 		$args = func_get_args();
 
 		array_walk($args, function(&$a){
-			if ((is_string($a) || is_object($a)) && method_exists($a, '__toString'))
+			// Un objet seulement : sur un texte, method_exists() cherche une CLASSE de ce nom et la fait charger, et ce
+			// texte est souvent une saisie — « Aucun résultat trouvé pour … » (2026-12-29).
+			if (is_object($a) && method_exists($a, '__toString'))
 			{
 				$a = $a->__toString();
 			}

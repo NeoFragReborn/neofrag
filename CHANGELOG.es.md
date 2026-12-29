@@ -13,6 +13,59 @@ Michaël BILCOT y Jérémy VALENTIN — un proyecto de código abierto con licen
 
 ---
 
+## [1.2.58] — 2026-12-29
+
+### Seguridad
+
+- **Una forma de hacer que el sitio cargase uno de sus archivos con una simple búsqueda** queda cerrada: PHP usaba como
+  nombre de clase un texto escrito por un visitante. Ningún abuso conocido, y ningún archivo entregado era peligroso.
+- **Mensajería**: los permisos *Leer*, *Escribir* y *Crear una conversación* se ajustaban en la administración sin
+  aplicarse. Ahora se aplican en las páginas, la búsqueda, los avisos y los widgets. La actualización los concede a los
+  miembros, que conservan lo que ya podían hacer; una denegación que ya hubiera ajustado surte efecto. Un antiguo
+  administrador ya no encuentra el canal del equipo con la búsqueda ni recibe sus avisos.
+- **Descargar una copia de seguridad** pide la contraseña de webmaster y queda en el registro de auditoría.
+- **Inicio de sesión**: entrar en su propia cuenta ya no pone a cero los intentos contados para la dirección IP; un
+  nombre de usuario ya no puede tener forma de correo electrónico (el de otro miembro le impedía entrar).
+- **Sitio en mantenimiento**: una petición de script (AJAX) se rechaza como una página; antes pasaba.
+- **Apache: el `.htaccess` de los sitios ya instalados por fin se actualiza.** Las protecciones añadidas en varias
+  versiones (adjuntos, documentación, carpetas ocultas) solo llegaban a las instalaciones nuevas, al contrario de lo
+  que anunciaban estas notas. Un archivo que no haya modificado se sustituye; si lo ha adaptado, no cambia y el
+  *Monitoring* indica las reglas que le faltan.
+- **Archivos modificados desde el *Monitoring***: la versión anterior quedaba junto al archivo, legible por su dirección.
+  Ahora se guarda en `backups/editeur/`, y las copias antiguas se trasladan allí. Con nginx o Caddy, añada `nfbak` y
+  `nftmp` a las extensiones rechazadas (vea los `nginx.conf` y `Caddyfile` entregados).
+- **Sitio detrás de un proxy**: solo se confía en la cabecera de Cloudflare si `NEOFRAG_TRUSTED_PROXY` vale
+  `'cloudflare'`. Si su sitio está detrás de Cloudflare con el valor `TRUE`, cámbielo en `config/neofrag.php`.
+- **Contenidos reservados**: un mensaje del foro que no se puede leer ya no se puede denunciar (su texto se copiaba en la
+  cola de moderación); un suscriptor que ha perdido el acceso a un tema ya no recibe sus avisos; el widget *Eventos*
+  ajustado a un tipo reservado ya no se muestra a todo el mundo; el widget *Canal* oculta los mensajes de un miembro
+  silenciado de forma invisible.
+- **Formularios**: una lista o un botón de opción ya solo acepta las opciones propuestas.
+- **Mapa de lugares**: el relevo de las imágenes del mapa está limitado por red y se detiene si el mapa no está instalado.
+- **Anuncios a Discord y a los servicios conectados**: un tema abierto en una categoría reservada, o un comentario sobre un
+  contenido reservado, ya no envía allí su título.
+- **Gestor de archivos del *Monitoring***: borrar un enlace simbólico borraba la carpeta a la que apunta.
+
+### Corregido
+
+- **Crear un artículo, una categoría del blog, una encuesta, una página de wiki o un anuncio clasificado** terminaba en un
+  error 500 y dejaba una fila sin texto en la base de datos. Las cinco pantallas vuelven a crear su contenido.
+- **Moderación del foro**: el permiso de borrar se aplica en los subforos, donde se denegaba por error.
+- **Mensajería**: un mensaje se puede borrar (el propio, o con el permiso *Borrar un mensaje*); ningún botón llevaba a
+  ello. El primer canal creado se modifica, se ajusta y se borra como los demás.
+- **Registro de auditoría**: dieciséis acciones —sancionar, validar o levantar una sanción, bloquear una dirección…—
+  perdían sus detalles: ahora se lee quién, contra quién y por qué. Borrar una carpeta desde el *Monitoring* ya no
+  anuncia un fallo cuando ha funcionado.
+- **Mensajes automáticos**: una candidatura, su respuesta y una invitación a un evento se mostraban con sus etiquetas, y su
+  enlace no llevaba a ninguna parte. Sin el permiso de crear una conversación, un candidato ya no la abre: el equipo
+  recibe un aviso del sitio; un mensaje a un vendedor sale por correo, y la pantalla solo lo da por enviado si lo está.
+- **Mensajería**: borrar un mensaje borra también sus adjuntos; un canal borrado de su lista se puede volver a unir.
+- **Eventos**: un miembro que ya no puede ver un evento ya no recibe su recordatorio.
+- **Foro**: el botón *Borrar* sigue el permiso de borrar, ya no el de modificar; un suscriptor sin correo electrónico
+  recibe el aviso del sitio.
+- **Sitio en mantenimiento**: se puede entrar mediante un servicio conectado (Discord, GitHub…), y la ventana ya no propone
+  crear una cuenta.
+
 ## [1.2.57] — 2026-12-29
 
 ### Seguridad
@@ -618,8 +671,9 @@ HTTPS, todo el mundo vuelve a iniciar sesión una vez tras la actualización**: 
 - **Los adjuntos del foro y de las conversaciones los sirve el sitio**, a quien puede leer el tema o la conversación,
   ya no el servidor web a cualquiera que tuviera su dirección. Una imagen o un PDF se muestra, todo lo demás se
   descarga; un adjunto que un navegador ejecutaría se rechaza al subirlo. En Apache, el `upload/.htaccess` incluido se
-  encarga; en nginx o Caddy, copia en la configuración de tu servidor la regla que bloquea `upload/forum/` y
-  `upload/talks/` (mira los `nginx.conf` y `Caddyfile` incluidos).
+  encarga (un sitio instalado antes de la 1.2.55 solo lo recibe con la versión posterior a la 1.2.57); en nginx o
+  Caddy, copia en la configuración de tu servidor la regla que bloquea `upload/forum/` y `upload/talks/` (mira los
+  `nginx.conf` y `Caddyfile` incluidos).
 - **Lo que el servidor va a buscar él mismo** (relevo de imágenes, canales RSS, webhooks) se limita a direcciones
   estrictamente públicas, en los puertos 80 y 443.
 - **Las claves de Stripe ya no se ven en claro** en la administración: guardadas cifradas, nunca vuelven a mostrarse.

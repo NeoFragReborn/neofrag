@@ -439,4 +439,5 @@ return [
 	'5af1eac2' => 'Inviami una prova',
 	'be667f32' => 'Il tuo browser passa dal suo servizio push (Google, Mozilla, Apple o Microsoft); il messaggio è cifrato, il servizio non può leggerlo.',
 	'71b90504' => 'Il servizio push del tuo browser non riconosce più questo dispositivo: è stato disiscritto, riattivalo.',
+	'bc0d9a9d' => 'Un nome utente non può essere un indirizzo email',
 ];

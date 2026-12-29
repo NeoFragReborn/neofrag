@@ -174,7 +174,7 @@ class Checker extends Module_Checker
 		{
 			$auteur = (int) $this->db->select('m.user_id')->from('nf_forum_topics t')->join('nf_forum_messages m', 'm.message_id = t.message_id')->where('t.topic_id', $message['topic_id'])->row();
 
-			if (($this->user() && $auteur === (int) $this->user->id) || $this->access('forum', 'category_modify', $message['category_id']))
+			if ($this->_lisible($message['category_id']) && (($this->user() && $auteur === (int) $this->user->id) || $this->access('forum', 'category_modify', $message['category_id'])))
 			{
 				return [$message];
 			}
@@ -203,6 +203,12 @@ class Checker extends Module_Checker
 		return $this->_topic_announce($topic_id, $title, 'category_lock');
 	}
 
+	/** Celui qui regarde peut-il lire cette catégorie ? */
+	private function _lisible($categorie): bool
+	{
+		return in_array((int) $categorie, $this->_modele_forum()->categories_lisibles(), TRUE);
+	}
+
 	public function _message_edit($message_id, $title)
 	{
 		if ($message = $this->model()->check_message($message_id, $title))
@@ -212,7 +218,8 @@ class Checker extends Module_Checker
 			$auteur = !$message['locked'] && $this->user->id && $message['user_id'] == $this->user->id
 				&& $message['deleted_at'] === NULL && !$this->moderation->is_message_locked('forum', (int) $message_id);
 
-			if ($this->access('forum', 'category_modify', $message['category_id']) || $auteur)
+			// Modifier suppose de lire : un sujet déplacé dans une catégorie réservée restait ouvert à son auteur (2026-12-29).
+			if ($this->_lisible($message['category_id']) && ($this->access('forum', 'category_modify', $message['category_id']) || $auteur))
 			{
 				return $message;
 			}
@@ -227,7 +234,7 @@ class Checker extends Module_Checker
 	{
 		$this->ajax();
 
-		$message = $this->db	->select('m.user_id', 'f.forum_id', 'f.parent_id as category_id', 't.topic_id', 't.title', 't.message_id = m.message_id as is_topic')
+		$message = $this->db	->select('m.user_id', 'f.forum_id', 't.topic_id', 't.title', 't.message_id = m.message_id as is_topic')
 								->from('nf_forum_messages m')
 								->join('nf_forum_topics t', 'm.topic_id = t.topic_id')
 								->join('nf_forum        f', 't.forum_id = f.forum_id')
@@ -236,7 +243,11 @@ class Checker extends Module_Checker
 
 		if ($message && $title == url_title($message['title']))
 		{
-			if ($this->access('forum', 'category_delete', $message['category_id']) || ($this->user() && $message['user_id'] == $this->user->id))
+			// La catégorie, celle du forum parent pour un sous-forum : son numéro était confondu avec celui du forum parent,
+			// et le modérateur se voyait refuser ses propres sous-forums (2026-12-29). Supprimer suppose aussi de lire.
+			$categorie = $this->_modele_forum()->categorie_du_forum((int) $message['forum_id'])['category_id'] ?? 0;
+
+			if (($this->access('forum', 'category_delete', $categorie) && $this->_lisible($categorie)) || ($this->user() && $message['user_id'] == $this->user->id))
 			{
 				return [$message_id, $message['title'], $message['topic_id'], $message['forum_id'], $message['is_topic']];
 			}

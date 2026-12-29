@@ -153,4 +153,25 @@ final class WidgetsReglesDuModuleTest extends TestCase
 
 		self::assertSame($requetes, substr_count($source, "e.publish_date IS NULL OR e.publish_date <= NOW()"));
 	}
+
+	/** Réglé sur un type réservé, le widget en montrait les rendez-vous et le nom à tout le monde (2026-12-29). */
+	public function test_un_type_d_evenement_reserve_ne_se_montre_pas(): void
+	{
+		$modele    = (string) file_get_contents(self::RACINE.'/widgets/events/models/events.php');
+		$controles = (string) file_get_contents(self::RACINE.'/widgets/events/controllers/index.php');
+
+		self::assertStringContainsString("\$this->db->where('t.type_id', \$types ?: [0]);", $modele);
+		self::assertStringContainsString("\$this->access('events', 'access_events_type', (int) \$settings['type_id'])", $controles);
+	}
+
+	/** Le widget « Salon » lisait les messages à sa manière : ceux d'un membre masqué, et un salon fermé au membre (2026-12-29). */
+	public function test_le_salon_suit_les_regles_de_la_messagerie(): void
+	{
+		$salon = (string) file_get_contents(self::RACINE.'/widgets/talks/controllers/index.php');
+
+		self::assertStringContainsString("condition_sans_masques('m.user_id')", $salon);
+		self::assertStringContainsString('->user_can_access(', $salon);
+		self::assertStringContainsString('->get_my_conversations(', $salon);
+		self::assertStringNotContainsString('nf_talks_participants', $salon, 'le modèle de la messagerie est seul à lire les participants');
+	}
 }

@@ -84,6 +84,7 @@ return [
 	'0e9bdc93' => 'Inizializzazione del database non riuscita: %s',
 	'be822a34' => 'Il nome del sito è obbligatorio.',
 	'cd9e2666' => 'Il nome utente dell\'amministratore è obbligatorio.',
+	'bc0d9a9d' => 'Un nome utente non può essere un indirizzo email',
 	'83a039af' => 'Indirizzo email non valido.',
 	'efdb97e8' => 'La password deve contenere almeno 8 caratteri.',
 	'1981934c' => 'Le due password non corrispondono.',

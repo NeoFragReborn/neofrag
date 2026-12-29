@@ -112,7 +112,7 @@ $prive = '<span class="nf-membre-prive" data-bs-toggle="tooltip" title="'.$this-
 
 	<div class="user-profile-actions mt-3">
 		<a href="<?php echo url('user/'.$user->id.'/'.url_title($user->username)) ?>" class="btn btn-sm btn-outline-secondary"><?php echo icon('far fa-user').' '.$this->lang('Voir le profil') ?></a>
-		<?php if ($this->user() && $this->user != $user && $this->module('talks')) echo $this->button()->title('Contacter')->icon('far fa-envelope')->color('outline-primary')->url('talks/new?type=direct&user='.urlencode($user->username)) ?>
+		<?php if ($this->user() && $this->user != $user && $this->module('talks') && $this->access('talks', 'create_conversation')) echo $this->button()->title('Contacter')->icon('far fa-envelope')->color('outline-primary')->url('talks/new?type=direct&user='.urlencode($user->username)) ?>
 	</div>
 
 	<?php

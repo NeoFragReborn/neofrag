@@ -725,16 +725,19 @@ class Admin extends Controller_Module
 			{
 				if ($status == 2)
 				{
-					$message = '<div class="alert alert-success">'.$this->lang('Votre candidature a été <b>acceptée</b>. Félicitations !').'</div>'.$reply;
+					$message = '<p>'.$this->lang('Votre candidature a été <b>acceptée</b>. Félicitations !').'</p>'.bbcode($reply);
 				}
 				else if ($status == 3)
 				{
-					$message = '<div class="alert alert-danger">'.$this->lang('Votre candidature a été <b>refusée</b>. Désolé !').'</div>'.$reply;
+					$message = '<p>'.$this->lang('Votre candidature a été <b>refusée</b>. Désolé !').'</p>'.bbcode($reply);
 				}
 				else
 				{
-					$message = $reply;
+					$message = bbcode($reply);
 				}
+
+				// Du TEXTE, comme tout message de la messagerie : les balises s'affichaient telles quelles (2026-12-29).
+				$message = nf_texte_depuis_html((string) $message);
 
 				// Migration MP → Talks : réponse à candidature en conversation direct admin ↔ candidat.
 				if ($candidacy['user_id'] && (int)$candidacy['user_id'] !== (int)$this->user->id && ($talks = $this->module('talks')))

@@ -42,8 +42,8 @@ class Index extends Controller_Module
 		$user_id  = $this->user->id;
 		$is_admin = (bool)$this->access->effective_admin();
 
-		$all_conversations = $this->model()->get_my_conversations($user_id);
-		$publics_all       = $this->model()->get_public_channels($user_id, $is_admin);
+		$all_conversations = $this->_talks()->get_my_conversations($user_id);
+		$publics_all       = $this->_talks()->get_public_channels($user_id, $is_admin);
 
 		// Filtre des "private" = direct + group
 		$private = array_values(array_filter($all_conversations, function($c){
@@ -73,10 +73,13 @@ class Index extends Controller_Module
 				$publics       = $publics_all;
 		}
 
-		$this->add_action(
-			$this->button($this->lang('Nouvelle conversation'), 'fas fa-plus', 'primary')
-				->url('talks/new'.($filter === 'private' ? '?type=direct' : ''))
-		);
+		if ($this->access('talks', 'create_conversation'))
+		{
+			$this->add_action(
+				$this->button($this->lang('Nouvelle conversation'), 'fas fa-plus', 'primary')
+					->url('talks/new'.($filter === 'private' ? '?type=direct' : ''))
+			);
+		}
 
 		return $this->view('user/index', [
 			'conversations' => $conversations,
@@ -175,7 +178,7 @@ class Index extends Controller_Module
 		{
 			$participants = isset($post['participants']) ? (array)$post['participants'] : [];
 
-			$talk_id = $this->model()->create_conversation(
+			$talk_id = $this->_talks()->create_conversation(
 				$this->user->id,
 				$post['type'],
 				$post['name'],
@@ -198,7 +201,7 @@ class Index extends Controller_Module
 
 	public function _view($talk_id, $title, $page = '')
 	{
-		$talk = $this->model()->user_can_access($talk_id, $this->user->id, (bool)$this->access->effective_admin());
+		$talk = $this->_talks()->user_can_access($talk_id, $this->user->id, (bool)$this->access->effective_admin());
 		if (!$talk)
 		{
 			$this->error->unauthorized();
@@ -206,9 +209,9 @@ class Index extends Controller_Module
 		}
 
 		// Si user pas encore participant et talk public → join auto
-		if ($talk['type'] === 'public' && !$this->model()->is_participant($talk_id, $this->user->id))
+		if ($talk['type'] === 'public' && !$this->_talks()->is_participant($talk_id, $this->user->id))
 		{
-			$this->model()->add_participant($talk_id, $this->user->id, 'member');
+			$this->_talks()->add_participant($talk_id, $this->user->id, 'member');
 		}
 
 		$this	->title($talk['name'])
@@ -225,6 +228,13 @@ class Index extends Controller_Module
 			// Les sanctions, avant tout enregistrement : muet ou bannissement de la messagerie, bannissement du site, envoi
 			// de fichiers, liens. Seuls le muet et l'envoi de fichiers étaient vérifiés (2026-10-09).
 			$uid    = (int) $this->user->id;
+
+			if (!$this->_talks()->peut_ecrire($talk))
+			{
+				notify($this->lang('Tu ne peux pas écrire dans ce salon.'), 'danger');
+				redirect('talks/'.$talk_id.'/'.\url_title($title));
+			}
+
 			$bloque = $this->moderation->is_blocked_for($uid, 'talks.write')
 				?: (!empty($_FILES['talk_attachment']['name']) ? $this->moderation->is_blocked_for($uid, 'talks.attach') : NULL)
 				?: $this->moderation->lien_refuse($uid, (string) ($_POST['talk_message'] ?? ''));
@@ -256,7 +266,7 @@ class Index extends Controller_Module
 
 			if ($message !== '' && mb_strlen($message) <= 2000)
 			{
-				$message_id = $this->model()->send_message($talk_id, $this->user->id, $message);
+				$message_id = $this->_talks()->send_message($talk_id, $this->user->id, $message);
 			}
 
 			// Traitement upload si présent
@@ -265,8 +275,8 @@ class Index extends Controller_Module
 				$tmp_path = $_FILES['talk_attachment']['tmp_name'];
 				$validation = Security::validate_file(
 					$tmp_path,
-					$this->model()->get_allowed_mimes(),
-					$this->model()->get_max_size_bytes()
+					$this->_talks()->get_allowed_mimes(),
+					$this->_talks()->get_max_size_bytes()
 				);
 
 				// Le type lu dans le fichier, ET son extension : un script étiqueté « texte » passait (nf_piece_jointe_refusee()).
@@ -282,7 +292,7 @@ class Index extends Controller_Module
 					{
 						$mime = Security::detect_real_mime($file->path) ?: 'application/octet-stream';
 						$size = (int)filesize($file->path);
-						$this->model()->attach_file($message_id, $file->id, $size, $mime);
+						$this->_talks()->attach_file($message_id, $file->id, $size, $mime);
 					}
 				}
 				else
@@ -295,18 +305,26 @@ class Index extends Controller_Module
 		}
 
 		// Mark as read
-		$this->model()->mark_read($talk_id, $this->user->id);
+		$this->_talks()->mark_read($talk_id, $this->user->id);
 
-		$messages     = $this->model()->get_paginated_messages($talk_id, 50);
-		$participants = $this->model()->get_participants($talk_id);
+		$messages     = $this->_talks()->get_paginated_messages($talk_id, 50);
+		$participants = $this->_talks()->get_participants($talk_id);
 
 		// Récupérer attachments groupés par message_id
 		$msg_ids = array_map(function($m){ return (int)$m['message_id']; }, $messages);
-		$attachments_map = $this->model()->get_attachments_for_messages($msg_ids);
+		$attachments_map = $this->_talks()->get_attachments_for_messages($msg_ids);
+
+		// Les messages que celui qui regarde peut supprimer ; un message du système, seulement s'il modère.
+		$supprimables = [];
+
+		foreach ($messages as $m)
+		{
+			$supprimables[(int) $m['message_id']] = empty($m['deleted_at']) && $this->_talks()->peut_supprimer($talk, (int) $m['user_id']);
+		}
 
 		// Actions footer
 		$actions = [];
-		if ($talk['type'] !== 'direct' && ($talk['creator_id'] == $this->user->id || $this->access('default', 'admin_moderate')))
+		if ($talk['type'] !== 'direct' && ($talk['creator_id'] == $this->user->id || $this->access('talks', 'admin_moderate')))
 		{
 			$actions[] = '<a href="'.url('talks/'.$talk_id.'/'.\url_title($title).'/invite').'" class="btn btn-sm btn-outline-primary">'.\icon('fas fa-user-plus').' '.$this->lang('Inviter').'</a>';
 		}
@@ -326,11 +344,13 @@ class Index extends Controller_Module
 			'title'           => $title,
 			'messages'        => $messages,
 			'attachments_map' => $attachments_map,
+			'supprimables'    => $supprimables,
 			'participants'    => $participants,
+			'peut_ecrire'     => $this->_talks()->peut_ecrire($talk),
 			'user_id'         => $this->user->id,
 			'actions'         => $actions,
-			'allowed_mimes'   => $this->model()->get_allowed_mimes(),
-			'max_size_bytes'  => $this->model()->get_max_size_bytes(),
+			'allowed_mimes'   => $this->_talks()->get_allowed_mimes(),
+			'max_size_bytes'  => $this->_talks()->get_max_size_bytes(),
 			'csrf'            => $this->csrf_token()
 		]);
 	}
@@ -340,9 +360,9 @@ class Index extends Controller_Module
 		// Le même droit de lecture que la page de la conversation (ligne ~189) : sans `effective_admin()`,
 		// un administrateur voyait une conversation réservée à l'équipe, son bouton, puis un refus (403,
 		// trouvé par check-liens le 2026-09-22).
-		$talk = $this->model()->user_can_access($talk_id, $this->user->id, (bool)$this->access->effective_admin());
+		$talk = $this->_talks()->user_can_access($talk_id, $this->user->id, (bool)$this->access->effective_admin());
 		// Jamais dans un tête-à-tête : l'invité lisait tout l'historique privé de l'autre (audit du 2026-11-02).
-		if (!$talk || $talk['type'] === 'direct' || ($talk['creator_id'] != $this->user->id && !$this->access('default', 'admin_moderate')))
+		if (!$talk || $talk['type'] === 'direct' || ($talk['creator_id'] != $this->user->id && !$this->access('talks', 'admin_moderate')))
 		{
 			$this->error->unauthorized();
 			return;
@@ -359,7 +379,7 @@ class Index extends Controller_Module
 		}
 
 		// Users non-participants
-		$existing_ids = array_map(function($p){ return (int)$p['user_id']; }, $this->model()->get_participants($talk_id, TRUE));
+		$existing_ids = array_map(function($p){ return (int)$p['user_id']; }, $this->_talks()->get_participants($talk_id, TRUE));
 		// Sans le compte masqué de la démonstration, comme la liste d'une nouvelle conversation (audit du 2026-11-02).
 		$users = $this->db	->select('id', 'username')
 							->from('nf_user')
@@ -395,7 +415,7 @@ class Index extends Controller_Module
 			$count = 0;
 			foreach ((array)$post['invitees'] as $uid)
 			{
-				if ($this->model()->add_participant($talk_id, (int)$uid))
+				if ($this->_talks()->add_participant($talk_id, (int)$uid))
 				{
 					$count++;
 				}
@@ -420,14 +440,14 @@ class Index extends Controller_Module
 		// Quitter, archiver, supprimer, désarchiver, restaurer : des liens qui portent le jeton (audit du 2026-10-09).
 		$this->check_csrf('talks');
 
-		$talk = $this->model()->get_conversation($talk_id);
+		$talk = $this->_talks()->get_conversation($talk_id);
 		if (!$talk)
 		{
 			$this->error->unauthorized();
 			return;
 		}
 
-		$this->model()->remove_participant($talk_id, $this->user->id);
+		$this->_talks()->remove_participant($talk_id, $this->user->id);
 		notify($this->lang('Tu as quitté la conversation'));
 		redirect('talks');
 	}
@@ -436,14 +456,14 @@ class Index extends Controller_Module
 	{
 		$this->check_csrf('talks');
 
-		$talk = $this->model()->get_conversation($talk_id);
+		$talk = $this->_talks()->get_conversation($talk_id);
 		if (!$talk)
 		{
 			$this->error->unauthorized();
 			return;
 		}
 
-		$this->model()->archive_for_user($talk_id, $this->user->id);
+		$this->_talks()->archive_for_user($talk_id, $this->user->id);
 		notify($this->lang('Conversation archivée'));
 		redirect('talks');
 	}
@@ -452,7 +472,7 @@ class Index extends Controller_Module
 	{
 		$this->check_csrf('talks/archives');
 
-		$this->model()->unarchive_for_user($talk_id, $this->user->id);
+		$this->_talks()->unarchive_for_user($talk_id, $this->user->id);
 		notify($this->lang('Conversation désarchivée'));
 		redirect('talks/'.$talk_id.'/'.\url_title($title));
 	}
@@ -474,7 +494,7 @@ class Index extends Controller_Module
 			return;
 		}
 
-		$this->model()->delete_for_user($talk_id, $this->user->id);
+		$this->_talks()->delete_for_user($talk_id, $this->user->id);
 		notify($this->lang('Conversation supprimée. Tu peux la restaurer pendant 14 jours depuis la corbeille.'));
 		redirect('talks');
 	}
@@ -495,7 +515,7 @@ class Index extends Controller_Module
 			return;
 		}
 
-		$this->model()->restore_for_user($talk_id, $this->user->id);
+		$this->_talks()->restore_for_user($talk_id, $this->user->id);
 		notify($this->lang('Conversation restaurée'));
 		redirect('talks/'.$talk_id.'/'.\url_title($title));
 	}
@@ -503,7 +523,7 @@ class Index extends Controller_Module
 	public function _archives()
 	{
 		// Espace dédié archives (équivalent de l'ancien onglet "Archives" du module MP).
-		$conversations = $this->model()->get_archived_conversations($this->user->id);
+		$conversations = $this->_talks()->get_archived_conversations($this->user->id);
 
 		$this	->title($this->lang('Conversations archivées'))
 				->icon('fas fa-archive')
@@ -558,14 +578,14 @@ class Index extends Controller_Module
 		}
 
 		// Auto-join si pas déjà participant
-		if (!$this->model()->is_participant((int)$staff_talk['talk_id'], (int)$this->user->id))
+		if (!$this->_talks()->is_participant((int)$staff_talk['talk_id'], (int)$this->user->id))
 		{
-			$this->model()->add_participant((int)$staff_talk['talk_id'], (int)$this->user->id, 'admin');
+			$this->_talks()->add_participant((int)$staff_talk['talk_id'], (int)$this->user->id, 'admin');
 		}
 
 		try
 		{
-			$this->model()->send_message((int)$staff_talk['talk_id'], (int)$this->user->id, $message);
+			$this->_talks()->send_message((int)$staff_talk['talk_id'], (int)$this->user->id, $message);
 		}
 		catch (\Throwable $e)
 		{
@@ -578,7 +598,7 @@ class Index extends Controller_Module
 	public function _trash()
 	{
 		// Corbeille : conversations soft-deleted dans les 14 derniers jours, restaurables.
-		$conversations = $this->model()->get_recently_deleted_conversations($this->user->id, 14);
+		$conversations = $this->_talks()->get_recently_deleted_conversations($this->user->id, 14);
 
 		$this	->title($this->lang('Corbeille'))
 				->icon('far fa-trash-alt')
@@ -613,11 +633,11 @@ class Index extends Controller_Module
 		if ($query !== '')
 		{
 			if (strlen($query) < 3) $too_short = TRUE;
-			else $results = $this->model()->search_messages($query, $this->user->id, $talk_id);
+			else $results = $this->_talks()->search_messages($query, $this->user->id, $talk_id);
 		}
 
 		// Liste de mes conversations pour le filtre
-		$my_convs = $this->model()->get_my_conversations($this->user->id);
+		$my_convs = $this->_talks()->get_my_conversations($this->user->id);
 
 		return $this->view('user/search', [
 			'query'     => $query,
@@ -626,5 +646,13 @@ class Index extends Controller_Module
 			'too_short' => $too_short,
 			'my_convs'  => $my_convs
 		]);
+	}
+
+	/** Le modèle de la messagerie. */
+	private function _talks(): \NF\Modules\Talks\Models\Talks
+	{
+		$modele = $this->model('talks');
+
+		return $modele instanceof \NF\Modules\Talks\Models\Talks ? $modele : throw new \LogicException('modules/talks/models/talks.php');
 	}
 }

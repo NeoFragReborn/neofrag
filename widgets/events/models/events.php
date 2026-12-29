@@ -80,6 +80,13 @@ class Events extends Model
 			{
 				$this->db->where('m.team_id', $filter_data);
 			}
+
+			// Une liste filtrée ne garde que les types que celui qui regarde peut voir, comme le module (2026-12-29) : le
+			// widget réglé sur un type réservé en montrait les rendez-vous à tout le monde.
+			if (!$this->url->admin)
+			{
+				$this->db->where('t.type_id', $types ?: [0]);
+			}
 		}
 		else
 		{

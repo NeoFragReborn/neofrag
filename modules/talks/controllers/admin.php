@@ -30,22 +30,15 @@ class Admin extends Controller_Module
 					[
 						'content' => [
 							function($data){
-								if ($data['talk_id'] > 1)
-								{
-									return $this->button_access($data['talk_id'], 'talk');
-								}
+								// Le salon de l'équipe est aux administrateurs, quels que soient les droits ; et rien dans l'administration
+								// n'en recréerait un, s'il était supprimé.
+								return $data['audience'] === 'staff' ? '' : $this->button_access($data['talk_id'], 'talk');
 							},
 							function($data){
-								if ($data['talk_id'] > 1)
-								{
-									return $this->button_update('admin/talks/'.$data['talk_id'].'/'.url_title($data['name']));
-								}
+								return $this->button_update('admin/talks/'.$data['talk_id'].'/'.url_title($data['name']));
 							},
 							function($data){
-								if ($data['talk_id'] > 1)
-								{
-									return $this->button_delete('admin/talks/delete/'.$data['talk_id'].'/'.url_title($data['name']));
-								}
+								return $data['audience'] === 'staff' ? '' : $this->button_delete('admin/talks/delete/'.$data['talk_id'].'/'.url_title($data['name']));
 							}
 						],
 						'size'    => TRUE

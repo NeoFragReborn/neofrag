@@ -299,6 +299,35 @@ class User extends Module
 	];
 
 	/**
+	 * Un identifiant choisi ne peut pas avoir la forme d'une adresse e-mail : on se connecte par l'un ou par l'autre, et
+	 * l'adresse d'un autre prise pour pseudo se confondait avec la sienne. Celui qu'un compte porte déjà reste permis.
+	 */
+	public static function pseudo_est_une_adresse(string $pseudo, string $actuel = ''): bool
+	{
+		$pseudo = trim(html_entity_decode($pseudo, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+		return $pseudo !== trim(html_entity_decode($actuel, ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+			&& filter_var($pseudo, FILTER_VALIDATE_EMAIL) !== FALSE;
+	}
+
+	/**
+	 * Cette adresse est-elle déjà celle d'un autre compte — ou son pseudo ? Un compte d'avant la règle ci-dessus peut porter
+	 * une adresse pour pseudo : prise par un autre, elle l'empêcherait de se connecter avec.
+	 */
+	public static function adresse_prise(string $adresse, int $sauf = 0): bool
+	{
+		foreach (['email', 'username'] as $colonne)
+		{
+			if (!NeoFrag()->db->from('nf_user')->where($colonne, $adresse)->where('deleted', FALSE)->where('id <>', $sauf)->empty())
+			{
+				return TRUE;
+			}
+		}
+
+		return FALSE;
+	}
+
+	/**
 	 * Pourquoi un NOUVEAU mot de passe est refusé — `court` ou `facile` —, ou NULL s'il convient. Facile : le
 	 * pseudo lui-même, moins de trois caractères différents (« aaaaaaaaaa »), ou l'un des plus courants.
 	 * Les formulaires (password_required, new_password) disent le motif dans la langue de la page.

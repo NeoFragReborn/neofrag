@@ -169,4 +169,16 @@ class Recruits extends Module
 			]
 		];
 	}
+
+	/**
+	 * Les notifications que ce module envoie, pour les préférences de chaque membre (Notifications::types()).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public function types_de_notification(): array
+	{
+		return [
+			['type' => 'recruits-candidacy', 'titre' => (string) $this->lang('Une nouvelle candidature à examiner'), 'ordre' => 45],
+		];
+	}
 }

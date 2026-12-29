@@ -355,11 +355,59 @@ class Form extends Library
 		return isset($this->_values[$var]) ? $this->_values[$var] : NULL;
 	}
 
+	/**
+	 * Cette valeur envoyée est-elle parmi les choix, groupes d'options compris ? Les deux se comparent sans entités : la
+	 * valeur envoyée est déjà échappée, la clé peut l'être ou non.
+	 */
+	private static function _choix_propose(string $valeur, iterable $choix): bool
+	{
+		$valeur = trim(html_entity_decode($valeur, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+		foreach ($choix as $cle => $libelle)
+		{
+			if (is_array($libelle) ? self::_choix_propose($valeur, $libelle) : trim(html_entity_decode((string) $cle, ENT_QUOTES | ENT_HTML5, 'UTF-8')) === $valeur)
+			{
+				return TRUE;
+			}
+		}
+
+		return FALSE;
+	}
+
 	private function _check_text($post, $var, $options)
 	{
 		if (!empty($options['rules']) && in_array('disabled', $options['rules']))
 		{
 			return TRUE;
+		}
+
+		// Un bouton radio ou une liste n'accepte que les choix du formulaire : le navigateur n'en offre pas d'autre, mais un
+		// envoi fabriqué passait avec n'importe quoi — une valeur inconnue, un tableau, ou une liste vide (2026-12-29).
+		if (in_array($options['type'] ?? '', ['radio', 'select'], TRUE) && array_key_exists('values', $options))
+		{
+			$envoyees = is_array($post[$var]) ? array_filter($post[$var], static fn ($valeur): bool => !in_array($valeur, ['', NULL], TRUE)) : [];
+
+			if (!is_array($post[$var]) && !in_array($post[$var], ['', NULL], TRUE))
+			{
+				$envoyees = [$post[$var]];
+			}
+
+			$valide = !is_array($post[$var]) || !empty($options['multiple']);
+
+			foreach ($envoyees as $valeur)
+			{
+				$valide = $valide && is_scalar($valeur) && self::_choix_propose((string) $valeur, $options['values'] ?: []);
+			}
+
+			if (!$valide)
+			{
+				return NeoFrag()->lang('La valeur sélectionnée n\'est pas valide|Les valeurs sélectionnées ne sont pas valides', max(1, count($envoyees)));
+			}
+
+			if (!$envoyees && in_array('required', (array) ($options['rules'] ?? []), TRUE))
+			{
+				return NeoFrag()->lang('Veuillez remplir ce champ');
+			}
 		}
 
 		if (!in_array($post[$var], ['', NULL]) &&

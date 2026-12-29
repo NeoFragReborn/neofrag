@@ -27,7 +27,7 @@ class Button extends Label
 			{
 				$align = '';
 
-				if (method_exists($footer, 'align'))
+				if (is_object($footer) && method_exists($footer, 'align'))
 				{
 					$align = $footer->align();
 				}

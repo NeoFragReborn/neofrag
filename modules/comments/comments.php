@@ -174,7 +174,9 @@ class Comments extends Module
 										refresh();
 									}
 
-									if ($webhooks)
+									// Un contenu réservé (type d'événement, album) ne s'annonce pas hors du site : Discord en recevait le
+									// titre et l'adresse (2026-12-29).
+									if ($webhooks && $this->access->en_visiteur(fn (): bool => \NF\NeoFrag\Addons\Module::content_visible_of($module, (int) $module_id)))
 									{
 										$webhooks->trigger('comment.created', [
 											'module'    => $module,

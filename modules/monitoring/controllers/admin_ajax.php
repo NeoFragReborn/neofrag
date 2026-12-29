@@ -9,6 +9,7 @@ namespace NF\Modules\Monitoring\Controllers;
 
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 use NF\NeoFrag\Installer;
+use NF\NeoFrag\Libraries\Gardes_Serveur;
 
 class Admin_Ajax extends Controller_Module
 {
@@ -58,6 +59,33 @@ class Admin_Ajax extends Controller_Module
 				if ($recentes)
 				{
 					$this->_notify($this->lang('%d erreur dans les dernières 24 heures|%d erreurs dans les dernières 24 heures', $recentes, $recentes).' — <a href="'.url('admin/monitoring/journal').'">'.$this->lang('voir le journal').'</a>', 'warning');
+				}
+			}
+
+			// Ce que la première visite d'une version n'a pas pu faire se refait ici : gardes périmées, anciennes copies de
+			// l'éditeur de fichiers. Ce qui résiste se dit, quel que soit le serveur web.
+			Gardes_Serveur::appliquer(NEOFRAG_CMS);
+
+			if ($copies = Gardes_Serveur::copies(NEOFRAG_CMS))
+			{
+				$this->_notify($this->lang('Une ancienne copie de fichier, lisible par son adresse, n’a pas pu être rangée : supprimez-la ou vérifiez les droits d’écriture (%2$s)|%1$d anciennes copies de fichiers, lisibles par leur adresse, n’ont pas pu être rangées : supprimez-les ou vérifiez les droits d’écriture (%2$s)', count($copies), count($copies), '<code>'.implode('</code>, <code>', array_map('nf_texte', array_slice($copies, 0, 5))).'</code>'), 'danger');
+			}
+
+			// Sous Apache (ou LiteSpeed, qui lit les mêmes fichiers), les protections de cette version sont-elles en place ?
+			if (preg_match('/apache|litespeed/i', (string) ($_SERVER['SERVER_SOFTWARE'] ?? '')))
+			{
+				foreach (Gardes_Serveur::FICHIERS as $garde => $reference)
+				{
+					$etat = Gardes_Serveur::etat(NEOFRAG_CMS, $garde);
+
+					if ($etat === 'perime')
+					{
+						$this->_notify($this->lang('Le fichier %s date d’une ancienne version et n’a pas pu être remplacé : vérifiez ses droits d’écriture, ou copiez-y %s', '<code>'.$garde.'</code>', '<code>'.$reference.'</code>'), 'danger');
+					}
+					else if ($etat !== 'a_jour' && ($manquantes = Gardes_Serveur::protections_manquantes(NEOFRAG_CMS, $garde)))
+					{
+						$this->_notify($this->lang('Il manque des protections au fichier %s, que vous avez adapté : reprenez de %s les règles %s', '<code>'.$garde.'</code>', '<code>'.$reference.'</code>', '<code>'.implode('</code>, <code>', array_map('nf_texte', $manquantes)).'</code>'), 'warning');
+					}
 				}
 			}
 
@@ -779,10 +807,10 @@ class Admin_Ajax extends Controller_Module
 	}
 
 	/** Résout un chemin relatif sous la racine d'install, en refusant les zones protégées. NULL = rejet. */
-	private function _fm_path($rel): ?string
+	private function _fm_path($rel, bool $lui_meme = FALSE): ?string
 	{
 		$root = NEOFRAG_CMS;
-		$abs  = \NF\NeoFrag\Libraries\File_Jail::resolve($root, (string) $rel);
+		$abs  = $lui_meme ? \NF\NeoFrag\Libraries\File_Jail::entree($root, (string) $rel) : \NF\NeoFrag\Libraries\File_Jail::resolve($root, (string) $rel);
 
 		if ($abs === NULL || \NF\NeoFrag\Libraries\File_Jail::is_protected($root, $abs, self::FM_PROTECTED))
 		{
@@ -925,7 +953,7 @@ class Admin_Ajax extends Controller_Module
 		]);
 	}
 
-	/** Enregistre un fichier (sudo) : écriture atomique + sauvegarde .nfbak de l'ancienne version. */
+	/** Enregistre un fichier (sudo) : écriture atomique + copie de l'ancienne version, hors d'atteinte du web (backups/editeur/). */
 	public function fs_save()
 	{
 		if ($e = $this->_fm_deny_admin() ?? $this->_fm_deny_csrf() ?? $this->_fm_deny_sudo())
@@ -946,9 +974,11 @@ class Admin_Ajax extends Controller_Module
 			return $this->json(['error' => (string) $this->lang('Contenu trop volumineux (%s max).', human_size(self::FM_MAX_BYTES))]);
 		}
 
-		if (is_file($abs))
+		// L'ancienne version, dans backups/ que rien ne sert : elle restait à côté du fichier, et n'importe qui la lisait par
+		// son adresse, avec la clé qu'on venait peut-être d'en retirer (2026-12-29).
+		if (is_file($abs) && !Gardes_Serveur::garder_copie(NEOFRAG_CMS, $this->_fm_rel($abs)))
 		{
-			@copy($abs, $abs.'.nfbak'); // undo rapide
+			return $this->json(['error' => (string) $this->lang('L’ancienne version n’a pas pu être gardée dans %s : rien n’a été modifié.', 'backups/editeur/')]);
 		}
 
 		$tmp = $abs.'.nftmp';
@@ -1026,9 +1056,11 @@ class Admin_Ajax extends Controller_Module
 			return $this->json($e);
 		}
 
-		$abs = $this->_fm_path((string) post('path'));
+		// L'entrée elle-même, pas ce qu'un lien désigne : supprimer un lien effaçait le dossier visé. Et jamais la racine du
+		// site, qu'une adresse vide désignait (2026-12-29).
+		$abs = $this->_fm_path((string) post('path'), TRUE);
 
-		if ($abs === NULL || !file_exists($abs))
+		if ($abs === NULL || (!file_exists($abs) && !is_link($abs)))
 		{
 			return $this->json(['error' => (string) $this->lang('Suppression impossible.')]);
 		}
@@ -1038,14 +1070,19 @@ class Admin_Ajax extends Controller_Module
 			return $this->json(['error' => (string) $this->lang('Ce fichier critique ne peut pas être supprimé ici.')]);
 		}
 
-		$ok = is_dir($abs) ? dir_remove($abs) : @unlink($abs);
+		$relatif = $this->_fm_rel($abs);
 
-		if (!$ok)
+		// dir_remove() ne rend rien : supprimer un dossier réussissait en annonçant un échec, sans trace d'audit. On juge
+		// sur ce qui reste (2026-12-29).
+		is_dir($abs) && !is_link($abs) ? dir_remove($abs) : @unlink($abs);
+		clearstatcache();
+
+		if (file_exists($abs) || is_link($abs))
 		{
 			return $this->json(['error' => (string) $this->lang('Suppression impossible (permissions ?).')]);
 		}
 
-		(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('webmaster.deleted', ['target_id' => $this->_fm_rel($abs)]);
+		(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('webmaster.deleted', ['target_id' => $relatif]);
 
 		return $this->json(['ok' => TRUE]);
 	}

@@ -13,6 +13,60 @@ Michaël BILCOT e Jérémy VALENTIN — um projeto de código aberto com licenç
 
 ---
 
+## [1.2.58] — 2026-12-29
+
+### Segurança
+
+- **Uma forma de fazer o site carregar um dos seus ficheiros através de uma simples pesquisa** está fechada: um texto
+  escrito por um visitante servia ao PHP como nome de classe. Nenhum abuso conhecido, e nenhum ficheiro entregue era
+  perigoso assim carregado.
+- **Mensagens**: as permissões *Ler*, *Escrever* e *Criar uma conversa* definiam-se na administração sem serem aplicadas.
+  Agora são, nas páginas, na pesquisa, nos avisos e nos widgets. A atualização concede-as aos membros, que mantêm o que
+  já podiam fazer; uma recusa que já tivesse definido passa a ter efeito. Um antigo administrador já não encontra o
+  canal da equipa pela pesquisa, nem recebe os seus avisos.
+- **Descarregar uma cópia de segurança** pede a palavra-passe de webmaster e fica no registo de auditoria.
+- **Início de sessão**: entrar na própria conta já não repõe a zero as tentativas contadas para o endereço IP; um nome de
+  utilizador já não pode ter a forma de um endereço de email (o de outro membro impedia-o de entrar).
+- **Site em manutenção**: um pedido de script (AJAX) é recusado como uma página; antes passava.
+- **Apache: o `.htaccess` dos sites já instalados é finalmente atualizado.** As proteções acrescentadas em várias versões
+  (anexos, documentação, pastas ocultas) só chegavam às novas instalações, ao contrário do que estas notas anunciavam.
+  Um ficheiro que não tenha alterado é substituído; se o adaptou, não muda, e o *Monitoring* indica as regras em falta.
+- **Ficheiros alterados no *Monitoring***: a versão anterior ficava ao lado do ficheiro, legível pelo seu endereço. Agora
+  é guardada em `backups/editeur/`, e as cópias antigas são movidas para lá. Com nginx ou Caddy, acrescente `nfbak` e
+  `nftmp` às extensões recusadas (veja os `nginx.conf` e `Caddyfile` entregues).
+- **Site atrás de um proxy**: o cabeçalho da Cloudflare só é aceite se `NEOFRAG_TRUSTED_PROXY` valer `'cloudflare'`. Se o
+  seu site está atrás da Cloudflare com o valor `TRUE`, altere-o em `config/neofrag.php`.
+- **Conteúdos reservados**: uma mensagem do fórum que não se pode ler já não pode ser denunciada (o seu texto era copiado
+  para a fila de moderação); um subscritor que perdeu o acesso a um tópico já não recebe os seus avisos; o widget
+  *Eventos* definido para um tipo reservado já não se mostra a todos; o widget *Canal* oculta as mensagens de um membro
+  ocultado.
+- **Formulários**: uma lista ou um botão de opção só aceita as escolhas propostas.
+- **Mapa dos locais**: o reencaminhamento das imagens do mapa é limitado por rede e para quando o mapa não está instalado.
+- **Anúncios para o Discord e os serviços ligados**: um tópico aberto numa categoria reservada, ou um comentário a um
+  conteúdo reservado, já não envia para lá o seu título.
+- **Gestor de ficheiros do *Monitoring***: eliminar uma ligação simbólica apagava a pasta para onde aponta.
+
+### Corrigido
+
+- **Criar um artigo, uma categoria do blogue, uma sondagem, uma página de wiki ou um anúncio** terminava num erro 500 e
+  deixava uma linha sem texto na base de dados. Os cinco ecrãs voltam a criar o seu conteúdo.
+- **Moderação do fórum**: a permissão de eliminar aplica-se nos subfóruns, onde era recusada por engano.
+- **Mensagens**: uma mensagem pode ser eliminada (a própria, ou com a permissão *Eliminar uma mensagem*); nenhum botão
+  levava lá. O primeiro canal criado altera-se, configura-se e elimina-se como os outros.
+- **Registo de auditoria**: dezasseis ações — sancionar, validar ou levantar uma sanção, banir um endereço… — perdiam os
+  seus detalhes: agora lê-se quem, contra quem e porquê. Eliminar uma pasta no *Monitoring* já não anuncia uma falha
+  quando resultou.
+- **Mensagens automáticas**: uma candidatura, a sua resposta e um convite para um evento apareciam com as suas etiquetas, e
+  a sua ligação não levava a lado nenhum. Sem a permissão de criar uma conversa, um candidato já não a abre: a equipa
+  recebe um aviso do site; uma mensagem a um vendedor segue por email, e o ecrã só a dá como enviada se o foi.
+- **Mensagens**: eliminar uma mensagem apaga também os seus anexos; é possível voltar a entrar num canal eliminado da sua
+  lista.
+- **Eventos**: um membro que já não pode ver um evento deixa de receber o seu lembrete.
+- **Fórum**: o botão *Eliminar* segue a permissão de eliminar, já não a de alterar; um subscritor sem endereço de email
+  recebe o aviso do site.
+- **Site em manutenção**: é possível entrar através de um serviço ligado (Discord, GitHub…), e a janela já não propõe criar
+  uma conta.
+
 ## [1.2.57] — 2026-12-29
 
 ### Segurança
@@ -604,10 +658,11 @@ a iniciar sessão uma vez depois da atualização**: o cookie de sessão muda de
   qualquer pessoa com o direito de leitura — visitantes incluídos: retirados. Publicar uma imagem na galeria só exigia o
   direito de ver o álbum.
 - **Os anexos do fórum e das conversas são servidos pelo site**, a quem pode ler o tópico ou a conversa, já não pelo
-  servidor web a quem tivesse o seu endereço. Uma imagem ou um PDF é mostrado, tudo o resto é transferido; um anexo que
-  um navegador executaria é recusado no envio. No Apache, o `upload/.htaccess` incluído trata disso; no nginx ou no
-  Caddy, copia para a configuração do teu servidor a regra que bloqueia `upload/forum/` e `upload/talks/` (vê os
-  `nginx.conf` e `Caddyfile` incluídos).
+  servidor web a quem tivesse o seu endereço. Uma imagem ou um PDF é mostrado, tudo o resto é transferido; um anexo
+  que um navegador executaria é recusado no envio. No Apache, o `upload/.htaccess` incluído trata disso (um site
+  instalado antes da 1.2.55 só o recebe com a versão a seguir à 1.2.57); no nginx ou no Caddy, copia para a
+  configuração do teu servidor a regra que bloqueia `upload/forum/` e `upload/talks/` (vê os `nginx.conf` e
+  `Caddyfile` incluídos).
 - **O que o servidor vai buscar ele próprio** (retransmissão de imagens, feeds RSS, webhooks) fica limitado a endereços
   estritamente públicos, nas portas 80 e 443.
 - **As chaves do Stripe já não se leem em claro** na administração: guardadas cifradas, nunca mais mostradas.

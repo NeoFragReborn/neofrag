@@ -193,4 +193,5 @@ return [
 	'f3754670' => 'Campo modificado.',
 	'2173f759' => 'Editar el campo',
 	'a3a36296' => 'Escrito para %s. Cambia el idioma de la administración para traducir esta oferta; los demás idiomas conservan su texto.',
+	'6623e360' => 'Una nueva candidatura por revisar',
 ];

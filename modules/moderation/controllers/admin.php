@@ -105,10 +105,9 @@ class Admin extends Controller_Module
 				try
 				{
 					(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.private_access', [
-						'report_id' => $id,
-						'admin_id'  => $this->user->id,
 						'target_type' => $report['target_type'],
-						'target_id' => $report['target_id']
+						'target_id'   => $report['target_id'],
+						'details'     => ['report_id' => $id]
 					]);
 				}
 				catch (\Throwable $e) {}
@@ -451,9 +450,9 @@ class Admin extends Controller_Module
 				}
 
 				(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('banlist.ip_added', [
-					'ip'      => $ip,
-					'reason'  => $data['reason'] ?: NULL,
-					'expires' => $expires ?: NULL
+					'target_type' => 'ip',
+					'target_id'   => $ip,
+					'details'     => array_filter(['reason' => $data['reason'] ?: NULL, 'expires' => $expires ?: NULL])
 				]);
 
 				notify($this->lang('IP bannie : %s', $ip));
@@ -472,7 +471,8 @@ class Admin extends Controller_Module
 		$this->db->where('ban_id', (int)$ban['ban_id'])->delete('nf_ip_banlist');
 
 		(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('banlist.ip_removed', [
-			'ip' => $ban['ip']
+			'target_type' => 'ip',
+			'target_id'   => $ban['ip']
 		]);
 
 		notify($this->lang('IP retirée de la banlist : %s', $ban['ip']));

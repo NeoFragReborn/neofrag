@@ -25,6 +25,7 @@ require_once __DIR__.'/outil.php';
 const NF_DEMO_REGLAGES_EXCLUS = [
     'nf_cron_key'               => "la clé du cron : sans elle, la remise à zéro s'auto-détruit",
     'nf_monitoring_check_url'   => 'origine des mises à jour du cœur, propre à chaque site',
+    'nf_gardes_version'         => "l'état de l'installation : les gardes du serveur déjà vues par cette version",
     'nf_migrations_version'     => "l'état de l'installation : figé, chaque remise à zéro le ramènerait au jour de l'instantané",
     'nf_smtp_host'              => "le serveur d'envoi du site",
     'nf_smtp_username'          => "le compte d'envoi",

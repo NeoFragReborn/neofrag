@@ -196,29 +196,22 @@ class Ajax extends Controller_Module
 				@rename($provisoire, $dossier.'/'.$nom.'.'.NF_RELAIS_FORMATS[$info[2]]);
 			}
 
-			// Le ménage, de temps en temps. Une image encore affichée est reprise chaque semaine au plus (dix minutes
-			// pour un aperçu de direct) : un fichier de plus de trente jours n'est plus affiché nulle part.
-			if (random_int(1, 100) === 1)
-			{
-				foreach (glob($dossier.'/*') ?: [] as $ancien)
-				{
-					if (filemtime($ancien) < time() - 2592000)
-					{
-						@unlink($ancien);
-					}
-				}
-			}
+			$this->_menage_relais($dossier);
 		}
 
 		$this->_image($donnees, $info['mime'], 600);
 	}
+
+	/** Le nombre de tuiles de carte gardées sur le disque (une centaine de Mo au plus). */
+	private const TUILES_GARDEES = 5000;
 
 	/**
 	 * `ajax/user/tuile/<zoom>/<x>/<y>` — une tuile de la carte des lieux (js/places.js), que le site va chercher
 	 * lui-même chez OpenStreetMap : le navigateur du visiteur ne parle qu'au site. Gardée sept jours, comme le
 	 * demandent les règles d'usage des tuiles d'OpenStreetMap (operations.osmfoundation.org/policies/tiles),
 	 * qui exigent aussi un agent qui nomme l'application. L'hôte est fixe et les trois nombres vérifiés :
-	 * personne ne fait télécharger au serveur autre chose qu'une tuile.
+	 * personne ne fait télécharger au serveur autre chose qu'une tuile. Sans carte des lieux sur le site, rien ; et chaque
+	 * réseau n'a droit qu'à six cents tuiles neuves par dix minutes : un robot remplissait le disque (2026-12-29).
 	 */
 	public function _tuile($zoom, $x, $y)
 	{
@@ -226,7 +219,7 @@ class Ajax extends Controller_Module
 		$x    = (int) $x;
 		$y    = (int) $y;
 
-		if ($zoom < 0 || $zoom > 19 || $x < 0 || $y < 0 || $x >= 2 ** $zoom || $y >= 2 ** $zoom)
+		if (!$this->module('places') || $zoom < 0 || $zoom > 19 || $x < 0 || $y < 0 || $x >= 2 ** $zoom || $y >= 2 ** $zoom)
 		{
 			http_response_code(404);
 			exit;
@@ -238,6 +231,19 @@ class Ajax extends Controller_Module
 		{
 			$this->_image($donnees, 'image/png', 604800);
 		}
+
+		$limite = new \NF\NeoFrag\Libraries\Rate_Limit($this);
+		$cle    = 'tuiles:'.\NF\NeoFrag\Libraries\Rate_Limit::bloc_ip();
+		$essais = $limite->check($cle);
+
+		if (!$essais['allowed'])
+		{
+			http_response_code(429);
+			header('Retry-After: '.(int) $essais['retry_after']);
+			exit;
+		}
+
+		$limite->hit($cle, 600, 600, 600);
 
 		$donnees = nf_fetch_public_url('https://tile.openstreetmap.org/'.$zoom.'/'.$x.'/'.$y.'.png', 6, 1048576, 'NeoFrag-Reborn/'.NEOFRAG_VERSION.' (carte des lieux ; +'.site_origin().')');
 		$info    = $donnees !== NULL ? @getimagesizefromstring($donnees) : FALSE;
@@ -256,9 +262,48 @@ class Ajax extends Controller_Module
 			{
 				@rename($provisoire, $fichier);
 			}
+
+			$this->_menage_relais(dirname($fichier));
 		}
 
 		$this->_image($donnees, 'image/png', 604800);
+	}
+
+	/**
+	 * Le ménage du relais, de temps en temps. Une image encore affichée est reprise chaque semaine au plus (dix minutes pour
+	 * un aperçu de direct) : un fichier de plus de trente jours n'est plus affiché nulle part. Et les tuiles des cartes ne
+	 * dépassent pas TUILES_GARDEES, les plus anciennes partant d'abord : la limite par réseau laissait encore un robot
+	 * patient remplir le disque.
+	 */
+	private function _menage_relais(string $dossier): void
+	{
+		if (random_int(1, 100) !== 1)
+		{
+			return;
+		}
+
+		$tuiles = [];
+
+		foreach (glob($dossier.'/*') ?: [] as $ancien)
+		{
+			$date = (int) @filemtime($ancien);
+
+			if ($date < time() - 2592000)
+			{
+				@unlink($ancien);
+			}
+			else if (str_starts_with(basename($ancien), 'tuile-'))
+			{
+				$tuiles[$ancien] = $date;
+			}
+		}
+
+		asort($tuiles);
+
+		foreach (array_slice(array_keys($tuiles), 0, max(0, count($tuiles) - self::TUILES_GARDEES)) as $ancienne)
+		{
+			@unlink($ancienne);
+		}
 	}
 
 	/** Une image, puis la fin de la requête. */
@@ -302,7 +347,7 @@ class Ajax extends Controller_Module
 										->color('link')
 										->modal_ajax('ajax/user/lost-password')
 						)
-						->button_if($this->config->nf_registration_status, $this->button()
+						->button_if($this->config->nf_registration_status && !$this->config->nf_maintenance, $this->button()
 																				->title($this->lang('Créer un compte'))
 																				->color('secondary')
 																				->modal_ajax('ajax/user/register')
@@ -332,7 +377,7 @@ class Ajax extends Controller_Module
 
 		return $this->form2('login')
 					->modal('Se connecter', 'fas fa-sign-in-alt')
-					->button_prepend_if($this->config->nf_registration_status, $this->button()
+					->button_prepend_if($this->config->nf_registration_status && !$this->config->nf_maintenance, $this->button()
 																					->title($this->lang('Créer un compte'))
 																					->color('secondary')
 																					->modal_ajax('ajax/user/register')

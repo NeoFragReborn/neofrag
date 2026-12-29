@@ -70,7 +70,6 @@ return [
 	'f791be20' => 'Zu viele Meldungen. Versuche es in %d Sekunden erneut.',
 	'f75afd2c' => 'Nachricht den Administratoren gemeldet. Danke.',
 	'22747cc0' => 'Nachrichten',
-	'809219b3' => 'Neue Aktivität',
 	'07343af7' => 'Eine Unterhaltung erstellen',
 	'4d7c496d' => 'Alle Unterhaltungen moderieren',
 	'91e3bd96' => 'Derzeit keine Meldung.',
@@ -123,7 +122,6 @@ return [
 	'18874ad9' => 'System',
 	'6958ab6a' => 'Teilnehmer',
 	'66d26b7f' => 'Wiederherstellen',
-	'3d83137a' => 'Neues Thema',
 	'99a8bf5e' => '<b>GIF</b>: Kopiere den Link eines GIFs von %s oder %s und füge ihn hier ein. Er wird als Bild angezeigt.',
 	'b8124b7d' => 'Datei nicht lesbar',
 	'f6638f8a' => 'Leere Datei',
@@ -143,4 +141,5 @@ return [
 	'4c523dac' => 'Diese Nachricht wurde gemeldet: Sie kann nicht gelöscht werden, bevor die Moderation sie geprüft hat.',
 	'db202fcf' => 'Für %s geschrieben. Wechsle die Sprache der Verwaltung, um diesen Raum zu übersetzen; die anderen Sprachen behalten ihren Text.',
 	'eb78cff1' => 'Beschreibung',
+	'7cf7d9b6' => 'Du kannst in diesem Kanal nicht schreiben.',
 ];

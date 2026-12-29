@@ -217,7 +217,7 @@ class Url extends Core
 					$this	->config('nf_maintenance', FALSE, 'bool')
 							->config('nf_maintenance_opening', '');
 				}
-				else if (!$this->user->admin && !preg_match('#(ajax/user/(lost-password|login|auth)|user/lost-password/[a-z0-9]+|user/logout)#', $this->url->request))
+				else if (!$this->user->admin && !self::ouverte_en_maintenance((string) $this->url->request))
 				{
 					header('HTTP/1.0 503 Service Unavailable');
 
@@ -228,10 +228,16 @@ class Url extends Core
 						header('Retry-After: '.$opening->timezone('UTC')->format('D, d M Y H:i:s \G\M\T'));
 					}
 
-					if (!$this->url->ajax_header)
+					// Une requête de script s'arrête là. Elle passait jusqu'au module demandé, et ce qu'il rendait partait dans
+					// la réponse : un simple en-tête ouvrait le site fermé, lecture et envoi de formulaires (2026-12-29).
+					if ($this->url->ajax_header)
 					{
-						$segments('settings/maintenance');
+						header('Content-Type: application/json; charset=UTF-8');
+						header('X-NF-Maintenance: 1');
+						exit((string) json_encode(['maintenance' => TRUE]));
 					}
+
+					$segments('settings/maintenance');
 				}
 			}
 
@@ -502,9 +508,19 @@ class Url extends Core
 		$this->trigger('output', $output);
 	}
 
+	/**
+	 * Ce qui reste ouvert pendant une maintenance : se connecter (un administrateur doit pouvoir revenir), le mot de passe
+	 * oublié, par un service relié (`user/auth/discord`, où il revient aussi), se déconnecter. L'adresse ENTIÈRE est jugée, avec son préfixe de langue : le motif se contentait d'y figurer
+	 * quelque part, et `forum/user/logout` passait (2026-12-29).
+	 */
+	public static function ouverte_en_maintenance(string $request): bool
+	{
+		return (bool) preg_match('#^(?:[a-z]{2}/)?(?:ajax/user/(?:login|auth|lost-password(?:/[a-z0-9]+)?)|user/lost-password/[a-z0-9]+|user/auth/(?!unlink$)[a-z0-9-]+|user/logout)$#', $request);
+	}
+
 	public function query($query = [])
 	{
-		if (method_exists($query, '__toArray'))
+		if (is_object($query) && method_exists($query, '__toArray'))
 		{
 			$query = $query->__toArray();
 		}

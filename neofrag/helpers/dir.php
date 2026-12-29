@@ -58,7 +58,18 @@ function dir_scan($dirs = '.', $callback = NULL, $dir_callback = NULL): array
 
 function dir_remove($directory): void
 {
-	dir_scan($directory, 'unlink', 'dir_remove');
+	// Un lien se retire ; ce qu'il désigne, souvent hors du site, ne se touche pas (2026-12-29).
+	if (is_link($directory))
+	{
+		unlink($directory);
+		return;
+	}
+
+	foreach (array_diff(is_dir($directory) ? (scandir($directory) ?: []) : [], ['.', '..']) as $nom)
+	{
+		is_dir($chemin = $directory.'/'.$nom) && !is_link($chemin) ? dir_remove($chemin) : unlink($chemin);
+	}
+
 	rmdir($directory);
 }
 

@@ -20,7 +20,7 @@ declare(strict_types=1);
  * jeton tiré au hasard —, puis en les demandant :
  *   1. chaque dossier interdit refuse sa sonde (`config/`, `logs/`, `install/`…) ;
  *   2. `upload/` sert un fichier texte, mais n'exécute jamais un script ; les pièces jointes des membres
- *      (`upload/forum/`, `upload/talks/`) ne se servent pas directement — le site les donne lui-même ;
+ *      (`upload/forum/`, `upload/talks/`, `upload/files/`) ne se servent pas directement — le site les donne lui-même ;
  *   3. chaque extension interdite (`.sql`, `.md`…) et chaque fichier interdit par son nom
  *      (`package.json`, `Caddyfile`…) est refusé ;
  *   4. aucun script PHP autre que `index.php` à la racine ne s'exécute — ni ailleurs dans l'arbre, ni

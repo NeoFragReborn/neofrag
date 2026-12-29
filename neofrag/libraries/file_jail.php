@@ -50,6 +50,23 @@ class File_Jail
 	}
 
 	/**
+	 * L'entrée $rel elle-même, pour la SUPPRIMER : son dossier est résolu, son nom gardé tel quel, donc un lien reste un lien
+	 * au lieu de devenir ce qu'il désigne. NULL hors de $root, et pour $root lui-même (chemin vide, `.`, `modules/..`).
+	 */
+	public static function entree(string $root, string $rel): ?string
+	{
+		$rel = trim(str_replace('\\', '/', $rel), '/');
+		$nom = basename($rel);
+
+		if (in_array($nom, ['', '.', '..'], TRUE) || ($dossier = self::resolve($root, dirname($rel))) === NULL)
+		{
+			return NULL;
+		}
+
+		return $dossier.'/'.$nom;
+	}
+
+	/**
 	 * Vrai si $abs tombe dans une zone protégée (refus lecture ET écriture). $protected = chemins
 	 * relatifs au root (ex. ['config', 'logs', 'backups']).
 	 */

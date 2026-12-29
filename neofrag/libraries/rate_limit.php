@@ -132,6 +132,18 @@ class Rate_Limit extends Library
 	}
 
 	/**
+	 * Les en-têtes d'où lire l'adresse du visiteur, selon le relais déclaré.
+	 *
+	 * @return list<string>
+	 */
+	public static function entetes_du_relais(mixed $relais): array
+	{
+		$ordinaires = ['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP'];
+
+		return is_string($relais) && strtolower($relais) === 'cloudflare' ? ['HTTP_CF_CONNECTING_IP', ...$ordinaires] : $ordinaires;
+	}
+
+	/**
 	 * Helper pour récupérer l'IP du client (gère proxy/CDN).
 	 */
 	public static function client_ip()
@@ -140,10 +152,12 @@ class Rate_Limit extends Library
 		// proxy (X-Forwarded-For, CF-Connecting-IP, X-Real-IP) sont spoofables par le
 		// client et permettraient de contourner le rate limiting et la banlist IP.
 		// Ne les lire que derrière un proxy de confiance qui les réécrit :
-		// define('NEOFRAG_TRUSTED_PROXY', TRUE) dans config/neofrag.php.
+		// define('NEOFRAG_TRUSTED_PROXY', TRUE) dans config/neofrag.php, ou 'cloudflare' derrière Cloudflare : lui seul
+		// écrit CF-Connecting-IP, que nginx ou Caddy laissent passer tel que le visiteur l'a envoyé — il changeait
+		// d'adresse à chaque requête (2026-12-29).
 		if (defined('NEOFRAG_TRUSTED_PROXY') && NEOFRAG_TRUSTED_PROXY)
 		{
-			foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP'] as $h)
+			foreach (self::entetes_du_relais(NEOFRAG_TRUSTED_PROXY) as $h)
 			{
 				if (!empty($_SERVER[$h]))
 				{

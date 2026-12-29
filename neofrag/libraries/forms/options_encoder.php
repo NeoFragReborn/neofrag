@@ -21,7 +21,7 @@ class Options_Encoder
 {
 	public static function encode($data): string
 	{
-		if ((is_string($data) || is_object($data)) && method_exists($data, '__toArray'))
+		if (is_object($data) && method_exists($data, '__toArray'))
 		{
 			$data = $data->__toArray();
 		}
@@ -29,7 +29,7 @@ class Options_Encoder
 		array_walk($data, function(&$value, $key){
 			if (is_object($value))
 			{
-				$value = method_exists($value, '__toArray') ? $value->__toArray() : [(string)$value];
+				$value = is_object($value) && method_exists($value, '__toArray') ? $value->__toArray() : [(string)$value];
 			}
 
 			$value = array_merge([$key], array_map('utf8_html_entity_decode', (array)$value));

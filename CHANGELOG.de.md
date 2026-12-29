@@ -13,6 +13,66 @@ Michaël BILCOT und Jérémy VALENTIN — ein Open-Source-Projekt unter der Lize
 
 ---
 
+## [1.2.58] — 2026-12-29
+
+### Sicherheit
+
+- **Eine Möglichkeit, die Website über eine einfache Suche eine ihrer Dateien laden zu lassen**, ist geschlossen: Ein von
+  einem Besucher eingegebener Text diente PHP als Klassenname. Kein Missbrauch bekannt, und keine mitgelieferte Datei
+  war auf diese Weise gefährlich.
+- **Nachrichten**: Die Rechte *Lesen*, *Schreiben* und *Unterhaltung erstellen* ließen sich in der Verwaltung einstellen,
+  wurden aber nicht angewendet. Jetzt gelten sie, auf den Seiten, in der Suche, in den Benachrichtigungen und Widgets.
+  Die Aktualisierung gewährt sie den Mitgliedern, die behalten, was sie schon konnten; eine bereits eingestellte
+  Verweigerung wird wirksam. Ein ehemaliger Administrator findet den Teamkanal nicht mehr über die Suche und erhält
+  auch keine Benachrichtigungen mehr daraus.
+- **Das Herunterladen einer Sicherung** verlangt das Webmaster-Passwort und wird im Audit-Protokoll vermerkt.
+- **Anmeldung**: Wer sich in seinem eigenen Konto anmeldet, setzt die für die IP-Adresse gezählten Versuche nicht mehr
+  zurück; ein Benutzername darf nicht mehr wie eine E-Mail-Adresse aussehen (die eines anderen Mitglieds hinderte
+  dieses an der Anmeldung).
+- **Website in Wartung**: Eine Skriptanfrage (AJAX) wird wie eine Seite abgewiesen; bisher kam sie durch.
+- **Apache: Die `.htaccess` bereits installierter Websites wird endlich aktualisiert.** Die über mehrere Versionen
+  hinzugekommenen Schutzregeln (Anhänge, Dokumentation, versteckte Ordner) erreichten nur neue Installationen, anders
+  als diese Hinweise es ankündigten. Eine nicht veränderte Datei wird ersetzt; eine angepasste bleibt, wie sie ist, und
+  das *Monitoring* nennt die fehlenden Regeln.
+- **Im *Monitoring* bearbeitete Dateien**: Die vorherige Version blieb neben der Datei liegen und war über ihre Adresse
+  lesbar. Sie wird jetzt in `backups/editeur/` aufbewahrt, alte Kopien werden dorthin verschoben. Unter nginx oder
+  Caddy fügen Sie `nfbak` und `nftmp` zu den abgewiesenen Endungen hinzu (siehe mitgelieferte `nginx.conf` und
+  `Caddyfile`).
+- **Website hinter einem Proxy**: Dem Header von Cloudflare wird nur vertraut, wenn `NEOFRAG_TRUSTED_PROXY` den Wert
+  `'cloudflare'` hat. Liegt Ihre Website mit dem Wert `TRUE` hinter Cloudflare, ändern Sie ihn in `config/neofrag.php`.
+- **Geschützte Inhalte**: Ein Forenbeitrag, den man nicht lesen darf, lässt sich nicht mehr melden (sein Text wurde in
+  die Moderationswarteschlange kopiert); ein Abonnent ohne Zugriff auf ein Thema erhält keine Benachrichtigungen mehr
+  dazu; das Widget *Veranstaltungen* mit einem geschützten Typ wird nicht mehr allen gezeigt; das Widget *Kanal*
+  verbirgt die Nachrichten eines unsichtbar gesperrten Mitglieds.
+- **Formulare**: Eine Liste oder ein Optionsfeld akzeptiert nur noch die angebotenen Werte.
+- **Karte der Orte**: Die Weiterleitung der Kartenbilder ist pro Netzwerk begrenzt und endet, wenn die Karte nicht
+  installiert ist.
+- **Ankündigungen an Discord und verbundene Dienste**: Ein Thema in einer geschützten Kategorie oder ein Kommentar zu einem
+  geschützten Inhalt sendet seinen Titel nicht mehr dorthin.
+- **Dateiverwaltung im *Monitoring***: Das Löschen eines symbolischen Links löschte den Ordner, auf den er zeigt.
+
+### Behoben
+
+- **Das Erstellen eines Artikels, einer Blog-Kategorie, einer Umfrage, einer Wiki-Seite oder einer Kleinanzeige** endete
+  mit einem Fehler 500 und hinterließ eine Zeile ohne Text in der Datenbank. Alle fünf Seiten legen ihren Inhalt wieder an.
+- **Forenmoderation**: Das Löschrecht gilt auch in Unterforen, wo es zu Unrecht verweigert wurde.
+- **Nachrichten**: Eine Nachricht lässt sich löschen (die eigene, oder mit dem Recht *Nachricht löschen*); bisher führte
+  kein Knopf dorthin. Der zuerst erstellte Kanal lässt sich wie die anderen bearbeiten, einstellen und löschen.
+- **Audit-Protokoll**: Sechzehn Aktionen — Sanktion verhängen, bestätigen oder aufheben, Adresse sperren… — verloren ihre
+  Einzelheiten: Jetzt steht dort, wer, gegen wen und warum. Das Löschen eines Ordners im *Monitoring* meldet keinen
+  Fehlschlag mehr, wenn es gelungen ist.
+- **Automatische Nachrichten**: Eine Bewerbung, ihre Antwort und eine Einladung zu einer Veranstaltung wurden mit ihren Tags
+  angezeigt, und ihr Link führte nirgendwohin. Ohne das Recht, eine Unterhaltung zu erstellen, öffnet ein Bewerber keine
+  mehr: Das Team erhält eine Benachrichtigung der Website; eine Nachricht an einen Verkäufer geht per E-Mail, und der
+  Bildschirm meldet sie nur dann als gesendet, wenn sie es ist.
+- **Nachrichten**: Das Löschen einer Nachricht löscht auch ihre Anhänge; einem aus der eigenen Liste entfernten Kanal kann
+  man wieder beitreten.
+- **Veranstaltungen**: Wer eine Veranstaltung nicht mehr sehen darf, erhält auch keine Erinnerung mehr daran.
+- **Forum**: Der Knopf *Löschen* folgt dem Löschrecht, nicht mehr dem Bearbeitungsrecht; ein Abonnent ohne E-Mail-Adresse
+  erhält die Benachrichtigung der Website.
+- **Website in Wartung**: Die Anmeldung über einen verbundenen Dienst (Discord, GitHub…) ist möglich, und das Fenster
+  bietet nicht mehr an, ein Konto zu erstellen.
+
 ## [1.2.57] — 2026-12-29
 
 ### Sicherheit
@@ -638,9 +698,9 @@ mit HTTPS meldet sich nach dem Update jeder einmal neu an**: Das Sitzungscookie 
 - **Die Anhänge des Forums und der Unterhaltungen werden von der Website ausgeliefert**, an jeden, der das Thema oder
   die Unterhaltung lesen kann, nicht mehr vom Webserver an jeden, der ihre Adresse hatte. Ein Bild oder ein PDF wird
   angezeigt, alles andere heruntergeladen; ein Anhang, den ein Browser ausführen würde, wird beim Hochladen abgelehnt.
-  Unter Apache übernimmt das mitgelieferte `upload/.htaccess` das; unter nginx oder Caddy kopiere die Regel, die
-  `upload/forum/` und `upload/talks/` sperrt, in deine Serverkonfiguration (siehe die mitgelieferten `nginx.conf` und
-  `Caddyfile`).
+  Unter Apache übernimmt das mitgelieferte `upload/.htaccess` das (eine vor der 1.2.55 installierte Website erhält es
+  erst mit der Version nach der 1.2.57); unter nginx oder Caddy kopiere die Regel, die `upload/forum/` und
+  `upload/talks/` sperrt, in deine Serverkonfiguration (siehe die mitgelieferten `nginx.conf` und `Caddyfile`).
 - **Was der Server selbst abruft** (Bild-Relay, RSS-Feeds, Webhooks), ist auf streng öffentliche Adressen beschränkt,
   auf den Ports 80 und 443.
 - **Die Stripe-Schlüssel sind in der Verwaltung nicht mehr im Klartext lesbar**: verschlüsselt gespeichert, nie wieder

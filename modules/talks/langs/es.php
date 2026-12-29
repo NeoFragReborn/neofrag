@@ -70,7 +70,6 @@ return [
 	'f791be20' => 'Demasiados reportes. Inténtalo de nuevo en %d segundos.',
 	'f75afd2c' => 'Mensaje reportado a los administradores. Gracias.',
 	'22747cc0' => 'Mensajes',
-	'809219b3' => 'Nueva actividad',
 	'07343af7' => 'Crear una conversación',
 	'4d7c496d' => 'Moderar todas las conversaciones',
 	'91e3bd96' => 'Ningún reporte por el momento.',
@@ -123,7 +122,6 @@ return [
 	'18874ad9' => 'Sistema',
 	'6958ab6a' => 'Participantes',
 	'66d26b7f' => 'Restaurar',
-	'3d83137a' => 'Nuevo tema',
 	'99a8bf5e' => '<b>GIF</b>: copia el enlace de un GIF desde %s o %s y pégalo aquí. Se mostrará como imagen.',
 	'b8124b7d' => 'Archivo ilegible',
 	'f6638f8a' => 'Archivo vacío',
@@ -143,4 +141,5 @@ return [
 	'4c523dac' => 'Este mensaje ha sido denunciado: no se puede eliminar hasta que la moderación lo haya revisado.',
 	'db202fcf' => 'Escrito para %s. Cambia el idioma de la administración para traducir esta sala; los demás idiomas conservan su texto.',
 	'eb78cff1' => 'Descripción',
+	'7cf7d9b6' => 'No puedes escribir en este canal.',
 ];

@@ -1327,7 +1327,8 @@ class Index extends Controller_Module
 				notify($this->lang('Votre compte %s est lié : vous pourrez vous connecter avec lui.', $authenticator->info()->title));
 				redirect('user/auth');
 			}
-			else if ($this->config->nf_registration_status)
+			// Pendant une maintenance, seuls les comptes existants entrent par là (Url::ouverte_en_maintenance()).
+			else if ($this->config->nf_registration_status && !$this->config->nf_maintenance)
 			{
 				// Le site a un règlement : il s'accepte AVANT que le compte soit créé, comme par le formulaire
 				// d'inscription. Le compte externe créait le membre aussitôt, sans le montrer (2026-10-04).
@@ -1766,7 +1767,7 @@ class Index extends Controller_Module
 			redirect();
 		}
 
-		if (!$this->db->from('nf_user')->where('email', $email)->where('deleted', FALSE)->where('id <>', $user_id)->empty())
+		if (\NF\Modules\User\User::adresse_prise($email, $user_id))
 		{
 			notify($this->lang('Cette adresse est déjà utilisée par un autre compte : ton adresse ne change pas.'), 'danger');
 		}

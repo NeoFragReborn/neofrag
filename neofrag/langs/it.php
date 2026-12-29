@@ -688,4 +688,9 @@ return [
 	'bf42b3a0' => 'I colori originali del tema: accento %s, sfondo %s, testo %s.',
 	'becfae44' => 'Scegli la mia lingua',
 	'f538ecc8' => 'Questa versione di NeoFrag richiede PHP %s o successivo. L’amministratore del sito deve cambiare la versione di PHP nelle impostazioni del suo hosting.',
+	'da8f80d6' => 'Estensione reimpostata',
+	'1f480e37' => 'Backup scaricato',
+	'1a2edad4' => 'Account inattivo cancellato',
+	'f0c06ee7' => 'Email di password dimenticata non inviata',
+	'7952f184' => 'Il sito è in manutenzione: riprovate più tardi.',
 ];

@@ -312,4 +312,8 @@ return [
 	'03eece5a' => 'Gesamt',
 	'768d6b31' => 'Frei',
 	'66a2d40d' => 'Diese Version benötigt PHP %s oder neuer, diese Website läuft aber mit PHP %s: Ändere zuerst die PHP-Version in den Einstellungen deines Hostings.',
+	'f674c6e1' => 'Die Datei %s stammt aus einer alten Version und konnte nicht ersetzt werden: Prüfen Sie die Schreibrechte oder kopieren Sie %s hinein',
+	'd0953241' => 'Der von Ihnen angepassten Datei %s fehlen Schutzregeln: Übernehmen Sie aus %s die Regeln %s',
+	'02861fcd' => 'Die vorherige Version konnte nicht in %s aufbewahrt werden: Es wurde nichts geändert.',
+	'97bdc25e' => 'Eine alte Dateikopie, über ihre Adresse lesbar, konnte nicht verschoben werden: Löschen Sie sie oder prüfen Sie die Schreibrechte (%2$s)|%1$d alte Dateikopien, über ihre Adresse lesbar, konnten nicht verschoben werden: Löschen Sie sie oder prüfen Sie die Schreibrechte (%2$s)',
 ];

@@ -527,6 +527,11 @@ class Forum extends Module
 				continue; // Déjà notifié via mention
 			}
 
+			if ((string) $subscriber['email'] === '')
+			{
+				continue; // Inscrit par un service, sans adresse : il a la cloche
+			}
+
 			// Le membre qui ne veut plus de courriel pour les réponses (préférences, chantier A, étape A4).
 			if ($notifications && !$notifications->veut((int) $subscriber['user_id'], 'forum_reply', 'email'))
 			{

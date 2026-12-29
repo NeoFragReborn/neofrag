@@ -84,6 +84,7 @@ return [
 	'0e9bdc93' => 'Initialisierung der Datenbank fehlgeschlagen: %s',
 	'be822a34' => 'Der Name der Website ist erforderlich.',
 	'cd9e2666' => 'Der Benutzername des Administrators ist erforderlich.',
+	'bc0d9a9d' => 'Ein Benutzername darf keine E-Mail-Adresse sein',
 	'83a039af' => 'Ungültige E-Mail-Adresse.',
 	'efdb97e8' => 'Das Passwort muss mindestens 8 Zeichen lang sein.',
 	'1981934c' => 'Die beiden Passwörter stimmen nicht überein.',

@@ -72,7 +72,6 @@ return [
 	'f791be20' => 'Too many reports. Try again in %d seconds.',
 	'f75afd2c' => 'Message reported to the administrators. Thank you.',
 	'22747cc0' => 'Messages',
-	'809219b3' => 'New activity',
 	'07343af7' => 'Create a conversation',
 	'4d7c496d' => 'Moderate all conversations',
 	'91e3bd96' => 'No report for now.',
@@ -125,7 +124,6 @@ return [
 	'18874ad9' => 'System',
 	'6958ab6a' => 'Participants',
 	'66d26b7f' => 'Restore',
-	'3d83137a' => 'New topic',
 	'99a8bf5e' => '<b>GIF</b>: copy the link of a GIF from %s or %s and paste it here. It will be shown as an image.',
 	'b8124b7d' => 'Unreadable file',
 	'f6638f8a' => 'Empty file',
@@ -145,4 +143,5 @@ return [
 	'4c523dac' => 'This message has been reported: it cannot be deleted until the moderators have reviewed it.',
 	'db202fcf' => 'Written for %s. Switch the admin language to translate this room; the other languages keep their text.',
 	'eb78cff1' => 'Description',
+	'7cf7d9b6' => 'You can’t write in this channel.',
 ];

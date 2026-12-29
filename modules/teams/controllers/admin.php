@@ -163,16 +163,12 @@ class Admin extends Controller_Module
 							->add_rules([
 								'user_id' => [
 									'type'   => 'select',
-									'values' => array_filter(array_map(function($a){
-										return !$a['in_team'] ? $a['user_id'] : NULL;
-									}, $users)),
+									'values' => array_column(array_filter($users, static fn (array $a): bool => !$a['in_team']), 'username', 'user_id'),
 									'rules'  => 'required'
 								],
 								'role_id' => [
 									'type'   => 'select',
-									'values' => array_map(function($a){
-										return $a['role_id'];
-									}, $roles),
+									'values' => array_column($roles, 'title', 'role_id'),
 									'rules'  => 'required'
 								]
 							])
@@ -200,6 +196,10 @@ class Admin extends Controller_Module
 			]);
 
 			refresh();
+		}
+		else if ($erreurs = $form_users->get_errors())
+		{
+			notify((string) reset($erreurs), 'danger');
 		}
 
 		$this	->table()

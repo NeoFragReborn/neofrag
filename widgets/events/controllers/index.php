@@ -41,6 +41,12 @@ class Index extends Controller_Widget
 	{
 		if (isset($settings['type_id']) && $settings['type_id'] != 0)
 		{
+			// Un type réservé ne se montre pas, pas même son nom, à qui n'a pas le droit de le voir.
+			if (!$this->access('events', 'access_events_type', (int) $settings['type_id']))
+			{
+				return;
+			}
+
 			$type = $this->db	->select('t.*', 'tl.title')
 								->from('nf_events_types t')
 								->join_lang('nf_events_types_lang tl', 'type_id', 't.type_id', NULL, 'LEFT')

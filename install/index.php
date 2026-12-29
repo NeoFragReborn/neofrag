@@ -288,6 +288,8 @@ function nf_handle_admin(string $config_dir, string $lock): array
 	}
 	if ($username === '') {
 		$errors[] = lang('Le pseudo administrateur est obligatoire.');
+	} elseif (filter_var($username, FILTER_VALIDATE_EMAIL) !== FALSE) {
+		$errors[] = lang('Un identifiant ne peut pas être une adresse email');
 	}
 	if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 		$errors[] = lang('Adresse email invalide.');

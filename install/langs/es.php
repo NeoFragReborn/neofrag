@@ -84,6 +84,7 @@ return [
 	'0e9bdc93' => 'Error al inicializar la base de datos: %s',
 	'be822a34' => 'El nombre del sitio es obligatorio.',
 	'cd9e2666' => 'El nombre de usuario del administrador es obligatorio.',
+	'bc0d9a9d' => 'Un nombre de usuario no puede ser una dirección de correo',
 	'83a039af' => 'Dirección de correo no válida.',
 	'efdb97e8' => 'La contraseña debe tener al menos 8 caracteres.',
 	'1981934c' => 'Las dos contraseñas no coinciden.',

@@ -1177,8 +1177,10 @@ class Admin extends Controller_Module
 
 	public function _backup_download($filename)
 	{
-		// Une sauvegarde contient la base entière, comptes et empreintes de mots de passe compris.
+		// Une sauvegarde contient la base entière, comptes et empreintes de mots de passe compris, et config/ : le mot de
+		// passe webmaster, comme pour la supprimer ou la restaurer. Une session volée l'emportait sans lui (2026-12-29).
 		$this->_demo_refuse();
+		$this->_require_sudo();
 
 		// L'URL porte le timestamp seul (le placeholder {url_title} = [a-z0-9-] n'accepte pas le point
 		// de « .zip ») ; on reconstruit le vrai nom de fichier .zip côté serveur.
@@ -1191,6 +1193,8 @@ class Admin extends Controller_Module
 			notify($this->lang('Sauvegarde introuvable.'), 'danger');
 			redirect('admin/monitoring');
 		}
+
+		(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('monitoring.sauvegarde.telechargee', ['target_type' => 'backup', 'target_id' => basename($file)]);
 
 		header('Content-Type: application/zip');
 		header('Content-Disposition: attachment; filename="'.basename($file).'"');

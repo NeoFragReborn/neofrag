@@ -193,4 +193,5 @@ return [
 	'f3754670' => 'Feld geändert.',
 	'2173f759' => 'Feld bearbeiten',
 	'a3a36296' => 'Für %s geschrieben. Wechsle die Sprache der Verwaltung, um dieses Angebot zu übersetzen; die anderen Sprachen behalten ihren Text.',
+	'6623e360' => 'Eine neue Bewerbung zu prüfen',
 ];

@@ -239,7 +239,7 @@ class Array_ extends Library implements \Iterator, \ArrayAccess
 		array_walk($this->_array, function(&$a, $key) use (&$callback){
 			if (is_string($callback))
 			{
-				if ((is_string($a) || is_object($a)) && method_exists($a, $callback))
+				if (is_object($a) && method_exists($a, $callback))
 				{
 					$a = $a->$callback();
 				}
@@ -270,7 +270,7 @@ class Array_ extends Library implements \Iterator, \ArrayAccess
 			}
 
 			$this->_array = array_filter($this->_array, function($a, $key) use (&$callback, $not){
-				return (method_exists($a, $callback) ? $a->$callback($key) : $callback($a, $key)) == !$not;
+				return (is_object($a) && method_exists($a, $callback) ? $a->$callback($key) : $callback($a, $key)) == !$not;
 			}, ARRAY_FILTER_USE_BOTH);
 		}
 		else if ($callback)
@@ -339,7 +339,7 @@ class Array_ extends Library implements \Iterator, \ArrayAccess
 		if ($recursive)
 		{
 			array_walk_recursive($array, function(&$item){
-				if ((is_string($item) || is_object($item)) && method_exists($item, '__toArray'))
+				if (is_object($item) && method_exists($item, '__toArray'))
 				{
 					$item = $item->__toArray();
 				}

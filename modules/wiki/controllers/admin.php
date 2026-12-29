@@ -164,8 +164,7 @@ class Admin extends Controller_Module
 			if ($is_new)
 			{
 				$data['user_id'] = $this->user->id;
-				NeoFrag()->db->insert('nf_wiki_pages', $data);
-				$page_id = (int)NeoFrag()->db->driver()->insert_id();
+				$page_id = (int) NeoFrag()->db->insert('nf_wiki_pages', $data);
 			}
 			else
 			{

@@ -117,9 +117,11 @@ class Participants extends Model
 				if ($talks = $this->module('talks'))
 				{
 					$inviter_id = (int)$this->user->id;
-					$content    = '<div class="alert alert-info m-0"><b>'.$this->lang('Message automatique.').'</b><br />'
-						.$this->lang('Vous êtes invité à participer à l\'événement <b>%s</b>.', nf_texte($title)).'<br /><br />'
-						.$this->lang('Pour indiquer votre disponibilité, <a href="%s">cliquez ici</a>.', url('events/'.$event_id.'/'.url_title($title))).'</div>';
+					// Un message de la messagerie est du TEXTE : écrites en HTML, ses balises s'affichaient telles quelles, et le lien
+					// ne menait nulle part (2026-12-29).
+					$content    = nf_texte_depuis_html('<p>'.$this->lang('Message automatique.').'</p><p>'
+						.$this->lang('Vous êtes invité à participer à l\'événement <b>%s</b>.', nf_texte($title)).'</p><p>'
+						.$this->lang('Pour indiquer votre disponibilité, <a href="%s">cliquez ici</a>.', nf_texte(absolute_url('events/'.$event_id.'/'.url_title($title)))).'</p>');
 
 					foreach ($users as $user_id)
 					{

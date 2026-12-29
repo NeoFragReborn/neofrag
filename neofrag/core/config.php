@@ -125,6 +125,7 @@ use NF\NeoFrag\Core;
  * @property mixed $nf_push_vapid_publique
  * @property mixed $nf_push_vapid_privee
  * @property mixed $nf_version
+ * @property mixed $nf_gardes_version
  * @property mixed $nf_migrations_version
  * @property mixed $articles_per_page
  * @property mixed $articles_liste

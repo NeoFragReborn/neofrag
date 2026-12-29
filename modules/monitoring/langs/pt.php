@@ -312,4 +312,8 @@ return [
 	'03eece5a' => 'Total',
 	'768d6b31' => 'Livre',
 	'66a2d40d' => 'Esta versão requer PHP %s ou posterior, e este site usa PHP %s: altera primeiro a versão do PHP nas definições do teu alojamento.',
+	'f674c6e1' => 'O ficheiro %s é de uma versão antiga e não pôde ser substituído: verifique as permissões de escrita ou copie para ele %s',
+	'd0953241' => 'Faltam proteções ao ficheiro %s, que adaptou: copie de %s as regras %s',
+	'02861fcd' => 'Não foi possível guardar a versão anterior em %s: nada foi alterado.',
+	'97bdc25e' => 'Uma cópia antiga de um ficheiro, legível pelo seu endereço, não pôde ser movida: apague-a ou verifique as permissões de escrita (%2$s)|%1$d cópias antigas de ficheiros, legíveis pelo seu endereço, não puderam ser movidas: apague-as ou verifique as permissões de escrita (%2$s)',
 ];

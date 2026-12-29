@@ -87,7 +87,7 @@ $this	->compact()
 			}
 
 			// Succès : finalize login
-			$rateLimit->reset($ipKey);
+			// Le compte seulement, jamais l'adresse IP (cf. login.php).
 			$rateLimit->reset($userKey);
 
 			$this->session->destroy('totp', 'pending_user_id');

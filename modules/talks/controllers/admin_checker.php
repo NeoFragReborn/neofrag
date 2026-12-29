@@ -18,7 +18,7 @@ class Admin_Checker extends Module_Checker
 
 	public function _edit($talk_id, $title)
 	{
-		if ($talk_id > 1 && $talk = $this->model()->check_talk($talk_id, $title))
+		if ($talk = $this->model()->check_talk($talk_id, $title))
 		{
 			return $talk;
 		}
@@ -28,7 +28,10 @@ class Admin_Checker extends Module_Checker
 	{
 		$this->ajax();
 
-		if ($talk_id > 1 && $talk = $this->model()->check_talk($talk_id, $title))
+		// Pas le salon de l'équipe (Admin::index()).
+		$modele = $this->model('talks');
+
+		if ($modele instanceof \NF\Modules\Talks\Models\Talks && ($talk = $modele->check_talk($talk_id, $title)) && ($modele->get_conversation($talk_id)['audience'] ?? '') !== 'staff')
 		{
 			return $talk;
 		}

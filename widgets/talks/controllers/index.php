@@ -26,31 +26,15 @@ class Index extends Controller_Widget
 								. '</div>');
 		}
 
-		// Compter les unread totaux et conversations actives
-		$rows = $this->db->select(	'COUNT(*) as nb_conversations',
-									'COALESCE(SUM(unread), 0) as total_unread'
-								)
-						 ->from('(SELECT t.talk_id, '
-								. '(SELECT COUNT(*) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL AND (p.last_read_at IS NULL OR m.date > p.last_read_at)) as unread '
-								. 'FROM nf_talks t '
-								. 'JOIN nf_talks_participants p ON p.talk_id = t.talk_id '
-								. 'WHERE p.user_id = '.(int)$this->user->id.' '
-								. 'AND p.archived_at IS NULL '
-								. 'AND t.deleted_at IS NULL'
-								. ') sub')
-						 ->row();
+		// Mes conversations et les salons à rejoindre, par le modèle de la messagerie : le widget refaisait ces requêtes à sa
+		// manière, et comptait le salon de l'équipe et les messages d'un membre masqué (2026-12-29).
+		$modele        = $this->_messagerie();
+		$conversations = $modele ? $modele->get_my_conversations((int) $this->user->id) : [];
+		$publics       = $modele ? $modele->get_public_channels((int) $this->user->id, (bool) $this->access->effective_admin()) : [];
 
-		$nb_conversations = is_array($rows) ? (int)$rows['nb_conversations'] : 0;
-		$total_unread     = is_array($rows) ? (int)$rows['total_unread']     : 0;
-
-		// Public channels accessibles (pour proposer de les rejoindre)
-		$public_count = $this->db	->select('COUNT(*)')
-									->from('nf_talks t')
-									->where('t.type', 'public')
-									->where('t.deleted_at', NULL)
-									->where('t.talk_id NOT IN (SELECT talk_id FROM nf_talks_participants WHERE user_id = '.(int)$this->user->id.' AND archived_at IS NULL)')
-									->row();
-		$public_count = is_array($public_count) ? 0 : (int)$public_count;
+		$nb_conversations = count($conversations);
+		$total_unread     = (int) array_sum(array_column($conversations, 'unread_count'));
+		$public_count     = count(array_filter($publics, static fn (array $salon): bool => empty($salon['is_joined'])));
 
 		$body = '<div class="text-center">';
 
@@ -84,9 +68,12 @@ class Index extends Controller_Widget
 				   . '</small>';
 		}
 
-		$body .= '<a href="'.url('talks/new').'" class="btn btn-sm btn-outline-primary mt-2">'
-			   . icon('fas fa-plus').' '.$this->lang('Nouvelle discussion')
-			   . '</a>';
+		if ($this->access('talks', 'create_conversation'))
+		{
+			$body .= '<a href="'.url('talks/new').'" class="btn btn-sm btn-outline-primary mt-2">'
+				   . icon('fas fa-plus').' '.$this->lang('Nouvelle discussion')
+				   . '</a>';
+		}
 
 		$body .= '</div>';
 
@@ -113,8 +100,10 @@ class Index extends Controller_Widget
 							->where('t.audience', 'all')
 							->where('t.deleted_at', NULL)
 							->row();
+		$modele = $this->_messagerie();
 
-		if (!$salon)
+		// Un membre à qui le salon est fermé (droit « Lire ») ne le voit pas plus ici que dans la messagerie.
+		if (!$salon || ($this->user() && (!$modele || !$modele->user_can_access((int) $salon['talk_id'], (int) $this->user->id, (bool) $this->access->effective_admin()))))
 		{
 			return $this	->panel()
 							->heading($this->lang('Discussion'), 'far fa-comments')
@@ -131,17 +120,33 @@ class Index extends Controller_Widget
 							->body($this->view('salon', ['messages' => NULL, 'lien' => $lien]));
 		}
 
-		$messages = array_reverse($this->db	->select('m.message_id', 'm.user_id', 'm.message', 'm.date', 'u.username')
-											->from('nf_talks_messages m')
-											->join('nf_user u', 'u.id = m.user_id AND u.deleted = "0"', 'INNER')
-											->where('m.talk_id', (int) $salon['talk_id'])
-											->where('m.deleted_at', NULL)
-											->order_by('m.message_id DESC')
-											->limit(4)
-											->get());
+		$this->db	->select('m.message_id', 'm.user_id', 'm.message', 'm.date', 'u.username')
+					->from('nf_talks_messages m')
+					->join('nf_user u', 'u.id = m.user_id AND u.deleted = "0"', 'INNER')
+					->where('m.talk_id', (int) $salon['talk_id'])
+					->where('m.deleted_at', NULL)
+					->order_by('m.message_id DESC')
+					->limit(4);
+
+		// Les messages d'un membre sous shadow ban ne se montrent qu'à lui et aux modérateurs, comme dans la conversation.
+		if ($sans_masques = $this->moderation->condition_sans_masques('m.user_id'))
+		{
+			$this->db->where($sans_masques);
+		}
+
+		$messages = array_reverse($this->db->get());
 
 		return $this	->panel()
 						->heading($titre, 'far fa-comments')
 						->body($this->view('salon', ['messages' => $messages, 'lien' => $lien]));
+	}
+
+	/** Le modèle de la messagerie : lui seul dit qui lit quoi. */
+	private function _messagerie(): ?\NF\Modules\Talks\Models\Talks
+	{
+		$module = $this->module('talks');
+		$modele = $module ? $module->model('talks') : NULL;
+
+		return $modele instanceof \NF\Modules\Talks\Models\Talks ? $modele : NULL;
 	}
 }

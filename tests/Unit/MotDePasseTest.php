@@ -36,4 +36,16 @@ final class MotDePasseTest extends TestCase
 		$this->assertNull(User::mot_de_passe_refuse('cheval-agrafe-batterie'));
 		$this->assertNull(User::mot_de_passe_refuse('Epreuve-2026!x', 'epreuve-externe'));
 	}
+
+	/** On se connecte par son pseudo ou son adresse : l'adresse d'un autre prise pour pseudo les confondait (2026-12-29). */
+	public function test_un_pseudo_ne_peut_pas_etre_une_adresse(): void
+	{
+		$this->assertTrue(User::pseudo_est_une_adresse('alice@exemple.example'));
+		$this->assertTrue(User::pseudo_est_une_adresse(' alice@exemple.example '), 'espaces autour');
+		$this->assertTrue(User::pseudo_est_une_adresse('alice&commat;exemple.example'), 'le formulaire encode la saisie');
+		$this->assertTrue(User::pseudo_est_une_adresse('alice@exemple.example', 'alice'));
+		$this->assertFalse(User::pseudo_est_une_adresse('alice@exemple.example', 'alice@exemple.example'), 'celui que le compte porte déjà');
+		$this->assertFalse(User::pseudo_est_une_adresse('al@ice'));
+		$this->assertFalse(User::pseudo_est_une_adresse('Alice'));
+	}
 }

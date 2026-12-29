@@ -1129,7 +1129,9 @@ INSERT INTO `nf_migrations` (`id`, `name`, `batch`, `applied_at`) VALUES
 
 -- La double authentification sans rejeu : la colonne `totp_last_step` de nf_user.
 -- Cf. migrations/2026_11_02_totp_anti_rejeu.
-('74', '2026_11_02_totp_anti_rejeu', '62', '2026-11-02 00:00:00');
+('74', '2026_11_02_totp_anti_rejeu', '62', '2026-11-02 00:00:00'),
+-- Cf. migrations/2026_12_29_droits_de_la_messagerie.
+('75', '2026_12_29_droits_de_la_messagerie', '63', '2026-12-29 00:00:00');
 
 
 SET FOREIGN_KEY_CHECKS = 1;

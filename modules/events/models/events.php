@@ -322,13 +322,19 @@ class Events extends Model
 		}
 	}
 
-	/** Destinataires d'un rappel : tous les participants SAUF les absents (status 2). */
+	/**
+	 * Destinataires d'un rappel : tous les participants SAUF les absents (status 2), et ceux qui n'ont plus le droit de voir
+	 * ce type d'événement — un joueur sorti de l'équipe en recevait encore le titre et l'adresse (2026-12-29).
+	 */
 	public function reminder_recipients($event_id)
 	{
-		return $this->db	->select('user_id')
-							->from('nf_events_participants')
-							->where('event_id', $event_id)
-							->where('status <>', 2)
-							->get();
+		$type_id      = (int) $this->db->select('type_id')->from('nf_events')->where('event_id', $event_id)->row();
+		$participants = $this->db	->select('user_id')
+									->from('nf_events_participants')
+									->where('event_id', $event_id)
+									->where('status <>', 2)
+									->get();
+
+		return array_values(array_filter($participants, fn ($user_id): bool => (bool) $this->access('events', 'access_events_type', $type_id, NULL, (int) $user_id)));
 	}
 }

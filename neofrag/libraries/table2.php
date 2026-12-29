@@ -52,7 +52,7 @@ class Table2 extends Library
 		{
 			$this->_data = $data->values();
 		}
-		else if (method_exists($data, '__toArray'))
+		else if (is_object($data) && method_exists($data, '__toArray'))
 		{
 			$data = $data->__toArray();
 		}

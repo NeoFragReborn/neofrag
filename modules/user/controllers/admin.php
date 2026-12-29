@@ -585,7 +585,7 @@ class Admin extends Controller_Module
 					? nf_texte($row['target_type']).':'.nf_texte($row['target_id'] ?? '')
 					: '<i class="text-muted">-</i>';
 				$details = $row['details']
-					? '<code style="font-size:11px">'.nf_texte(substr($row['details'], 0, 80)).(strlen($row['details']) > 80 ? '…' : '').'</code>'
+					? $this->_details_du_journal((string) $row['details'])
 					: '<i class="text-muted">-</i>';
 
 				$body .= '<tr>'
@@ -638,8 +638,9 @@ class Admin extends Controller_Module
 						->delete('nf_user_totp_recovery');
 
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('totp.admin_reset', [
-				'target_user_id' => $user_id,
-				'target_username' => $user['username']
+				'target_type' => 'user',
+				'target_id'   => $user_id,
+				'details'     => $user['username']
 			]);
 
 			notify($this->lang('2FA réinitialisé pour %s.', $user['username']));
@@ -665,8 +666,9 @@ class Admin extends Controller_Module
 			$this->_effacer_donnees($user_id);
 
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('user.admin_deleted', [
-				'target_user_id'  => $user_id,
-				'target_username' => $user['username']
+				'target_type' => 'user',
+				'target_id'   => $user_id,
+				'details'     => $user['username']
 			]);
 
 			notify($this->lang('Utilisateur %s supprimé.', $user['username']));
@@ -675,6 +677,16 @@ class Admin extends Controller_Module
 		}
 
 		return $this->form()->display();
+	}
+
+	/** Les détails d'une ligne du journal : le début, et le tout au clic — le motif d'une sanction n'y paraissait jamais. */
+	private function _details_du_journal(string $details): string
+	{
+		$style = ' style="font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere"';
+
+		return mb_strlen($details) <= 80
+			? '<code'.$style.'>'.nf_texte($details).'</code>'
+			: '<details><summary><code'.$style.'>'.nf_texte(mb_substr($details, 0, 80)).'…</code></summary><code'.$style.'>'.nf_texte($details).'</code></details>';
 	}
 
 	public function _edit($user)
@@ -698,7 +710,11 @@ class Admin extends Controller_Module
 			{
 				$this->form()->error($this->lang('Identifiant déjà pris'));
 			}
-			else if (!NeoFrag()->db->from('nf_user')->where('email', $post['email'])->where('deleted', FALSE)->where('id <>', $uid)->empty())
+			else if (\NF\Modules\User\User::pseudo_est_une_adresse((string) $post['username'], (string) $user['username']))
+			{
+				$this->form()->error($this->lang('Un identifiant ne peut pas être une adresse email'));
+			}
+			else if (\NF\Modules\User\User::adresse_prise((string) $post['email'], $uid))
 			{
 				$this->form()->error($this->lang('Adresse email déjà utilisée'));
 			}
@@ -720,8 +736,9 @@ class Admin extends Controller_Module
 								]);
 
 				(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('user.admin_edited', [
-					'target_user_id'  => $uid,
-					'target_username' => $post['username']
+					'target_type' => 'user',
+					'target_id'   => $uid,
+					'details'     => $post['username']
 				]);
 
 				notify($this->lang('Utilisateur modifié.'));

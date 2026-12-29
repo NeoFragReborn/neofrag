@@ -35,6 +35,9 @@ final class EventReminderTest extends HeadlessTestCase
 		// `nf_events_types` ferait échouer l'insertion, et le rappel n'aurait plus d'événement à trouver.
 		$tid = (int) $this->db()->insert('nf_events_types', ['type' => 0, 'color' => '#000', 'icon' => 'fa']);
 		$this->db()->insert('nf_events_types_lang', ['type_id' => $tid, 'lang' => 'fr', 'title' => 'T']);
+		// Comme l'écran de création : ouvrir un type en donne la vue aux membres. Sans cela, l'essai ne passait que sur une
+		// base où ce droit était déjà réglé pour tous les types (banc de la 1.2.58).
+		\NeoFrag()->access->init('events', 'type', $tid);
 
 		// Le texte d'un rendez-vous vit dans `nf_events_lang` depuis m31 : une ligne par langue.
 		$event_id = (int) $this->db()->insert('nf_events', [
@@ -118,5 +121,21 @@ final class EventReminderTest extends HeadlessTestCase
 		sort($expected);
 
 		$this->assertSame($expected, $recipients, 'tous sauf l\'absent (status 2)');
+	}
+
+	/** Un joueur qui a perdu l'accès à ce type d'événement en recevait encore le titre et l'adresse (2026-12-29). */
+	public function test_recipients_must_still_see_the_event(): void
+	{
+		$eid = $this->makeEvent(date('Y-m-d H:i:s', strtotime('+2 hours')));
+		$uid = $this->createUser('sorti');
+		$this->db()->insert('nf_events_participants', ['event_id' => $eid, 'user_id' => $uid, 'status' => 1]);
+		$this->assertSame([$uid], array_map('intval', $this->model()->reminder_recipients($eid)));
+
+		$type   = (int) $this->db()->select('type_id')->from('nf_events')->where('event_id', $eid)->row();
+		$membre = (int) $this->db()->select('role_id')->from('nf_roles')->where('name', 'member')->row();
+		$this->db()->replace('nf_role_permissions', ['role_id' => $membre, 'permission' => 'events.access_events_type', 'scope_id' => $type, 'authorized' => 'never']);
+		\NeoFrag()->access->reload();
+
+		$this->assertSame([], $this->model()->reminder_recipients($eid));
 	}
 }

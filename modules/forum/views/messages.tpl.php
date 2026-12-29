@@ -30,8 +30,20 @@
 				<?php if ($this->user() && empty($is_locked)): ?>
 					<a href="<?php echo url('forum/topic/'.$topic_id.'/'.url_title($title)).'?reply_to='.(int)$message['message_id'].'#reply' ?>" class="btn btn-sm btn-light" data-bs-toggle="tooltip" title="<?php echo $this->lang('Répondre à ce message') ?>"><?php echo icon('fas fa-reply') ?></a>
 				<?php endif ?>
-				<?php if (($this->user() && $this->user->id == $message['user_id']) || $this->access('forum', 'category_modify', $category_id)): ?>
+				<?php
+				// Supprimer a son propre droit : le bouton suivait celui de modifier (2026-12-29).
+				$le_mien = $this->user() && $this->user->id == $message['user_id'];
+				$peut    = [];
+
+				foreach (['category_modify', 'category_delete'] as $droit)
+				{
+					$peut[$droit] = $le_mien || $this->access('forum', $droit, $category_id);
+				}
+				?>
+				<?php if ($peut['category_modify']): ?>
 					<a href="<?php echo url('forum/message/edit/'.$message['message_id'].'/'.url_title($title)) ?>" class="btn btn-sm btn-primary" data-bs-toggle="tooltip" title="<?php echo $this->lang('Editer') ?>"><?php echo icon('fas fa-edit') ?></a>
+				<?php endif ?>
+				<?php if ($peut['category_delete']): ?>
 					<a href="<?php echo url('forum/message/delete/'.$message['message_id'].'/'.url_title($title)) ?>" class="btn btn-sm btn-primary delete" data-bs-toggle="tooltip" title="<?php echo $this->lang('Supprimer') ?>"><?php echo icon('fas fa-times') ?></a>
 				<?php endif ?>
 				<?php if (($mod = $this->module('moderation'))): echo $mod->report_button('forum_message', (int)$message['message_id'], url('forum/topic/'.$topic_id.'/'.url_title($title)).'#'.(int)$message['message_id'], NULL, (int)$message['user_id']); endif ?>

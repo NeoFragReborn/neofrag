@@ -33,4 +33,13 @@ final class LimitesParReseauTest extends TestCase
 		$this->assertSame('0.0.0.0', Rate_Limit::bloc_ip('0.0.0.0'));
 		$this->assertSame('inconnue', Rate_Limit::bloc_ip('inconnue'));
 	}
+
+	/** nginx et Caddy laissent passer CF-Connecting-IP tel que le visiteur l'envoie : seul Cloudflare l'écrit (2026-12-29). */
+	public function test_l_en_tete_de_cloudflare_ne_se_lit_que_derriere_cloudflare(): void
+	{
+		$this->assertNotContains('HTTP_CF_CONNECTING_IP', Rate_Limit::entetes_du_relais(TRUE));
+		$this->assertSame('HTTP_X_FORWARDED_FOR', Rate_Limit::entetes_du_relais(TRUE)[0]);
+		$this->assertSame('HTTP_CF_CONNECTING_IP', Rate_Limit::entetes_du_relais('cloudflare')[0]);
+		$this->assertSame('HTTP_CF_CONNECTING_IP', Rate_Limit::entetes_du_relais('Cloudflare')[0]);
+	}
 }

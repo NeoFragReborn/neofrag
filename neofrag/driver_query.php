@@ -203,7 +203,9 @@ class Driver_Query
 		}
 		else
 		{
-			if ((is_string($where->value) || is_object($where->value)) && method_exists($where->value, '__toArray'))
+			// Un OBJET : sur un texte, PHP cherche une classe de ce nom, et la saisie d'un visiteur faisait inclure un fichier
+			// du site (2026-12-29).
+			if (is_object($where->value) && method_exists($where->value, '__toArray'))
 			{
 				$where->value = $where->value->__toArray();
 			}

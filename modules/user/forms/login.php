@@ -25,10 +25,21 @@ $this	->compact()
 			$rateLimit = new \NF\NeoFrag\Libraries\Rate_Limit($this);
 			$ipKey     = 'login:ip:'.\NF\NeoFrag\Libraries\Rate_Limit::bloc_ip();
 
-			$user = $this->db	->collection('user')
-								->where('deleted', FALSE)
-								->where('username', $data['login'], 'OR', 'email', $data['login'])
-								->row();
+			// Une saisie en forme d'adresse désigne d'abord le compte qui porte cette adresse : un membre qui la prenait pour
+			// pseudo recevait les essais de son propriétaire, qui ne pouvait plus entrer (2026-12-29).
+			$adresse = filter_var($data['login'], FILTER_VALIDATE_EMAIL) !== FALSE;
+			$user    = $this->db	->collection('user')
+									->where('deleted', FALSE)
+									->where($adresse ? 'email' : 'username', $data['login'])
+									->row();
+
+			if (!$user())
+			{
+				$user = $this->db	->collection('user')
+									->where('deleted', FALSE)
+									->where($adresse ? 'username' : 'email', $data['login'])
+									->row();
+			}
 
 			// Les essais se comptent par COMPTE (audit du 2026-10-09) : compter par saisie laissait cinq essais de plus
 			// à chaque façon d'écrire le même compte — son adresse au lieu de son pseudo, une majuscule, un accent, une
@@ -56,7 +67,8 @@ $this	->compact()
 
 			if ($user() && $user->password($data['password']))
 			{
-				$rateLimit->reset($ipKey);
+				// Le compte seulement, jamais l'adresse IP : se connecter à son propre compte entre deux séries d'essais
+				// sur ceux des autres remettait le compteur de l'adresse à zéro (2026-12-29).
 				$rateLimit->reset($userKey);
 
 				// Phase 4 modération — check is_banned() avant login

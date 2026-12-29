@@ -104,8 +104,9 @@ pas les tables** (aucun DDL dans l'ORM ; le schéma vient de `schema.sql` + migr
 ## 8. Système d'événements (v0.4)
 
 `neofrag/core/events.php` : pub/sub persistant pour la requête (`->on(event, cb)` / `->fire(event,
-...args)`). Permet le découplage cross-module — ex. `talks` s'abonne à `news.published` /
-`forum.topic.created` pour auto-poster un flux, `access` logge chaque `permissions.*` pour l'audit.
+...args)`). Permet le découplage cross-module — ex. le forum
+prévient ses abonnés à `forum.post.created`, `access` logge chaque `permissions.*` pour l'audit. Seuls les écouteurs du
+module qui sert la page sont posés (`__init()`) : un module n'entend pas les événements d'un autre.
 
 ## 9. Carrefours de contribution inter-modules
 
@@ -177,7 +178,7 @@ corbeille (`Trash::TYPES`), recherche et flux RSS par module.
 ## 11. Dette technique notable
 
 - **Service locator + méthodes magiques** partout → testabilité et IDE freinés (cf. §3).
-- **`strict_types`** : 1478 fichiers sur 1726 dans `neofrag`, `modules`, `widgets`, `addons` (2026-12-29) — tout le
+- **`strict_types`** : 1479 fichiers sur 1727 dans `neofrag`, `modules`, `widgets`, `addons` (2026-12-29) — tout le
   périmètre utile ; les 246 restants sont les gabarits `views/**.tpl.php`, où un `declare` ne protégerait rien.
   Le cliquet
   `tools/check-strict-types.php` interdit de reculer, la conversion se fait par petits lots éprouvés, la machinerie

@@ -116,12 +116,20 @@ class Ajax extends Controller_Module
 
 	/**
 	 * Les contenus que l'on signale depuis le 2026-10-09 (livre d'or, galerie, petites annonces, tickets) : existent-ils,
-	 * et celui qui signale peut-il les voir ? Les autres types gardent leurs propres gardes (TRUE ici).
+	 * et celui qui signale peut-il les voir ? Un message ou un sujet du forum et un commentaire se jugent de même depuis
+	 * le 2026-12-29 : signaler un message d'une catégorie réservée en copiait le texte et les pièces jointes dans la file.
 	 */
 	private function _contenu_signalable(string $target_type, int $target_id): bool
 	{
 		switch ($target_type)
 		{
+			case 'forum_message':
+				return \NF\NeoFrag\Addons\Module::content_visible_of('forum-message', $target_id);
+			case 'forum_topic':
+				return ($message_id = (int) $this->db->select('message_id')->from('nf_forum_topics')->where('topic_id', $target_id)->row()) > 0
+					&& \NF\NeoFrag\Addons\Module::content_visible_of('forum-message', $message_id);
+			case 'comment':
+				return \NF\NeoFrag\Addons\Module::content_visible_of('comment', $target_id);
 			case 'guestbook':
 				return (string) $this->db->select('status')->from('nf_guestbook')->where('id', $target_id)->row() === 'approved';
 			case 'gallery_image':
@@ -141,10 +149,10 @@ class Ajax extends Controller_Module
 		return TRUE;
 	}
 
-	/** La conversation d'un message de la messagerie, si celui qui signale peut la lire (Models\Talks::user_can_access()). */
+	/** Un message de la messagerie encore là, dans une conversation que celui qui signale peut lire (Models\Talks::user_can_access()). */
 	private function _conversation_lisible(int $message_id): bool
 	{
-		$talk_id = (int) $this->db->select('talk_id')->from('nf_talks_messages')->where('message_id', $message_id)->row();
+		$talk_id = (int) $this->db->select('talk_id')->from('nf_talks_messages')->where('message_id', $message_id)->where('deleted_at', NULL)->row();
 		$talks   = $this->module('talks');
 		$modele  = $talks ? $talks->model('talks') : NULL;
 

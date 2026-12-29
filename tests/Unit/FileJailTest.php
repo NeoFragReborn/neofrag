@@ -73,6 +73,30 @@ final class FileJailTest extends TestCase
 		$this->assertNotNull($abs); // n'existe pas encore, mais le parent est dans le jail
 	}
 
+	/** Supprimer un lien effaçait le dossier visé, et une adresse vide désignait le site entier (2026-12-29). */
+	public function test_l_entree_a_supprimer_est_le_lien_pas_sa_cible(): void
+	{
+		$racine = (string) realpath($this->root);
+
+		if (!@symlink($racine.'/config', $racine.'/themes/lien'))
+		{
+			$this->markTestSkipped('Ce système ne crée pas de lien symbolique.');
+		}
+
+		$this->assertSame($racine.'/themes/lien', File_Jail::entree($this->root, 'themes/lien'));
+		$this->assertSame($racine.'/config', File_Jail::resolve($this->root, 'themes/lien'));
+
+		foreach (['', '/', '.', 'themes/..', 'themes/.', '../x'] as $refuse)
+		{
+			$this->assertNull(File_Jail::entree($this->root, $refuse), $refuse);
+		}
+
+		require_once __DIR__.'/../../neofrag/helpers/dir.php';
+		dir_remove($racine.'/themes');
+		$this->assertDirectoryDoesNotExist($racine.'/themes');
+		$this->assertFileExists($racine.'/config/db.php', 'ce que le lien désignait est resté');
+	}
+
 	public function test_rejects_parent_traversal(): void
 	{
 		$this->assertNull(File_Jail::resolve($this->root, '../../../etc/passwd'));

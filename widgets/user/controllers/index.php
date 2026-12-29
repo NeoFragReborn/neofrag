@@ -102,6 +102,6 @@ class Index extends Controller_Widget
 		return $this->panel()
 					->heading($this->lang('Messagerie'), 'fas fa-envelope')
 					->body($this->view('messages_inbox', ['messages' => $messages]), FALSE)
-					->footer('<a class="btn btn-secondary" href="'.url('talks?type=private').'">'.icon('fas fa-inbox').' '.$this->lang('Boîte de réception').'</a> <a class="btn btn-primary" href="'.url('talks/new?type=direct').'">'.icon('fas fa-edit').' '.$this->lang('Rédiger').'</a>');
+					->footer('<a class="btn btn-secondary" href="'.url('talks?type=private').'">'.icon('fas fa-inbox').' '.$this->lang('Boîte de réception').'</a>'.($this->access('talks', 'create_conversation') ? ' <a class="btn btn-primary" href="'.url('talks/new?type=direct').'">'.icon('fas fa-edit').' '.$this->lang('Rédiger').'</a>' : ''));
 	}
 }

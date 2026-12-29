@@ -39,7 +39,7 @@ $prive       = '<span class="nf-membre-prive" data-bs-toggle="tooltip" title="'.
 					<a class="btn btn-primary" href="<?php echo url('user/profile') ?>"><?php echo icon('fas fa-pen').' '.$this->lang('Modifier mon profil') ?></a>
 					<a class="btn btn-outline-secondary" href="<?php echo url('user/privacy') ?>"><?php echo icon('far fa-eye').' '.$this->lang('Ce que mon profil montre') ?></a>
 				<?php else: ?>
-					<?php if ($this->user() && $this->module('talks')): ?>
+					<?php if ($this->user() && $this->module('talks') && $this->access('talks', 'create_conversation')): ?>
 						<a class="btn btn-primary" href="<?php echo url('talks/new?type=direct&user='.urlencode((string) $user->username)) ?>"><?php echo icon('far fa-envelope').' '.$this->lang('Contacter') ?></a>
 					<?php endif ?>
 					<?php if ($this->user() && ($moderation = $this->module('moderation'))) echo $moderation->report_button('profile', (int) $user->id, $this->url->request, NULL, (int) $user->id) ?>

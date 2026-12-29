@@ -13,6 +13,59 @@ Michaël BILCOT and Jérémy VALENTIN — an open source project under the LGPLv
 
 ---
 
+## [1.2.58] — 2026-12-29
+
+### Security
+
+- **A way to make the site load one of its files through a simple search** is closed: text typed by a visitor was used by
+  PHP as a class name. No known abuse, and no shipped file was dangerous to load this way.
+- **Messaging**: the *Read*, *Write* and *Create a conversation* permissions could be set in the administration but were
+  not enforced. They now are, in pages, search, notifications and widgets. The update grants them to members, who keep
+  what they could already do; a refusal you had already set takes effect. A former administrator no longer finds the
+  team channel through search, nor receives its notifications.
+- **Downloading a backup** requires the webmaster password, and is written to the audit log.
+- **Login**: logging in to your own account no longer resets the attempts counted for the IP address; a username can no
+  longer look like an email address (another member's address kept that member from logging in).
+- **Site under maintenance**: a script (AJAX) request is refused like a page; it used to go through.
+- **Apache: the `.htaccess` of already installed sites is finally updated.** The protections added over several versions
+  (attachments, documentation, hidden folders) only reached new installations, contrary to what these notes said. A
+  file you have not changed is replaced; if you have customised it, it stays as it is and the *Monitoring* page tells
+  you which rules are missing.
+- **Files edited from *Monitoring***: the previous version stayed next to the file, readable by its address. It is now
+  kept in `backups/editeur/`, and old copies are moved there. Under nginx or Caddy, add `nfbak` and `nftmp` to the
+  refused extensions (see the shipped `nginx.conf` and `Caddyfile`).
+- **Site behind a proxy**: Cloudflare's header is trusted only if `NEOFRAG_TRUSTED_PROXY` is `'cloudflare'`. If your site
+  is behind Cloudflare with the value `TRUE`, change it in `config/neofrag.php`.
+- **Restricted content**: a forum message you cannot read can no longer be reported (its text was copied into the
+  moderation queue); a subscriber who has lost access to a topic no longer receives its notifications; the *Events*
+  widget set to a restricted type is no longer shown to everyone; the *Channel* widget hides a shadow-banned member's
+  messages.
+- **Forms**: a list or a radio button now accepts only the choices offered.
+- **Places map**: the map image relay is limited per network, and stops when the map is not installed.
+- **Announcements to Discord and connected services**: a topic opened in a restricted category, or a comment on restricted
+  content, no longer sends its title there.
+- ***Monitoring* file manager**: deleting a symbolic link erased the folder it points to.
+
+### Fixed
+
+- **Creating an article, a blog category, a poll, a wiki page or a classified ad** ended in a 500 error and left a row
+  without text in the database. All five screens create their content again.
+- **Forum moderation**: the right to delete applies in sub-forums, where it was wrongly refused.
+- **Messaging**: a message can be deleted (your own, or with the *Delete a message* permission); no button led to it. The
+  first channel created can be edited, configured and deleted like the others.
+- **Audit log**: sixteen actions — sanctioning, approving or lifting a sanction, banning an address… — lost their
+  details: you can now read who, against whom and why. Deleting a folder from *Monitoring* no longer reports a failure
+  when it succeeded.
+- **Automatic messages**: an application, its reply and an event invitation were shown with their tags, and their link led
+  nowhere. An applicant without the right to create a conversation no longer opens one: the team gets a site
+  notification; a message to a seller goes by email, and the screen says it was sent only if it was.
+- **Messaging**: deleting a message also erases its attachments; a channel removed from your list can be joined again.
+- **Events**: a member who can no longer see an event no longer gets its reminder.
+- **Forum**: the *Delete* button follows the right to delete, no longer the right to edit; a subscriber without an email
+  address gets the site notification.
+- **Site under maintenance**: you can log in through a connected service (Discord, GitHub…), and the window no longer
+  offers to create an account.
+
 ## [1.2.57] — 2026-12-29
 
 ### Security
@@ -582,11 +635,12 @@ changelog). **On an HTTPS site, everyone signs in again once after the update**:
 - **Two old private messaging addresses returned the messages of any conversation**, even private, to anyone with
   the read right — visitors included: removed. Posting an image to the gallery only required the right to see the
   album.
-- **Forum and conversation attachments are served by the site**, to whoever can read the topic or the conversation,
-  no longer by the web server to anyone who had their address. An image or a PDF is displayed, anything else is
+- **Forum and conversation attachments are served by the site**, to whoever can read the topic or the conversation, no
+  longer by the web server to anyone who had their address. An image or a PDF is displayed, anything else is
   downloaded; an attachment a browser would execute is refused on upload. On Apache, the shipped `upload/.htaccess`
-  takes care of it; on nginx or Caddy, copy into your server configuration the rule that denies `upload/forum/` and
-  `upload/talks/` (see the shipped `nginx.conf` and `Caddyfile`).
+  takes care of it (a site installed before 1.2.55 only receives it with the version after 1.2.57); on nginx or Caddy,
+  copy into your server configuration the rule that denies `upload/forum/` and `upload/talks/` (see the shipped
+  `nginx.conf` and `Caddyfile`).
 - **What the server fetches itself** (image relay, RSS feeds, webhooks) is limited to strictly public addresses, on
   ports 80 and 443.
 - **Stripe keys are no longer shown in clear** in the administration: stored encrypted, never displayed again.

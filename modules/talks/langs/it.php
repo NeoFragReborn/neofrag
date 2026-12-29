@@ -70,7 +70,6 @@ return [
 	'f791be20' => 'Troppe segnalazioni. Riprova tra %d secondi.',
 	'f75afd2c' => 'Messaggio segnalato agli amministratori. Grazie.',
 	'22747cc0' => 'Messaggi',
-	'809219b3' => 'Nuova attività',
 	'07343af7' => 'Crea una conversazione',
 	'4d7c496d' => 'Modera tutte le conversazioni',
 	'91e3bd96' => 'Nessuna segnalazione per il momento.',
@@ -123,7 +122,6 @@ return [
 	'18874ad9' => 'Sistema',
 	'6958ab6a' => 'Partecipanti',
 	'66d26b7f' => 'Ripristina',
-	'3d83137a' => 'Nuovo argomento',
 	'99a8bf5e' => '<b>GIF</b>: copia il link di una GIF da %s o %s e incollalo qui. Verrà mostrata come immagine.',
 	'b8124b7d' => 'File illeggibile',
 	'f6638f8a' => 'File vuoto',
@@ -143,4 +141,5 @@ return [
 	'4c523dac' => 'Questo messaggio è stato segnalato: non può essere eliminato finché la moderazione non lo ha esaminato.',
 	'db202fcf' => 'Scritto per %s. Cambia la lingua dell\'amministrazione per tradurre questa stanza; le altre lingue mantengono il loro testo.',
 	'eb78cff1' => 'Descrizione',
+	'7cf7d9b6' => 'Non puoi scrivere in questo canale.',
 ];

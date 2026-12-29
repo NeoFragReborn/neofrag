@@ -84,6 +84,7 @@ return [
 	'0e9bdc93' => 'Échec de l\'initialisation de la base : %s',
 	'be822a34' => 'Le nom du site est obligatoire.',
 	'cd9e2666' => 'Le pseudo administrateur est obligatoire.',
+	'bc0d9a9d' => 'Un identifiant ne peut pas être une adresse email',
 	'83a039af' => 'Adresse email invalide.',
 	'efdb97e8' => 'Le mot de passe doit faire au moins 8 caractères.',
 	'1981934c' => 'Les deux mots de passe ne correspondent pas.',

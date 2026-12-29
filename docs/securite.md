@@ -52,7 +52,8 @@ privé, et quelles versions reçoivent des correctifs.
   que posé par le site lui-même, pour tout le site, et ne l'envoie à aucun sous-domaine. L'adresse IP notée
   (historique des connexions, limites d'essais, liste de bannis) est
   celle de la connexion, jamais un en-tête que le navigateur choisit ; derrière un relais qui la
-  transmet, on le déclare (`NEOFRAG_TRUSTED_PROXY` dans `config/neofrag.php`).
+  transmet, on le déclare (`NEOFRAG_TRUSTED_PROXY` dans `config/neofrag.php` : `TRUE` pour son propre relais,
+  `'cloudflare'` derrière Cloudflare, dont l'en-tête n'est cru qu'à cette valeur).
 - **Adresses dans les e-mails** : construites sur l'origine du site fixée à l'installation
   (`config/url.php`), jamais sur l'en-tête `Host` de la requête.
 - **Ce que le serveur va chercher lui-même** (relais d'images, flux RSS, webhooks) : des adresses publiques
@@ -64,7 +65,16 @@ privé, et quelles versions reçoivent des correctifs.
 - **Fichiers sensibles** : `config/`, `backups/` (sauvegardes SQL et secrets), `logs/`, `install/`,
   `tools/`, `tests/` et `docs/` ne sont pas servis (`.htaccess` pour Apache, `nginx.conf`, `Caddyfile`
   — à reproduire si l'hébergeur sert par nginx sans lire `.htaccess`, cf.
-  [deploy-ftp.md](deploy-ftp.md)).
+  [deploy-ftp.md](deploy-ftp.md)). Sous Apache, une mise à jour remplace un `.htaccess` resté tel que livré ; un
+  fichier adapté ne change pas, et le *Monitoring* dit les règles qui y manquent. L'ancienne version d'un fichier
+  modifié depuis le *Monitoring* est gardée dans `backups/editeur/`, hors d'atteinte par une adresse. Télécharger une
+  sauvegarde demande le mot de passe webmaster et s'écrit au journal d'audit.
+- **Droits** : ce qu'un visiteur ne peut pas lire ne lui parvient par aucun autre chemin — recherche, widgets, avis d'un
+  sujet suivi, signalement. Ce qui part du site (Discord, webhooks) se juge comme pour un visiteur : un contenu réservé
+  n'y est pas annoncé. Une conversation privée n'est ouverte qu'à ses participants, administrateurs compris.
+- **Maintenance** : un site fermé l'est aussi aux requêtes de script, sauf celles qui servent à se connecter, service
+  relié compris ; personne ne peut alors créer de compte.
+- **Listes de choix** : un formulaire refuse une valeur absente des choix qu'il a proposés.
 - **En-têtes** : une politique de sécurité du contenu stricte, servie par le CMS, avec un nonce par
   requête (`script-src 'self' 'nonce-…'`, aucun script depuis un CDN ; l'origine de Google Analytics n'y
   entre que si un identifiant est configuré, et son script ne se charge qu'avec le consentement du

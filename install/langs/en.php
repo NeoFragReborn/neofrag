@@ -84,6 +84,7 @@ return [
 	'0e9bdc93' => 'Database initialization failed: %s',
 	'be822a34' => 'The site name is required.',
 	'cd9e2666' => 'The administrator username is required.',
+	'bc0d9a9d' => 'A username cannot be an email address',
 	'83a039af' => 'Invalid email address.',
 	'efdb97e8' => 'The password must be at least 8 characters long.',
 	'1981934c' => 'The two passwords do not match.',

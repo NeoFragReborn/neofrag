@@ -193,4 +193,5 @@ return [
 	'f3754670' => 'Field updated.',
 	'2173f759' => 'Edit field',
 	'a3a36296' => 'Written for %s. Switch the admin language to translate this offer; the other languages keep their text.',
+	'6623e360' => 'A new application to review',
 ];

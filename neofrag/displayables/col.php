@@ -35,7 +35,7 @@ class Col extends Displayable
 
 		foreach ($this as $i => $child)
 		{
-			if (method_exists($child, 'size') && !$size)
+			if (!$size && is_object($child) && method_exists($child, 'size'))
 			{
 				$size = $child->size();
 			}

@@ -117,8 +117,6 @@ return [
 	'0c792a91' => 'Supprimée le %s',
 	'0c1ad3ac' => 'Suppression définitive dans %d jour|Suppression définitive dans %d jours',
 	'66d26b7f' => 'Restaurer',
-	'3d83137a' => 'Nouveau sujet',
-	'809219b3' => 'Nouvelle actu',
 	'08d312a5' => 'Talkbox / chat rapide entre membres connectés.',
 	'07343af7' => 'Créer une conversation',
 	'4d7c496d' => 'Modérer toutes conversations',
@@ -141,4 +139,5 @@ return [
 	'4c523dac' => 'Ce message est signalé : il ne peut pas être supprimé tant que la modération ne l’a pas examiné.',
 	'db202fcf' => 'Écrit pour %s. Change la langue de l\'administration pour traduire ce salon ; les autres langues gardent leur texte.',
 	'eb78cff1' => 'Description',
+	'7cf7d9b6' => 'Tu ne peux pas écrire dans ce salon.',
 ];

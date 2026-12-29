@@ -36,17 +36,21 @@ const NF_DOSSIERS_INTERDITS = [
     'upload'  => 'fichiers déposés par les membres : à servir, mais jamais à exécuter',
 ];
 
-/** Les extensions refusées, quelle que soit leur place dans l'arborescence. */
 /**
  * Les pièces jointes des membres : le site les sert lui-même après avoir vérifié l'accès (`forum/piece-jointe/…`,
- * `talks/piece-jointe/…`, nf_servir_piece_jointe()) ; le serveur web ne doit plus les servir (audit du 2026-10-09).
+ * `talks/piece-jointe/…`, `files/…`, nf_servir_piece_jointe()) ; le serveur web ne doit plus les servir (audit du 2026-10-09).
  */
 const NF_PIECES_JOINTES = [
     'upload/forum' => 'pièces jointes du forum, dont celles des forums réservés',
     'upload/talks' => 'pièces jointes des conversations, privées comprises',
+    'upload/files' => 'fichiers de la médiathèque, dont ceux réservés à certains rôles',
 ];
 
-const NF_EXTENSIONS_INTERDITES = ['sql', 'lock', 'scssc', 'map', 'dist', 'ini', 'sh', 'neon', 'md'];
+/**
+ * Les extensions refusées, quelle que soit leur place dans l'arborescence. `nfbak` et `nftmp` : l'ancienne version et
+ * l'écriture en cours d'un fichier modifié depuis le Monitoring, que d'anciennes versions laissaient à côté du fichier.
+ */
+const NF_EXTENSIONS_INTERDITES = ['sql', 'lock', 'scssc', 'map', 'dist', 'ini', 'sh', 'neon', 'md', 'nfbak', 'nftmp'];
 
 /*
  * Les fichiers refusés par leur NOM, faute de pouvoir l'être par leur extension : `.json` et `.js`

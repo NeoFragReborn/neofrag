@@ -22,7 +22,7 @@ class Checker extends Module_Checker
 
 	public function _new()
 	{
-		if (!$this->user())
+		if (!$this->user() || !$this->access('talks', 'create_conversation'))
 		{
 			$this->error->unauthorized();
 			return;

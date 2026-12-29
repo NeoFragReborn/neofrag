@@ -20,10 +20,11 @@ class Ajax extends Controller_Module
 {
 	public function delete($message_id, $talk_id)
 	{
-		// Un message signalé ne s'efface pas par son auteur tant que la modération ne l'a pas examiné (audit du 2026-10-09).
+		// Un message signalé ne s'efface pas par son auteur tant que la modération ne l'a pas examiné (audit du
+		// 2026-10-09) — un modérateur non plus, pour ce qu'il a écrit lui-même ; seul un administrateur passe outre.
 		$auteur = (int) $this->db->select('user_id')->from('nf_talks_messages')->where('message_id', (int) $message_id)->row();
 
-		if ($this->user() && $auteur === (int) $this->user->id && !$this->access('talks', 'delete', $talk_id) && $this->moderation->is_message_locked('talks', (int) $message_id))
+		if ($auteur === (int) $this->user->id && !$this->access->effective_admin() && $this->moderation->is_message_locked('talks', (int) $message_id))
 		{
 			return '<div class="alert alert-warning mb-0">'.$this->lang('Ce message est signalé : il ne peut pas être supprimé tant que la modération ne l’a pas examiné.').'</div>';
 		}
@@ -34,17 +35,13 @@ class Ajax extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			if ($this->db->select('message_id')->from('nf_talks_messages')->where('talk_id', $talk_id)->order_by('message_id DESC')->row() == $message_id)
+			// Son texte s'efface, sa place reste. L'ancienne écriture vidait une colonne qui ne peut pas l'être, et aucun
+			// bouton n'y menait : le droit « Supprimer un message » n'avait aucun effet (2026-12-29).
+			$modele = $this->model('talks');
+
+			if ($modele instanceof \NF\Modules\Talks\Models\Talks)
 			{
-				$this->db	->where('message_id', $message_id)
-							->delete('nf_talks_messages');
-			}
-			else
-			{
-				$this->db	->where('message_id', $message_id)
-							->update('nf_talks_messages', [
-								'message' => NULL
-							]);
+				$modele->supprimer_message((int) $message_id, (int) $this->user->id);
 			}
 
 			return 'OK';

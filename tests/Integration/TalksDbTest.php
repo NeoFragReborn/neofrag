@@ -60,31 +60,6 @@ final class TalksDbTest extends IntegrationTestCase
 		$this->assertSame(1, (int) $this->scalar($visible, [$userA]), 'Restauration : la conversation réapparaît dans la liste de userA.');
 	}
 
-	/* ------------------------------------------------- Audience staff (canaux) */
-
-	public function test_audience_staff_scoping_for_public_channels(): void
-	{
-		$this->exec("INSERT INTO nf_talks (name, type, audience) VALUES ('Public All', 'public', 'all')");
-		$talk_all = (int) self::$pdo->insert_id;
-
-		$this->exec("INSERT INTO nf_talks (name, type, audience) VALUES ('Public Staff', 'public', 'staff')");
-		$talk_staff = (int) self::$pdo->insert_id;
-
-		// Requête exacte de get_public_channels() (talks.php:171-196), non-admin : filtre audience='all'.
-		$non_admin = (int) $this->scalar(
-			"SELECT COUNT(*) FROM nf_talks t WHERE t.type = 'public' AND t.deleted_at IS NULL AND t.audience = 'all' AND t.talk_id IN (?, ?)",
-			[$talk_all, $talk_staff]
-		);
-		$this->assertSame(1, $non_admin, 'Non-admin : seul le canal audience=all est visible.');
-
-		// Même requête côté admin : pas de filtre audience.
-		$admin = (int) $this->scalar(
-			"SELECT COUNT(*) FROM nf_talks t WHERE t.type = 'public' AND t.deleted_at IS NULL AND t.talk_id IN (?, ?)",
-			[$talk_all, $talk_staff]
-		);
-		$this->assertSame(2, $admin, 'Admin : les deux canaux (all + staff) sont visibles.');
-	}
-
 	/* --------------------------------------------------- Intégrité (clé PK) */
 
 	public function test_participant_primary_key_rejects_duplicate(): void

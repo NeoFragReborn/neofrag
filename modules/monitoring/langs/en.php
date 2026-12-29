@@ -314,4 +314,8 @@ return [
 	'03eece5a' => 'Total',
 	'768d6b31' => 'Free',
 	'66a2d40d' => 'This version requires PHP %s or later, and this site runs PHP %s: first change the PHP version in your hosting settings.',
+	'f674c6e1' => 'The file %s dates from an old version and could not be replaced: check that it is writable, or copy %s into it',
+	'd0953241' => 'The file %s, which you have customised, lacks some protections: copy from %s the rules %s',
+	'02861fcd' => 'The previous version could not be kept in %s: nothing was changed.',
+	'97bdc25e' => 'An old file copy, readable by its address, could not be moved away: delete it or check the write permissions (%2$s)|%1$d old file copies, readable by their address, could not be moved away: delete them or check the write permissions (%2$s)',
 ];

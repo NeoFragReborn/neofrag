@@ -18,7 +18,7 @@ example.org {
 		-Server
 	}
 	route {
-		@interdit path /backups/* /cache/* /config/* /logs/* /install/* /tools/* /tests/* /docs/* *.sql *.lock *.scssc *.map *.dist *.ini *.sh *.neon *.md /package.json /package-lock.json /eslint.config.js /playwright.config.js /Caddyfile /nginx.conf /upload/forum/* /upload/talks/* /upload/files/*
+		@interdit path /backups/* /cache/* /config/* /logs/* /install/* /tools/* /tests/* /docs/* *.sql *.lock *.scssc *.map *.dist *.ini *.sh *.neon *.md *.nfbak *.nftmp /package.json /package-lock.json /eslint.config.js /playwright.config.js /Caddyfile /nginx.conf /upload/forum/* /upload/talks/* /upload/files/*
 		respond @interdit 403
 
 		# Les chemins cachés (.git/, .github/, .env…) : un site déployé par `git clone` porte son dépôt

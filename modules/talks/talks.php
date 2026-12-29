@@ -13,45 +13,6 @@ class Talks extends Module
 {
 	public function __init()
 	{
-		// ID du salon "Publique" (talk type=public le plus actif). Configurable via setting.
-		$default_public_id = isset($this->config->talks_bot_public_id)
-				? (int)$this->config->talks_bot_public_id
-				: 2;
-
-		// Listener forum.topic.created — seulement un sujet qu'un VISITEUR peut lire : le salon public recopiait le titre
-		// de tout nouveau sujet, celui d'une catégorie privée ou réservée aux VIP compris (audit du 2026-11-02). Même
-		// règle que le plan du site du forum (Controllers\Sitemap) : pas de réserve VIP, droit de lecture des visiteurs.
-		$this->events->on('forum.topic.created', function($payload) use ($default_public_id){
-			$categorie = $this->db	->select('IFNULL(f2.parent_id, f.parent_id) AS category_id', 'c.vip_only')
-									->from('nf_forum f') // couplage: l'événement vient du forum, installé donc
-									->join('nf_forum f2', 'f2.forum_id = f.parent_id AND f.is_subforum = "1"', 'LEFT') // couplage: l'événement vient du forum, installé donc
-									->join('nf_forum_categories c', 'c.category_id = IFNULL(f2.parent_id, f.parent_id)', 'LEFT') // couplage: l'événement vient du forum, installé donc
-									->where('f.forum_id', (int) ($payload['forum_id'] ?? 0))
-									->row(FALSE);
-
-			if (!is_array($categorie) || empty($categorie['category_id']) || (int) $categorie['vip_only'] || !$this->access('forum', 'category_read', (int) $categorie['category_id'], 'visitors'))
-			{
-				return;
-			}
-
-			$url = \url('forum/topic/'.(int)$payload['topic_id'].'/'.\url_title($payload['title']));
-			$msg = '📝 '.$this->lang('Nouveau sujet').' : '.$payload['title'].' '.$url;
-			$this->_post_system_message($default_public_id, $msg);
-		});
-
-		// Listener forum.post.created (uniquement pour les replies, pas les starters)
-		// → Skip car bruit. Seul le topic.created est posté.
-
-		// Listener news.published (émis par modules/news/controllers/admin.php).
-		// NB : les listeners articles.published / events.published / recruits.opened
-		// ont été retirés car aucun module ne fire ces events (code mort). À
-		// réintroduire avec le fire() correspondant si le feed doit les couvrir.
-		$this->events->on('news.published', function($payload) use ($default_public_id){
-			$url = \url('news/'.(int)$payload['news_id'].'/'.\url_title($payload['title']));
-			$msg = '📰 '.$this->lang('Nouvelle actu').' : '.$payload['title'].' '.$url;
-			$this->_post_system_message($default_public_id, $msg);
-		});
-
 		// Notif email aux participants offline depuis 5+ min (T5)
 		$this->events->on('talks.message.created', function($payload){
 			if (empty($payload['talk_id']) || !empty($payload['is_system']))
@@ -65,12 +26,14 @@ class Talks extends Module
 								   ->join('nf_session s', 's.user_id = u.id', 'LEFT')
 								   ->where('p.talk_id', (int)$payload['talk_id'])
 								   ->where('p.archived_at', NULL)
+								   ->where('p.deleted_at', NULL)
 								   ->where('p.notify_email', 1)
 								   ->where('p.user_id !=', (int)$payload['user_id'])
 								   ->where('u.email !=', '')
 								   ->where('(s.last_activity IS NULL OR s.last_activity < DATE_SUB(NOW(), INTERVAL 5 MINUTE))')
 								   ->group_by('p.user_id')
 								   ->get();
+			$recipients = $this->_encore_lecteurs((int) $payload['talk_id'], $recipients);
 
 			if (empty($recipients))
 			{
@@ -139,10 +102,12 @@ class Talks extends Module
 				->join('nf_session s', 's.user_id = p.user_id', 'LEFT')
 				->where('p.talk_id', (int)$payload['talk_id'])
 				->where('p.archived_at', NULL)
+				->where('p.deleted_at', NULL)
 				->where('p.user_id !=', (int)$payload['user_id'])
 				->where('(s.last_activity IS NULL OR s.last_activity < DATE_SUB(NOW(), INTERVAL 5 MINUTE))')
 				->group_by('p.user_id')
 				->get(FALSE);
+			$recipients = $this->_encore_lecteurs((int) $payload['talk_id'], $recipients);
 
 			if (empty($recipients))
 			{
@@ -171,22 +136,19 @@ class Talks extends Module
 		});
 	}
 
-	private function _post_system_message($talk_id, $message)
+	/**
+	 * Parmi les participants à prévenir, ceux qui peuvent encore lire la conversation (Models\Talks::ouverte_a()) : un
+	 * ancien administrateur recevait les avis du salon de l'équipe (2026-12-29).
+	 *
+	 * @param list<array<string, mixed>> $participants
+	 * @return list<array<string, mixed>>
+	 */
+	private function _encore_lecteurs(int $talk_id, array $participants): array
 	{
-		try
-		{
-			$this->db->insert('nf_talks_messages', [
-				'talk_id' => (int)$talk_id,
-				'user_id' => NULL,
-				'message' => $message
-			]);
-			$this->db	->where('talk_id', (int)$talk_id)
-						->update('nf_talks', 'updated_at = CURRENT_TIMESTAMP');
-		}
-		catch (\Throwable $e)
-		{
-			// Silent fail : ne pas crasher l'event source si la chatbox cible est cassée
-		}
+		$modele = $this->model('talks');
+		$talk   = $participants && $modele instanceof Models\Talks ? $modele->get_conversation($talk_id) : NULL;
+
+		return $talk ? array_values(array_filter($participants, static fn (array $p): bool => $modele->ouverte_a($talk, (int) $p['user_id']))) : [];
 	}
 
 	protected function __info()
@@ -208,6 +170,8 @@ class Talks extends Module
 				'neofrag' => '0.2.0'
 			],
 			'routes'      => [
+				'ajax/delete/{id}'                => 'delete',
+
 				// Routes user (Phase 2 unification + archives/delete user-side)
 				''                                => 'index',
 				'new'                             => '_new',
@@ -236,6 +200,11 @@ class Talks extends Module
 	{
 		return [
 			'default' => [
+				'init'   => [
+					'create_conversation' => [
+						['visitors', FALSE]
+					]
+				],
 				'access' => [[
 					'title'  => $this->lang('Discussion'),
 					'icon'   => 'far fa-comment',
@@ -255,16 +224,17 @@ class Talks extends Module
 			],
 			'talk' => [
 				'get_all' => function(){
-					return NeoFrag()->db->select('t.talk_id', 'COALESCE(tl.name, t.name) AS name')->from('nf_talks t')->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')->where('t.talk_id >', 1)->get();
+					return NeoFrag()->db->select('t.talk_id', 'COALESCE(tl.name, t.name) AS name')->from('nf_talks t')->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')->where('t.type', 'public')->where('t.audience', 'all')->where('t.deleted_at', NULL)->get();
 				},
 				'check'   => function($talk_id){
-					if ($talk_id > 1 && ($talk = NeoFrag()->db->select('COALESCE(tl.name, t.name) AS name')->from('nf_talks t')->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')->where('t.talk_id', $talk_id)->row()) !== [])
+					if (($talk = NeoFrag()->db->select('COALESCE(tl.name, t.name) AS name')->from('nf_talks t')->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')->where('t.talk_id', $talk_id)->row()) !== [])
 					{
 						return $talk;
 					}
 				},
 				'init'    => [
 					'read'   => [
+						['visitors', FALSE]
 					],
 					'write'  => [
 						['visitors', FALSE]

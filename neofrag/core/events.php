@@ -42,7 +42,7 @@ class Events extends Core
 
 	/**
 	 * Les événements qui PUBLIENT un contenu. Quand son auteur est sous shadow ban, ils ne se diffusent pas : ni courriel
-	 * ni cloche, ni recopie sur Discord, ni annonce au salon public, ni points — le contenu n'existe que pour lui et les
+	 * ni cloche, ni recopie sur Discord, ni points — le contenu n'existe que pour lui et les
 	 * modérateurs (audit du 2026-10-09).
 	 */
 	const PUBLICATIONS = ['forum.topic.created', 'forum.post.created', 'forum.post.edited', 'talks.message.created', 'bugtracker.ticket.created', 'bugtracker.comment.created', 'bugtracker.comment.edited'];

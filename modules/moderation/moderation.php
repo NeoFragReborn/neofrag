@@ -587,8 +587,8 @@ class Moderation extends Module
 		]);
 
 		(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.mediation.proposed', [
-			'report_id'    => $report_id,
-			'moderator_id' => (int) $this->user->id,
+			'target_type' => 'report',
+			'target_id'   => $report_id,
 		]);
 
 		$reporter_id = (int) $report['reporter_id'];
@@ -645,7 +645,7 @@ class Moderation extends Module
 
 		if (!$accord)
 		{
-			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.mediation.refused', ['report_id' => $report_id]);
+			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.mediation.refused', ['target_type' => 'report', 'target_id' => $report_id]);
 		}
 
 		// L'adresse de la conversation porte son titre : la messagerie le vérifie.

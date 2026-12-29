@@ -23,8 +23,20 @@
 			</div>
 			<div class="forum-message-cell">
 				<div class="actions float-end">
-				<?php if (($this->user() && $this->user->id == $user_id) || $this->access('forum', 'category_modify', $category_id)): ?>
+				<?php
+				// Supprimer a son propre droit : le bouton suivait celui de modifier (2026-12-29).
+				$le_mien = $this->user() && $this->user->id == $user_id;
+				$peut    = [];
+
+				foreach (['category_modify', 'category_delete'] as $droit)
+				{
+					$peut[$droit] = $le_mien || $this->access('forum', $droit, $category_id);
+				}
+				?>
+				<?php if ($peut['category_modify']): ?>
 					<a href="<?php echo url('forum/message/edit/'.$message_id.'/'.url_title($title)) ?>" class="btn btn-sm btn-primary" data-bs-toggle="tooltip" title="<?php echo $this->lang('Editer le sujet') ?>"><?php echo icon('fas fa-edit') ?></a>
+				<?php endif ?>
+				<?php if ($peut['category_delete']): ?>
 					<a href="<?php echo url('forum/message/delete/'.$message_id.'/'.url_title($title)) ?>" class="btn btn-sm btn-primary delete" data-bs-toggle="tooltip" title="<?php echo $this->lang('Supprimer le sujet') ?>"><?php echo icon('fas fa-times') ?></a>
 				<?php endif ?>
 				<?php if (($mod = $this->module('moderation'))): echo $mod->report_button('forum_topic', (int)$topic_id, url('forum/topic/'.$topic_id.'/'.url_title($title)), NULL, (int)$user_id); endif ?>

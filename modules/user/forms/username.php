@@ -14,6 +14,13 @@ $this	->rule($this->form_text('username')
 							return $this->lang('Identifiant déjà pris');
 						}
 
+						// L'adresse e-mail d'un autre, prise pour pseudo, l'empêchait de se connecter par elle (2026-12-29). Un
+						// compte qui en portait déjà une la garde tant qu'il n'en change pas.
+						if (\NF\Modules\User\User::pseudo_est_une_adresse((string) $data['username'], $this->_values ? (string) $this->_values->username : ''))
+						{
+							return $this->lang('Un identifiant ne peut pas être une adresse email');
+						}
+
 						// Un membre qui CHANGE son identifiant (Mon compte) : un bannissement du profil le fige, la restriction
 						// « Liens externes » refuse un identifiant qui porte un lien (2026-10-09). Le reste du compte (mot de
 						// passe, adresse) reste modifiable. Le membre lui-même seulement : l'administration, qui édite un membre

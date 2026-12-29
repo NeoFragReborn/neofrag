@@ -3877,12 +3877,6 @@ parameters:
 			path: modules/monitoring/controllers/admin_ajax.php
 
 		-
-			message: '#^Result of function dir_remove \(void\) is used\.$#'
-			identifier: function.void
-			count: 1
-			path: modules/monitoring/controllers/admin_ajax.php
-
-		-
 			message: '#^Call to an undefined method NF\\Modules\\Monitoring\\Controllers\\Admin_Checker\:\:ajax\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -5089,12 +5083,6 @@ parameters:
 			path: modules/recruits/controllers/index.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:create_conversation\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/recruits/controllers/index.php
-
-		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_candidacy_custom\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -5119,15 +5107,9 @@ parameters:
 			path: modules/recruits/controllers/index.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:send_message\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/recruits/controllers/index.php
-
-		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 8
+			count: 6
 			path: modules/recruits/controllers/index.php
 
 		-
@@ -5691,7 +5673,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:check_talk\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 1
 			path: modules/talks/controllers/admin_checker.php
 
 		-
@@ -5703,7 +5685,7 @@ parameters:
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 3
+			count: 2
 			path: modules/talks/controllers/admin_checker.php
 
 		-
@@ -5711,150 +5693,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: modules/talks/controllers/ajax_checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:add_participant\(\)\.$#'
-			identifier: method.notFound
-			count: 3
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:archive_for_user\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:attach_file\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:create_conversation\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:delete_for_user\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_allowed_mimes\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_archived_conversations\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_attachments_for_messages\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_conversation\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_max_size_bytes\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_my_conversations\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_paginated_messages\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_participants\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_public_channels\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_recently_deleted_conversations\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:is_participant\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:mark_read\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:remove_participant\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:restore_for_user\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:search_messages\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:send_message\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:unarchive_for_user\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:user_can_access\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: modules/talks/controllers/index.php
-
-		-
-			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
-			identifier: arguments.count
-			count: 33
-			path: modules/talks/controllers/index.php
 
 		-
 			message: '#^Variable \$conversations might not be defined\.$#'
@@ -6267,7 +6105,7 @@ parameters:
 		-
 			message: '#^Variable \$form_id might not be defined\.$#'
 			identifier: variable.undefined
-			count: 4
+			count: 3
 			path: modules/teams/views/users.tpl.php
 
 		-
@@ -7281,7 +7119,7 @@ parameters:
 		-
 			message: '#^Cannot call method name\(\) on class\-string\|object\.$#'
 			identifier: method.nonObject
-			count: 4
+			count: 1
 			path: neofrag/libraries/form2.php
 
 		-
@@ -7369,27 +7207,9 @@ parameters:
 			path: neofrag/libraries/modal.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:create_conversation\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: neofrag/libraries/moderation.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:send_system_message\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: neofrag/libraries/moderation.php
-
-		-
-			message: '#^Method NF\\NeoFrag\\Libraries\\Audit_Log\:\:log\(\) invoked with 3 parameters, 1\-2 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: neofrag/libraries/moderation.php
-
-		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 2
+			count: 1
 			path: neofrag/libraries/moderation.php
 
 		-

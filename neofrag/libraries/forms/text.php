@@ -33,7 +33,7 @@ class Text extends Labelable
 						->js('form_text');
 
 				$encode = function($data){
-					if (method_exists($data, '__toArray'))
+					if (is_object($data) && method_exists($data, '__toArray'))
 					{
 						$data = $data->__toArray();
 					}
