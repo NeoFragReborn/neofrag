@@ -231,17 +231,31 @@
 	font-size: 0.92rem;
 }
 
-/* Threading nested (Phase 6) — indentation visuelle des réponses imbriquées */
-.forum-message-nested td:first-child,
-.forum-message-nested td:last-child {
+/* Les réponses à une réponse : un retrait par niveau, et un filet d'accent. Le fil reste chronologique : le bandeau « En
+   réponse à » dit à qui. Ces règles visaient encore les cellules du tableau que le fil n'a plus (2026-12-30). Au-delà de
+   cinq niveaux, le retrait n'augmente plus (views/messages.tpl.php). */
+.forum-message-nested {
+	--forum-retrait: 28px;
+	margin-left: calc(var(--forum-retrait) * var(--forum-niveau, 1));
 	border-left: 3px solid color-mix(in srgb, var(--nf-accent) 40%, transparent);
 }
+.forum-message-depth-2 { --forum-niveau: 2; }
+.forum-message-depth-3 { --forum-niveau: 3; }
+.forum-message-depth-4 { --forum-niveau: 4; }
+.forum-message-depth-5 { --forum-niveau: 5; }
 
-.forum-message-depth-1 > td:first-child { padding-left: 24px; }
-.forum-message-depth-2 > td:first-child { padding-left: 48px; }
-.forum-message-depth-3 > td:first-child { padding-left: 72px; }
-.forum-message-depth-4 > td:first-child { padding-left: 96px; }
-.forum-message-depth-5 > td:first-child { padding-left: 120px; }
+/* La solution garde son vert : un seul filet, pas deux côte à côte. */
+.forum-message-nested.forum-message-solution {
+	border-left-color: var(--nf-success);
+	box-shadow: none;
+}
+
+@media (max-width: 767.98px) {
+	.forum-message-nested { --forum-retrait: 16px; }
+}
+@media (max-width: 575.98px) {
+	.forum-message-nested { --forum-retrait: 10px; }
+}
 
 /*
  * Les listes du forum (catégories, sujets, abonnements) sur un téléphone.

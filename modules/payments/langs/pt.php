@@ -106,4 +106,7 @@ return [
 	'582b5add' => 'Há um pagamento a verificar',
 	'e87132c0' => 'Contestação ganha: os dias retirados devem ser devolvidos',
 	'32277a5c' => 'No Stripe, cria um webhook em <code>%s</code> para os eventos <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>charge.refunded</code>, <code>charge.dispute.created</code> e <code>charge.dispute.closed</code>, e cola aqui o seu segredo de assinatura.',
+	'13bad532' => 'Uma prestação foi reembolsada ou contestada',
+	'b837f6be' => 'Uma prestação da adesão foi reembolsada ou contestada: tem de ser verificada.',
+	'f90877b9' => 'dos quais %s reembolsados',
 ];

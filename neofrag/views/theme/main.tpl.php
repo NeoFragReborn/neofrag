@@ -2,7 +2,7 @@
 <html lang="<?php echo $this->config->lang->info()->name ?>">
 <head>
 <meta http-equiv="content-type" content="text/html; charset=utf-8">
-<meta name="viewport" content="width=device-width, maximum-scale=1, initial-scale=1, user-scalable=0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta content="IE=edge, chrome=1" http-equiv="X-UA-Compatible">
 <script<?php echo nf_nonce_attr() ?>>window.__nfNonce=<?php echo json_encode(nf_nonce()) ?>;
 <?php /* Chaque requête de la page vers le site emporte son nonce (X-NF-Nonce) : le fragment qu'elle reçoit le reprend sur ses
@@ -352,6 +352,7 @@ window.NF = (function(){
 				// Lu prudemment : une réponse sans en-têtes (un double de test, un polyfill) ne doit pas
 				// faire perdre le statut à l'erreur.
 				error.reference = (response.headers && typeof response.headers.get === 'function' && response.headers.get('X-NF-Reference')) || '';
+				error.demo = !!(response.headers && typeof response.headers.get === 'function' && response.headers.get('X-NF-Demo'));
 				error.maintenance = !!(response.headers && typeof response.headers.get === 'function' && response.headers.get('X-NF-Maintenance'));
 				error.nfAjax = true;
 				throw error;
@@ -463,6 +464,32 @@ window.NF = (function(){
 		});
 	}
 
+	/**
+	 * Copie un texte. Rend une promesse : tenue quand c'est copié, rejetée sinon — à l'appelant de dire l'un et l'autre.
+	 * `navigator.clipboard` n'existe que sur un site en HTTPS : l'ancienne commande du navigateur prend le relais.
+	 */
+	function copier(texte){
+		function ancienne(){
+			return new Promise(function(resolve, reject){
+				var actif = document.activeElement, zone = document.createElement('textarea'), fait = false;
+				zone.value = texte;
+				zone.setAttribute('readonly', '');
+				zone.style.cssText = 'position:fixed;top:0;left:-9999px;font-size:16px';
+				document.body.appendChild(zone);
+				zone.select();
+				try { fait = document.execCommand('copy'); } catch (e){}
+				zone.remove();
+				if (actif && actif.focus){ actif.focus(); }
+				if (fait){ resolve(); }
+				else { reject(new Error('copy')); }
+			});
+		}
+
+		return navigator.clipboard && window.isSecureContext
+			? navigator.clipboard.writeText(texte).catch(ancienne)
+			: ancienne();
+	}
+
 	/*
 	 * Les bandeaux du haut de page et l'en-tête collé du thème (cf. le haut de <body>) : les bandeaux s'empilent, leur
 	 * hauteur est réservée en haut de la page, et les deux hauteurs sont publiées. Une colonne collée (`data-nf-colle`)
@@ -494,7 +521,7 @@ window.NF = (function(){
 	return {
 		ready: ready, data: data, ajax: ajax, post: post,
 		setHtml: setHtml, insertHtml: insertHtml, replaceHtml: replaceHtml,
-		runScripts: runScripts, loadScript: loadScript, bandeaux: bandeaux
+		runScripts: runScripts, loadScript: loadScript, bandeaux: bandeaux, copier: copier
 	};
 })();
 
@@ -524,7 +551,7 @@ window.addEventListener('unhandledrejection', function(ev){
 
 	ev.preventDefault();
 
-	var message = e.maintenance ? <?php echo json_encode((string) $this->lang('Le site est en maintenance : réessayez plus tard.'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?> : e.status === 0
+	var message = e.demo ? <?php echo json_encode((string) $this->lang('Action désactivée sur le site de démonstration.'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?> : e.maintenance ? <?php echo json_encode((string) $this->lang('Le site est en maintenance : réessayez plus tard.'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?> : e.status === 0
 		? <?php echo json_encode((string) $this->lang('Le site ne répond pas : vérifiez votre connexion, puis réessayez.'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>
 		: (e.status === 403 || e.status === 401
 			? <?php echo json_encode((string) $this->lang('Action refusée : vous n’avez pas les droits nécessaires, ou votre session a expiré.'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>
@@ -534,7 +561,7 @@ window.addEventListener('unhandledrejection', function(ev){
 		message += ' ' + <?php echo json_encode((string) $this->lang('Référence : %s'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>.replace('%s', e.reference);
 	}
 
-	notify(message, 'danger');
+	notify(message, e.demo ? 'warning' : 'danger');
 });
 </script>
 <?php echo $this->output->js() ?>

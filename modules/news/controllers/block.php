@@ -19,7 +19,7 @@ class Block extends Controller_Module
 					'count' => ['type' => 'int', 'default' => 5, 'min' => 1, 'max' => 20],
 				],
 				'render' => function($settings = []){
-					return $this->_list($this->_published($this->module('news')->model()->get_news()), (int) ($settings['count'] ?? 5));
+					return $this->_list('', '', (int) ($settings['count'] ?? 5));
 				}
 			],
 			'news.category' => [
@@ -34,22 +34,16 @@ class Block extends Controller_Module
 						return '';
 					}
 
-					return $this->_list($this->_published($this->module('news')->model()->get_news('category', $id)), (int) ($settings['count'] ?? 5));
+					return $this->_list('category', $id, (int) ($settings['count'] ?? 5));
 				}
 			]
 		];
 	}
 
-	private function _published($news)
+	private function _list(string $filtre, int|string $valeur, int $count): string
 	{
-		return array_filter((array) $news, function($a){
-			return !empty($a['published']);
-		});
-	}
-
-	private function _list($news, $count)
-	{
-		$news = array_slice($news, 0, max(1, $count));
+		$modele = $this->module('news')->model();
+		$news   = $modele instanceof \NF\Modules\News\Models\News ? $modele->get_parues($filtre, $valeur, max(1, $count)) : [];
 
 		if (!$news)
 		{

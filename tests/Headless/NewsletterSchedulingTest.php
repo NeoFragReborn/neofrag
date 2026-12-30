@@ -152,8 +152,8 @@ final class NewsletterSchedulingTest extends HeadlessTestCase
 		$this->assertSame('sent', (string) $this->db()->select('status')->from('nf_newsletter_campaigns')->where('id', $id)->row());
 	}
 
-	/** Une adresse déjà en attente se dit « en attente », sans jeton : un second courriel mènerait à un lien inconnu. */
-	public function test_une_adresse_deja_demandee_ne_recoit_pas_de_second_jeton(): void
+	/** Un premier courriel perdu se redemande : la même inscription rend le même jeton, et son délai repart. */
+	public function test_une_adresse_deja_demandee_rend_le_meme_jeton(): void
 	{
 		$this->clear();
 
@@ -161,8 +161,37 @@ final class NewsletterSchedulingTest extends HeadlessTestCase
 		$this->assertSame('nouveau', $premiere['statut']);
 		$this->assertSame($premiere['jeton'], $this->db()->select('token')->from('nf_newsletter_subscribers')->where('email', 'deux@fois.test')->row());
 
+		$vieille = date('Y-m-d H:i:s', time() - 29 * 86400);
+		$this->db()->where('email', 'deux@fois.test')->update('nf_newsletter_subscribers', ['created_at' => $vieille]);
+
 		$seconde = $this->model()->inscrire('deux@fois.test');
 		$this->assertSame('en_attente', $seconde['statut']);
-		$this->assertSame('', $seconde['jeton']);
+		$this->assertSame($premiere['jeton'], $seconde['jeton'], 'le lien du premier courriel reste bon');
+		$this->assertSame(1, (int) $this->db()->from('nf_newsletter_subscribers')->where('email', 'deux@fois.test')->count());
+		$this->assertGreaterThan($vieille, (string) $this->db()->select('created_at')->from('nf_newsletter_subscribers')->where('email', 'deux@fois.test')->row(), 'la purge des trente jours part de la dernière demande');
+	}
+
+	public function test_une_adresse_inscrite_ne_rend_pas_de_jeton_et_ne_bouge_pas(): void
+	{
+		$this->clear();
+		$this->addSubscriber('inscrite@x.test', true);
+		$date = date('Y-m-d H:i:s', time() - 40 * 86400);
+		$this->db()->where('email', 'inscrite@x.test')->update('nf_newsletter_subscribers', ['created_at' => $date]);
+
+		$this->assertSame(['statut' => 'inscrit', 'email' => 'inscrite@x.test', 'jeton' => ''], $this->model()->inscrire('inscrite@x.test'));
+		$this->assertSame($date, (string) $this->db()->select('created_at')->from('nf_newsletter_subscribers')->where('email', 'inscrite@x.test')->row());
+	}
+
+	/** Redemandée sans être connecté, une inscription garde le compte qui l'avait demandée. */
+	public function test_redemander_sans_compte_garde_le_membre(): void
+	{
+		$this->clear();
+		$uid = $this->createUser('nl');
+
+		$this->model()->inscrire('membre@x.test', $uid);
+		$this->model()->inscrire('membre@x.test');
+		$this->model()->inscrire('membre@x.test', $this->createUser('autre'));
+
+		$this->assertSame($uid, (int) $this->db()->select('user_id')->from('nf_newsletter_subscribers')->where('email', 'membre@x.test')->row());
 	}
 }

@@ -168,4 +168,6 @@ return [
 	'f30ac578' => 'Escrito para %s. Cambia el idioma de la administración para traducir esta cita; los demás idiomas conservan su texto.',
 	'4e5e9cce' => 'Escrito para %s. Cambia el idioma de la administración para traducir este tipo; los demás idiomas conservan su texto.',
 	'ed54616d' => 'No se ha podido eliminar. Vuelve a intentarlo en un momento.',
+	'e0546085' => 'Resultado por introducir',
+	'1e7a94a4' => 'Indica primero el encuentro: el equipo y el rival.',
 ];

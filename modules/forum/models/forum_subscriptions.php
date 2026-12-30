@@ -122,7 +122,8 @@ trait Forum_Subscriptions
 	// Vue d'ensemble et désabonnement d'autorité, réservés au panneau : même sujet que
 	// ci-dessus, même table, donc même fichier.
 
-	public function get_all_subscriptions($limit = 500)
+	/** Tous les abonnements : l'écran d'administration les découpe en pages. */
+	public function get_all_subscriptions()
 	{
 		return $this->db->select(	'tr.topic_id',
 									'tr.user_id',
@@ -139,8 +140,7 @@ trait Forum_Subscriptions
 						->join('nf_user u',         'u.id = tr.user_id')
 						->join('nf_forum_topics t', 't.topic_id = tr.topic_id')
 						->join('nf_forum f',        'f.forum_id = t.forum_id')
-						->order_by('tr.created_at DESC')
-						->limit((int)$limit)
+						->order_by('tr.created_at DESC', 'tr.topic_id DESC', 'tr.user_id')
 						->get();
 	}
 

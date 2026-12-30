@@ -599,9 +599,10 @@ INSERT INTO `nf_events_types_lang` (`type_id`, `lang`, `title`) VALUES
 ('2', 'pt', 'Treino');
 DELETE FROM `nf_events`;
 INSERT INTO `nf_events` (`event_id`, `type_id`, `user_id`, `image_id`, `date`, `date_end`, `published`, `publish_date`, `reminder_sent_at`, `series_id`) VALUES
-('1', '1', '271', NULL, '2026-09-21 11:46:29', NULL, '1', '2026-09-11 11:46:29', NULL, NULL),
-('2', '1', '271', NULL, '2026-09-28 11:46:29', NULL, '1', '2026-09-11 11:46:29', NULL, NULL),
-('3', '2', '271', NULL, '2026-09-14 11:46:29', NULL, '1', '2026-09-11 11:46:29', NULL, NULL);
+('1', '1', '271', NULL, '2026-09-04 11:46:29', NULL, '1', '2026-08-25 11:46:29', NULL, NULL),
+('2', '1', '271', NULL, '2026-09-11 11:46:29', NULL, '1', '2026-08-25 11:46:29', NULL, NULL),
+('3', '2', '271', NULL, '2026-09-18 11:46:29', NULL, '1', '2026-09-11 11:46:29', NULL, NULL),
+('4', '1', '271', NULL, '2026-09-21 11:46:29', NULL, '1', '2026-09-11 11:46:29', NULL, NULL);
 DELETE FROM `nf_events_lang`;
 INSERT INTO `nf_events_lang` (`event_id`, `lang`, `title`, `description`, `private_description`, `location`) VALUES
 ('1', 'fr', 'Tournoi régional CS2', 'Qualifications ouvertes à tous les niveaux.', '', 'En ligne'),
@@ -621,7 +622,13 @@ INSERT INTO `nf_events_lang` (`event_id`, `lang`, `title`, `description`, `priva
 ('3', 'de', 'Wöchentliches LoL-Training', 'Scrims und Spielanalysen.', '', 'Die Kluft der Beschwörer'),
 ('3', 'es', 'Entrenamiento semanal de LoL', 'Scrims y análisis de partidas.', '', 'Grieta del Invocador'),
 ('3', 'it', 'Allenamento settimanale LoL', 'Scrim e analisi delle partite.', '', 'Landa degli Evocatori'),
-('3', 'pt', 'Treino semanal de LoL', 'Scrims e análise de jogos.', '', 'Fenda do Invocador');
+('3', 'pt', 'Treino semanal de LoL', 'Scrims e análise de jogos.', '', 'Fenda do Invocador'),
+('4', 'fr', 'Ligue CS2 contre Skyline Gaming', 'Troisième journée, en BO3.', '', 'En ligne'),
+('4', 'en', 'CS2 league vs Skyline Gaming', 'Matchday three, best of three.', '', 'Online'),
+('4', 'de', 'CS2-Liga gegen Skyline Gaming', 'Dritter Spieltag, Best of Three.', '', 'Online'),
+('4', 'es', 'Liga de CS2 contra Skyline Gaming', 'Tercera jornada, al mejor de tres.', '', 'En línea'),
+('4', 'it', 'Lega CS2 contro Skyline Gaming', 'Terza giornata, al meglio delle tre.', '', 'Online'),
+('4', 'pt', 'Liga CS2 contra Skyline Gaming', 'Terceira jornada, à melhor de três.', '', 'Online');
 DELETE FROM `nf_awards`;
 INSERT INTO `nf_awards` (`award_id`, `team_id`, `game_id`, `image_id`, `date`, `platform`, `ranking`, `participants`) VALUES
 ('1', '1', '1', NULL, '2026-08-07', 'PC', '1', '16'),
@@ -979,7 +986,8 @@ DELETE FROM `nf_events_matches`;
 INSERT INTO `nf_events_matches` (`event_id`, `team_id`, `opponent_id`, `mode_id`, `webtv`, `website`) VALUES
 ('1', '1', '1', '1', 'https://twitch.tv/exemple', ''),
 ('2', '2', '2', '4', '', ''),
-('3', '3', '3', '6', '', '');
+('3', '3', '3', '6', '', ''),
+('4', '1', '4', '1', '', '');
 DELETE FROM `nf_events_matches_opponents`;
 INSERT INTO `nf_events_matches_opponents` (`opponent_id`, `image_id`, `title`, `website`, `country`) VALUES
 ('1', NULL, 'Team Nocturne', 'https://example.org/nocturne', 'fr'),
@@ -1018,7 +1026,15 @@ INSERT INTO `nf_events_participants` (`event_id`, `user_id`, `status`) VALUES
 ('3', '333', '1'),
 ('3', '334', '2'),
 ('3', '336', '1'),
-('3', '337', '1');
+('3', '337', '1'),
+('4', '271', '1'),
+('4', '329', '2'),
+('4', '330', '1'),
+('4', '332', '1'),
+('4', '333', '1'),
+('4', '334', '2'),
+('4', '336', '1'),
+('4', '337', '1');
 DELETE FROM `nf_pages`;
 INSERT INTO `nf_pages` (`page_id`, `name`, `published`, `date`, `layout`) VALUES
 ('1', 'a-propos', '1', '2026-08-17 11:46:29', 'default'),
@@ -1524,20 +1540,14 @@ DELETE FROM `nf_notifications`;
 INSERT INTO `nf_notifications` (`id`, `user_id`, `actor_id`, `type`, `title`, `url`, `is_read`, `created_at`) VALUES
 ('1', '271', '329', 'comment', 'ShadowFox a commenté « Notre équipe CS2 se qualifie »', 'news', '1', '2026-09-16 10:46:29'),
 ('2', '271', '330', 'forum_reply', 'NovaStrike a répondu dans « Vos réglages CS2 »', 'forum', '1', '2026-09-16 09:46:29'),
-('3', '271', '331', 'event', 'Rappel : Tournoi régional CS2 dans 5 jours', 'events', '1', '2026-09-16 08:46:29'),
+('3', '271', '331', 'event', 'Rappel : Ligue CS2 contre Skyline Gaming dans 5 jours', 'events', '1', '2026-09-16 08:46:29'),
 ('4', '271', '332', 'reaction', 'LunaByte a réagi à ton message', 'forum', '1', '2026-09-16 07:46:29'),
-('5', '271', NULL, 'event-reminder', 'Rappel : l\'événement « Tournoi régional CS2 » commence bientôt', 'events/1/tournoi-regional-cs2', '0', '2026-09-20 11:50:01'),
-('6', '330', NULL, 'event-reminder', 'Rappel : l\'événement « Tournoi régional CS2 » commence bientôt', 'events/1/tournoi-regional-cs2', '0', '2026-09-20 11:50:01'),
-('7', '332', NULL, 'event-reminder', 'Rappel : l\'événement « Tournoi régional CS2 » commence bientôt', 'events/1/tournoi-regional-cs2', '0', '2026-09-20 11:50:01'),
-('8', '333', NULL, 'event-reminder', 'Rappel : l\'événement « Tournoi régional CS2 » commence bientôt', 'events/1/tournoi-regional-cs2', '0', '2026-09-20 11:50:01'),
-('9', '336', NULL, 'event-reminder', 'Rappel : l\'événement « Tournoi régional CS2 » commence bientôt', 'events/1/tournoi-regional-cs2', '0', '2026-09-20 11:50:01'),
-('10', '337', NULL, 'event-reminder', 'Rappel : l\'événement « Tournoi régional CS2 » commence bientôt', 'events/1/tournoi-regional-cs2', '0', '2026-09-20 11:50:01'),
-('11', '271', NULL, 'event-reminder', 'Rappel : l\'événement « Coupe Valorant communautaire » commence bientôt', 'events/2/coupe-valorant-communautaire', '0', '2026-09-27 11:50:01'),
-('12', '330', NULL, 'event-reminder', 'Rappel : l\'événement « Coupe Valorant communautaire » commence bientôt', 'events/2/coupe-valorant-communautaire', '0', '2026-09-27 11:50:01'),
-('13', '332', NULL, 'event-reminder', 'Rappel : l\'événement « Coupe Valorant communautaire » commence bientôt', 'events/2/coupe-valorant-communautaire', '0', '2026-09-27 11:50:01'),
-('14', '333', NULL, 'event-reminder', 'Rappel : l\'événement « Coupe Valorant communautaire » commence bientôt', 'events/2/coupe-valorant-communautaire', '0', '2026-09-27 11:50:01'),
-('15', '336', NULL, 'event-reminder', 'Rappel : l\'événement « Coupe Valorant communautaire » commence bientôt', 'events/2/coupe-valorant-communautaire', '0', '2026-09-27 11:50:01'),
-('16', '337', NULL, 'event-reminder', 'Rappel : l\'événement « Coupe Valorant communautaire » commence bientôt', 'events/2/coupe-valorant-communautaire', '0', '2026-09-27 11:50:01');
+('5', '271', NULL, 'event-reminder', 'Rappel : l\'événement « Ligue CS2 contre Skyline Gaming » commence bientôt', 'events/4/ligue-cs2-contre-skyline-gaming', '0', '2026-09-16 10:50:01'),
+('6', '330', NULL, 'event-reminder', 'Rappel : l\'événement « Ligue CS2 contre Skyline Gaming » commence bientôt', 'events/4/ligue-cs2-contre-skyline-gaming', '0', '2026-09-16 10:50:01'),
+('7', '332', NULL, 'event-reminder', 'Rappel : l\'événement « Ligue CS2 contre Skyline Gaming » commence bientôt', 'events/4/ligue-cs2-contre-skyline-gaming', '0', '2026-09-16 10:50:01'),
+('8', '333', NULL, 'event-reminder', 'Rappel : l\'événement « Ligue CS2 contre Skyline Gaming » commence bientôt', 'events/4/ligue-cs2-contre-skyline-gaming', '0', '2026-09-16 10:50:01'),
+('9', '336', NULL, 'event-reminder', 'Rappel : l\'événement « Ligue CS2 contre Skyline Gaming » commence bientôt', 'events/4/ligue-cs2-contre-skyline-gaming', '0', '2026-09-16 10:50:01'),
+('10', '337', NULL, 'event-reminder', 'Rappel : l\'événement « Ligue CS2 contre Skyline Gaming » commence bientôt', 'events/4/ligue-cs2-contre-skyline-gaming', '0', '2026-09-16 10:50:01');
 DELETE FROM `nf_notifications_preferences`;
 -- nf_notifications_preferences : aucune donnée.
 DELETE FROM `nf_points_log`;

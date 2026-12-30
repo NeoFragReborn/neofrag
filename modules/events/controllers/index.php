@@ -32,6 +32,13 @@ class Index extends Controller_Module
 
 		$types = $this->model('types')->get_types();
 
+		$this->_precharger($ids = array_column($events, 'event_id'));
+
+		if (($comments = $this->module('comments')) instanceof \NF\Modules\Comments\Comments && $comments->is_enabled())
+		{
+			$comments->precharger('events', $ids);
+		}
+
 		foreach ($events as $event)
 		{
 			// La vérification d'accès passe EN PREMIER.
@@ -172,7 +179,7 @@ class Index extends Controller_Module
 						'size'    => TRUE
 					]
 				])
-				->data($this->model('participants')->get_participants($event_id))
+				->data($inscrits = $this->model('participants')->get_participants($event_id))
 				->no_data($this->lang('Aucun participant pour cet événement'));
 
 		$match = $type == 1 ? $this->model('matches')->get_match_info($event_id) : NULL;
@@ -198,7 +205,11 @@ class Index extends Controller_Module
 
 			$users = [];
 
-			foreach ($this->db->select('id', 'username')->from('nf_user')->where_if($participants, 'id NOT', $participants)->where('deleted', FALSE)->get() as $user)
+			$membres = $this->db->select('id', 'username')->from('nf_user')->where_if($participants, 'id NOT', $participants)->where('deleted', FALSE)->get();
+
+			$this->access->precharger(array_column($membres, 'id'));
+
+			foreach ($membres as $user)
 			{
 				if ($this->access('events', 'access_events_type', $type_id, NULL, $user['id']))
 				{
@@ -256,7 +267,7 @@ class Index extends Controller_Module
 										'rounds'               => $rounds,
 										'type'                 => $this->model('types')->get_types()[$type_id],
 										'participants'         => $this->model('participants')->count_participants($event_id),
-										'list_participants'    => $this->model('participants')->get_participants($event_id),
+										'list_participants'    => $inscrits,
 										'show_details'         => TRUE
 									]), FALSE)
 					)
@@ -301,5 +312,17 @@ class Index extends Controller_Module
 		}
 
 		return $this->form()->display();
+	}
+
+	/** Le match et les inscrits de tous ces événements, lus d'un coup. */
+	private function _precharger(array $event_ids): void
+	{
+		foreach ([$this->model('matches'), $this->model('participants')] as $modele)
+		{
+			if ($modele instanceof \NF\Modules\Events\Models\Matches || $modele instanceof \NF\Modules\Events\Models\Participants)
+			{
+				$modele->precharger($event_ids);
+			}
+		}
 	}
 }

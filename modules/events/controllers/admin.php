@@ -39,19 +39,16 @@ class Admin extends Controller_Module
 			$this->add_action($this->button($this->lang('Adversaires'), 'fas fa-shield-alt', 'secondary')->url('admin/events/opponents'));
 		}
 
-		// Stat cards
-		$now            = time();
-		$week_end       = strtotime('+7 days');
-		$total_events   = count($events);
-		$published_count = $upcoming = $week_count = 0;
-		foreach ($events as $e) {
-			if (!empty($e['published'])) $published_count++;
-			$ts = is_numeric($e['date']) ? (int)$e['date'] : strtotime($e['date']);
-			if ($ts > $now) {
-				$upcoming++;
-				if ($ts <= $week_end) $week_count++;
-			}
-		}
+		// Les cartes comptent TOUS les événements : `$events` n'est qu'une page de la liste, et au-delà de dix rendez-vous le
+		// « total » restait à dix (2026-12-30).
+		$compte = $this->db	->select('COUNT(*) AS total', 'COALESCE(SUM(published = "1"), 0) AS publies', 'COALESCE(SUM(date > NOW()), 0) AS a_venir', 'COALESCE(SUM(date > NOW() AND date <= NOW() + INTERVAL 7 DAY), 0) AS semaine')
+							->from('nf_events')
+							->row(FALSE) ?: [];
+
+		$total_events    = (int) ($compte['total'] ?? 0);
+		$published_count = (int) ($compte['publies'] ?? 0);
+		$upcoming        = (int) ($compte['a_venir'] ?? 0);
+		$week_count      = (int) ($compte['semaine'] ?? 0);
 		$types_count = 0;
 		try { $types_count = (int)$this->db->from('nf_events_types')->count(); } catch (\Throwable $ex) {}
 
@@ -100,6 +97,13 @@ class Admin extends Controller_Module
 						->data($this->model('types')->get_types())
 						->no_data($this->lang('Aucun type'))
 						->display();
+
+		$this->_precharger($ids = array_column($events, 'event_id'));
+
+		if (($comments = $this->module('comments')) instanceof \NF\Modules\Comments\Comments)
+		{
+			$comments->precharger('events', $ids);
+		}
 
 		$events = $this	->table()
 						->add_columns([
@@ -151,7 +155,10 @@ class Admin extends Controller_Module
 								'content' => function($data){
 									if ($data['type'] == 1 && ($match = $this->model('matches')->get_match_info($data['event_id'])))//Matches
 									{
-										return  ($match['scores'] ? $this->model('matches')->label_global_scores($data['event_id']).'<span style="margin: 0 10px;"> vs </span>' : '<span style="margin-right: 10px;">'.$this->lang('Match à jouer').' vs </span>').
+										// Joué, et personne n'en a saisi le score : c'est ici qu'on s'en aperçoit, la page publique ne le montre plus à venir.
+										$a_saisir = strtotime($data['date_end'] ?: $data['date']) < time();
+
+										return  ($match['scores'] ? $this->model('matches')->label_global_scores($data['event_id']).'<span style="margin: 0 10px;"> vs </span>' : ($a_saisir ? '<span class="badge text-bg-warning">'.$this->lang('Score à saisir').'</span><span style="margin: 0 10px;"> vs </span>' : '<span style="margin-right: 10px;">'.$this->lang('Match à jouer').' vs </span>')).
 												($match['opponent']['country'] ? '<img src="'.url('images/flags/'.$match['opponent']['country'].'.png').'" data-bs-toggle="tooltip" title="'.country_name($match['opponent']['country']).'" style="margin-right: 10px;" alt="" />' : '').
 												$match['opponent']['title'].' <i>('.$match['game']['title'].')</i>';
 									}
@@ -507,6 +514,11 @@ class Admin extends Controller_Module
 			else if ($form_opponent->is_valid($post))
 			{
 				$fait = $this->_ensemble(fn () => $this->model('matches')->add_opponent($post['title'], $post['image'], $post['country'], $post['website'])) ? $this->lang('Adversaire ajouté') : NULL;
+			}
+			else if (!$match && $form_round->is_valid($post))
+			{
+				// Une manche sans rencontre faisait un « résultat » sans équipe ni adversaire.
+				$form_round->error($this->lang('Renseigne d\'abord la rencontre : l\'équipe et l\'adversaire.'), 'score2');
 			}
 			else if ($form_round->is_valid($post))
 			{
@@ -908,5 +920,17 @@ class Admin extends Controller_Module
 		}
 
 		return $this->form()->display();
+	}
+
+	/** Le match et les inscrits de tous ces événements, lus d'un coup. */
+	private function _precharger(array $event_ids): void
+	{
+		foreach ([$this->model('matches'), $this->model('participants')] as $modele)
+		{
+			if ($modele instanceof \NF\Modules\Events\Models\Matches || $modele instanceof \NF\Modules\Events\Models\Participants)
+			{
+				$modele->precharger($event_ids);
+			}
+		}
 	}
 }

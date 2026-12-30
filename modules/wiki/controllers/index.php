@@ -28,6 +28,10 @@ class Index extends Controller_Module
 		}
 		else
 		{
+			// Les textes des pages sans sous-pages, d'un coup : la carte de chacune lisait le sien.
+			$seules = array_values(array_filter(array_column($by_parent[0] ?? [], 'id'), static fn ($id): bool => empty($by_parent[$id])));
+			$textes = $seules ? array_column((array) NeoFrag()->db->select('p.id', 'wl.content')->from('nf_wiki_pages p')->join_lang('nf_wiki_pages_lang wl', 'page_id', 'p.id', NULL, 'LEFT')->where('p.id', $seules)->get(), 'content', 'id') : [];
+
 			$body = '<div class="wiki-toc">';
 			foreach (($by_parent[0] ?? []) as $cat)
 			{
@@ -52,7 +56,7 @@ class Index extends Controller_Module
 					// Une page de premier niveau sans sous-pages n'est pas une rubrique : sa carte montre
 					// ses premières sections (ou le début de son texte), plutôt que de rester vide — le
 					// « Journal des versions » de la vitrine l'était (relevé le 2026-10-01).
-					$body .= $this->_apercu_de_page($cat);
+					$body .= $this->_apercu_de_page($cat, (string) ($textes[(int) $cat['id']] ?? ''));
 				}
 				$body .= '</section>';
 			}
@@ -230,9 +234,8 @@ class Index extends Controller_Module
 	 * La carte d'une page de premier niveau sans sous-pages : ses premières sections (titres de niveau
 	 * 2), chacune menant à son ancre, ou à défaut le début de son texte ; et le lien vers la page.
 	 */
-	private function _apercu_de_page(array $page): string
+	private function _apercu_de_page(array $page, string $contenu): string
 	{
-		$contenu = (string) NeoFrag()->db->select('wl.content')->from('nf_wiki_pages p')->join_lang('nf_wiki_pages_lang wl', 'page_id', 'p.id', NULL, 'LEFT')->where('p.id', (int) $page['id'])->row();
 		$titres  = preg_match_all('#<h2\b[^>]*>(.*?)</h2>#is', $contenu, $m) ? array_slice(array_filter(array_map(static fn (string $t): string => trim(html_entity_decode(strip_tags($t), ENT_QUOTES | ENT_HTML5, 'UTF-8')), $m[1])), 0, 5) : [];
 		$lien    = url('wiki/'.$page['slug']);
 

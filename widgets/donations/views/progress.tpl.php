@@ -45,7 +45,7 @@
 			   comme la page d'une campagne (relecture du journal des versions, 2026-10-10). */ ?>
 			<span class="widget-donation-recent-avatar"><?php echo nf_texte(mb_strtoupper(mb_substr(nf_texte_brut($display), 0, 1))) ?></span>
 			<span class="widget-donation-recent-name"><?php echo nf_texte($display) ?></span>
-			<span class="widget-donation-recent-amount"><?php echo nf_texte(\NF\Modules\Donations\Models\Donations::montant($r['amount'], $r['currency'], TRUE)) ?></span>
+			<span class="widget-donation-recent-amount"><?php echo nf_texte(\NF\Modules\Donations\Models\Donations::montant($r['net'], $r['currency'], TRUE)) ?></span>
 		</div>
 		<?php endforeach ?>
 	</div>

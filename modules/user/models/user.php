@@ -44,14 +44,68 @@ class User extends Model2
 
 	public function profile()
 	{
+		// Un membre sans fiche : la même, vide, tant que personne ne l'enregistre, au lieu d'une requête à chaque question.
+		if ($this->_fiche_vide && !($this->_fiche_vide)())
+		{
+			return $this->_fiche_vide;
+		}
+
 		$profile = $this->model2('profile', $this->id);
 
 		if (!$profile())
 		{
-			$profile->set('id', $this->id);
+			$this->_fiche_vide = $profile->set('id', $this->id);
 		}
 
 		return $profile;
+	}
+
+	private ?Model2 $_fiche_vide = NULL;
+
+	public function __clone()
+	{
+		parent::__clone();
+
+		$this->_fiche_vide = NULL;
+	}
+
+	/**
+	 * Les membres d'une liste, avec leur profil, leur photo et leur présence, en quatre requêtes : chaque avatar en demandait
+	 * trois ou quatre à lui seul (audit du 2026-12-29).
+	 */
+	public function precharger(array $ids): void
+	{
+		$ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+
+		parent::precharger($ids);
+
+		$fiches = $this->model2('profile');
+		$fiches->precharger($ids);
+
+		// Ceux que la base ne connaît pas n'ont pas d'objet ; ceux dont la présence est déjà connue la gardent.
+		$sans_presence = array_filter($ids, fn (int $id): bool => isset($this->_objects[$id]) && !property_exists($this->_objects[$id], 'online'));
+		$presents      = [];
+
+		foreach (array_chunk($sans_presence, 500) as $lot)
+		{
+			$presents += array_flip(array_map('intval', (array) $this->_db()	->select('DISTINCT user_id')
+																				->from('nf_session')
+																				->where('user_id', $lot)
+																				->where('last_activity > DATE_SUB(NOW(), INTERVAL 5 MINUTE)')
+																				->get()));
+		}
+
+		foreach ($sans_presence as $id)
+		{
+			if (!isset($fiches->_objects[$id]))
+			{
+				$this->_objects[$id]->_fiche_vide = $this->model2('profile')->set('id', $id);
+			}
+
+			$this->_objects[$id]->online = isset($presents[$id]) || (int) $this->user->id === $id;
+		}
+
+		NeoFrag()->model2('file')->precharger(array_map(fn (int $id) => isset($this->_objects[$id]) ? $this->_objects[$id]->profile()->brut('avatar') : NULL, $ids));
 	}
 
 	public function is_online()

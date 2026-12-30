@@ -24,7 +24,7 @@ class Index extends Controller_Widget
 		$donate = $this->_modele()->adresse_paypal($campaign);
 		$show_top   = ($settings['show_top']   ?? '1') === '1';
 		$show_recent = ($settings['show_recent'] ?? '1') === '1';
-		$recent = $show_recent ? $this->_modele()->get_donations($campaign['id'], TRUE) : [];
+		$recent = $show_recent ? $this->_modele()->get_donations($campaign['id'], TRUE, TRUE, 3) : [];
 
 		$this->css('donations');
 
@@ -33,7 +33,7 @@ class Index extends Controller_Widget
 					->body($this->view('progress', [
 						'c'           => $campaign,
 						'top_donor'   => $show_top && !empty($top) ? $top[0] : NULL,
-						'recent'      => array_slice($recent, 0, 3),
+						'recent'      => $recent,
 						'donate_url'  => $donate,
 						'campaign_url'=> url('donations/'.$campaign['name'])
 					]), FALSE);

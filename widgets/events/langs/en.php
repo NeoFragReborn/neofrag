@@ -28,4 +28,5 @@ return [
 	'fd283f69' => 'Calendar',
 	'1f88c31b' => 'Options',
 	'2cecf817' => 'Type',
+	'f666d6cb' => 'Score to come',
 ];

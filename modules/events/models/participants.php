@@ -11,9 +11,46 @@ use NF\NeoFrag\Loadables\Model;
 
 class Participants extends Model
 {
+	/** @var array<int, string> les comptes déjà lus pour une liste */
+	private static array $_comptes = [];
+
+	/** « Présents / invités », ou un seul nombre quand c'est le même. */
 	public function count_participants($event_id)
 	{
-		return implode(' / ', array_unique($this->db->select('COALESCE(SUM(IF(status = 1, 1, 0)), 0) as participants', 'COUNT(*) as total')->from('nf_events_participants')->where('event_id', $event_id)->row()));
+		return self::$_comptes[(int) $event_id] ?? $this->_comptes([(int) $event_id])[(int) $event_id];
+	}
+
+	/**
+	 * Compte d'un coup les inscrits d'une liste d'événements.
+	 *
+	 * @param array<mixed> $event_ids
+	 */
+	public function precharger(array $event_ids): void
+	{
+		if ($event_ids = array_values(array_unique(array_map('intval', $event_ids))))
+		{
+			self::$_comptes = $this->_comptes($event_ids) + self::$_comptes;
+		}
+	}
+
+	/**
+	 * @param list<int> $event_ids
+	 * @return array<int, string>
+	 */
+	private function _comptes(array $event_ids): array
+	{
+		$comptes = array_fill_keys($event_ids, '0');
+
+		foreach ($this->db	->select('event_id', 'COALESCE(SUM(IF(status = 1, 1, 0)), 0) as participants', 'COUNT(*) as total')
+							->from('nf_events_participants')
+							->where('event_id', $event_ids)
+							->group_by('event_id')
+							->get() as $compte)
+		{
+			$comptes[(int) $compte['event_id']] = implode(' / ', array_unique([(string) $compte['participants'], (string) $compte['total']]));
+		}
+
+		return $comptes;
 	}
 
 	public function get_participants($event_id)

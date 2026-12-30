@@ -90,46 +90,43 @@ class Index extends Controller_Module
 
 		$resultat = $modele->inscrire($saisie, $this->user() ? (int) $this->user->id : NULL);
 
-		switch ($resultat['statut'])
+		if ($resultat['statut'] === 'invalide')
 		{
-			case 'invalide':
-				notify($this->lang('Cette adresse e-mail n\'est pas valide.'), 'danger');
-				break;
-
-			case 'inscrit':
-				notify($this->lang('Cet email est déjà inscrit à la newsletter.'));
-				break;
-
-			case 'en_attente':
-				notify($this->lang('Cet email a déjà demandé l\'inscription. Vérifie ta boîte mail pour le lien de confirmation.'));
-				break;
-
-			case 'erreur':
-				notify($this->lang('L\'e-mail de confirmation n\'a pas pu partir. Réessaie un peu plus tard.'), 'danger');
-				break;
-
-			default:
-				// Le lien est ABSOLU : il partait relatif (`/fr/newsletter/confirm/…`), qu'un client de
-				// messagerie résout contre son propre domaine — le bouton « Confirmer mon inscription »
-				// ne menait nulle part. Même règle que l'inscription des membres (`user.registration`).
-				$parti = $this->email	->template('newsletter.confirmation', [
-											'confirm_url' => absolute_url('newsletter/confirm/'.$resultat['jeton'])
-										])
-										->to($resultat['email'])
-										->send();
-
-				if ($parti)
-				{
-					notify($this->lang('Email de confirmation envoyé à %s', $resultat['email']));
-				}
-				else
-				{
-					// Sans courriel, l'inscription ne pourrait jamais être confirmée, et l'adresse
-					// resterait « déjà demandée » : on la retire, le visiteur pourra réessayer.
-					$modele->annuler_inscription($resultat['jeton']);
-					notify($this->lang('L\'e-mail de confirmation n\'a pas pu partir. Réessaie un peu plus tard.'), 'danger');
-				}
+			notify($this->lang('Cette adresse e-mail n\'est pas valide.'), 'danger');
+			return;
 		}
+
+		$parti = $resultat['statut'] !== 'erreur';
+
+		// Une demande déjà en attente reçoit son courriel une nouvelle fois : le premier a pu se perdre.
+		if (in_array($resultat['statut'], ['nouveau', 'en_attente'], TRUE))
+		{
+			// Le lien est ABSOLU : il partait relatif (`/fr/newsletter/confirm/…`), qu'un client de
+			// messagerie résout contre son propre domaine — le bouton « Confirmer mon inscription »
+			// ne menait nulle part. Même règle que l'inscription des membres (`user.registration`).
+			$parti = (bool) $this->email	->template('newsletter.confirmation', [
+												'confirm_url' => absolute_url('newsletter/confirm/'.$resultat['jeton'])
+											])
+											->to($resultat['email'])
+											->send();
+
+			// Sans courriel, une demande NOUVELLE ne pourrait jamais être confirmée : elle se retire. Celle qui
+			// attendait déjà reste : son premier courriel est peut-être arrivé.
+			if (!$parti && $resultat['statut'] === 'nouveau')
+			{
+				$modele->annuler_inscription($resultat['jeton']);
+			}
+		}
+
+		if (!$parti)
+		{
+			notify($this->lang('L\'e-mail de confirmation n\'a pas pu partir. Réessaie un peu plus tard.'), 'danger');
+			return;
+		}
+
+		// La même réponse pour une adresse nouvelle, en attente ou déjà inscrite : sinon, le formulaire dit à
+		// n'importe qui si une adresse est abonnée (cf. le mot de passe oublié).
+		notify($this->lang('Si cette adresse n’est pas déjà inscrite, un e-mail de confirmation vient d’y partir : ouvre-le pour valider ton inscription. Regarde aussi dans les indésirables.'));
 	}
 
 	public function _confirm($sub)

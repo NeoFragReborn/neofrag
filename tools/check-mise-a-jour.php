@@ -286,6 +286,11 @@ elseif (!str_contains($flux, '[4,100]'))
 {
     $echecs[] = 'la mise à jour ne va pas au bout — elle dit : '.substr((string) preg_replace('/\s+/', ' ', $flux), -300);
 }
+// Le paquet passe avant la sauvegarde depuis la 1.2.60 : c'est le code de DÉPART qui joue, une version plus ancienne garde l'ordre d'avant.
+elseif (version_compare($depart, '1.2.60', '>=') && strpos($flux, '[2,100]') > (int) strpos($flux, '[0,'))
+{
+    $echecs[] = 'la sauvegarde commence avant que le paquet ne soit téléchargé et vérifié';
+}
 
 // ── 5. Chaque promesse ──────────────────────────────────────────────────────────────────────
 if (!$echecs)

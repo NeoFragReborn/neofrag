@@ -145,4 +145,5 @@ return [
 	'fe2c9eb3' => 'Non è stato salvato nulla: il database ha rifiutato la scrittura.',
 	'9435be6c' => 'Non è stato eliminato nulla: il database ha rifiutato la scrittura.',
 	'd6c758a8' => 'Questo testo è troppo lungo: va accorciato.',
+	'27d75801' => 'e %d altro|e altri %d',
 ];

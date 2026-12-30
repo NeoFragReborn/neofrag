@@ -38,4 +38,5 @@ return [
 	'ddb5f763' => 'Gespeicherten Wert löschen',
 	'556c3635' => 'Eine lokale oder private Adresse (localhost, 127.0.0.1, 192.168…, 10…) wird abgelehnt: Der Server muss über das Internet erreichbar sein.',
 	'18db32e2' => 'Adresse abgelehnt: Sie führt nicht zu einem öffentlichen Server.',
+	'58ed0afc' => 'z. B. %s',
 ];

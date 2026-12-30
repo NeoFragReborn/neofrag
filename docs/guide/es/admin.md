@@ -61,7 +61,8 @@ del sitio), *Copias de seguridad*, *Diagnóstico*, *Servidor y seguridad* (confi
 programada) y *Archivos* (la instalación comparada con la versión publicada). La página vuelve a la pestaña en la que
 estabas; una dirección como `admin/monitoring#diagnostic` abre la correcta.
 
-Cada actualización mediante el botón toma primero una **copia de seguridad** completa del sitio, base incluida. El sitio
+Cada actualización mediante el botón toma, una vez descargado y verificado el paquete y antes de escribir ningún archivo,
+una **copia de seguridad** completa del sitio, base incluida. El sitio
 conserva siempre las **cinco más recientes**; las demás se retiran solas pasados **treinta días**, y nunca quedan más de
 **diez**. Descarga la que quieras conservar más tiempo.
 
@@ -180,12 +181,14 @@ no lo consintieron —; los de Ko-fi y TipeeeStream que lo quisieron, sí. El to
 hechas en la moneda de la campaña, y muestra al lado lo que ha llegado en otra. Para
 probar sin dinero real: las casillas *entorno de pruebas* de HelloAsso y de PayPal.
 
-Una donación **reembolsada** por completo en HelloAsso o PayPal deja de contar. Una donación eliminada aquí no vuelve,
+Una donación **reembolsada** en HelloAsso o PayPal cuenta solo por lo que queda; Ko-fi y TipeeeStream no le dicen nada al
+sitio: el importe reembolsado se indica en la ficha de la donación, como para una introducida a mano. Una donación eliminada aquí no vuelve,
 aunque el servicio la envíe de nuevo. Solo cuentan los pedidos de HelloAsso hechos desde que el servicio está vinculado.
 Una adhesión pagada con una dirección que no es de ningún miembro espera en *Monetización → Pagos*, tarjeta **«Pagos por
 revisar»**: la administración elige allí al miembro. La misma tarjeta muestra los pagos de Stripe reembolsados o
 disputados: el sitio no retira nada por sí solo. El botón para quitar los días quita lo que queda del período que cubría
-ese pago: un período ya transcurrido no quita nada, y los demás pagos del miembro no cambian.
+ese pago: un período ya transcurrido no quita nada, y los demás pagos del miembro no cambian. Un plazo de afiliación
+HelloAsso reembolsado o disputado también aparece ahí, con su importe.
 
 ## Ajustes esenciales
 

@@ -40,4 +40,5 @@ return [
 	'ddb5f763' => 'Effacer la valeur enregistrée',
 	'556c3635' => 'Une adresse locale ou privée (localhost, 127.0.0.1, 192.168…, 10…) est refusée : le serveur doit être joignable sur Internet.',
 	'18db32e2' => 'Adresse refusée : elle ne mène pas à un serveur public.',
+	'58ed0afc' => 'ex. : %s',
 ];

@@ -185,7 +185,7 @@ class Talks extends Module
 				'{id}/{url_title}/unarchive'      => '_unarchive',
 				'{id}/{url_title}/delete'         => '_delete',
 				'{id}/{url_title}/restore'        => '_restore',
-				'search'                          => '_search',
+				'search{page}'                    => '_search',
 				'piece-jointe/{id}'               => '_piece_jointe',
 
 				// Routes admin (existantes + ajouts T6)

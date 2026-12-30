@@ -28,4 +28,5 @@ return [
 	'fd283f69' => 'Kalender',
 	'1f88c31b' => 'Optionen',
 	'2cecf817' => 'Typ',
+	'f666d6cb' => 'Ergebnis folgt',
 ];

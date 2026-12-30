@@ -552,29 +552,37 @@ function nf_langues_ordonnees(): array
  * Ce qu'une table de traductions a d'écrit, langue par langue : [langue => texte de `$colonne`], seulement les langues
  * que le site sert et où ce texte n'est pas vide, dans l'ordre des langues du site. Pour un contenu (`$id`), ou pour
  * toute la table (`$id` NULL : [langue => ''] pour chaque langue où au moins un contenu est écrit — ce qu'une liste a
- * à montrer). Lue une fois par table et par requête.
+ * à montrer). Une fiche ne lit que ses propres lignes ; à la troisième, c'est le plan du site qui les demande une à une, et
+ * la table se lit d'un coup, une fois par requête.
  *
  * @return array<string, string>
  */
 function nf_textes_ecrits(string $table, string $cle, ?int $id = NULL, string $colonne = 'title'): array
 {
-	static $lu = [];
+	static $lu = [], $entiere = [], $langues = [];
 
-	$memo = $table.'|'.$cle.'|'.$colonne;
+	$memo   = $table.'|'.$cle.'|'.$colonne;
+	$db     = NeoFrag()->db;
+	$existe = $db->table_exists($table);
 
-	if (!isset($lu[$memo]))
+	if ($id === NULL && !isset($langues[$memo]))
 	{
-		$lu[$memo] = [];
-		$db        = NeoFrag()->db;
-
-		if ($db->table_exists($table))
+		$langues[$memo] = !$existe ? [] : (array) $db->standalone(static fn ($db) => $db->select('DISTINCT lang')->from($table)->where('TRIM('.$colonne.') <> ""')->get());
+	}
+	else if ($id !== NULL && !isset($entiere[$memo]) && !isset($lu[$memo][$id]))
+	{
+		if ($tout = count($lu[$memo] ?? []) >= 2)
 		{
-			foreach ((array) $db->standalone(static fn ($db) => $db->select($cle.' AS contenu', 'lang', $colonne.' AS texte')->from($table)->get()) as $ligne)
+			$entiere[$memo] = TRUE;
+		}
+
+		$lu[$memo][$id] = [];
+
+		foreach ($existe ? (array) $db->standalone(static fn ($db) => $db->select($cle.' AS contenu', 'lang', $colonne.' AS texte')->from($table)->where_if(!$tout, $cle, $id)->get()) : [] as $ligne)
+		{
+			if (trim((string) $ligne['texte']) !== '')
 			{
-				if (trim((string) $ligne['texte']) !== '')
-				{
-					$lu[$memo][(int) $ligne['contenu']][(string) $ligne['lang']] = (string) $ligne['texte'];
-				}
+				$lu[$memo][(int) $ligne['contenu']][(string) $ligne['lang']] = (string) $ligne['texte'];
 			}
 		}
 	}
@@ -590,16 +598,9 @@ function nf_textes_ecrits(string $table, string $cle, ?int $id = NULL, string $c
 				$textes[$langue] = $lu[$memo][$id][$langue];
 			}
 		}
-		else
+		else if (in_array($langue, $langues[$memo], TRUE))
 		{
-			foreach ($lu[$memo] as $par_langue)
-			{
-				if (isset($par_langue[$langue]))
-				{
-					$textes[$langue] = '';
-					break;
-				}
-			}
+			$textes[$langue] = '';
 		}
 	}
 
@@ -1306,7 +1307,18 @@ function nf_indexnow(): string
 		return 'indexnow: closed to search engines (maintenance or robots.txt), nothing sent';
 	}
 
-	$plan = [];
+	// Relire toutes les adresses d'un grand site, dans chaque langue, prend du temps, et la tâche passe toutes les cinq minutes :
+	// on attend soixante fois ce que la lecture a pris, une heure au plus. Un petit site n'attend jamais.
+	$avant   = nf_indexnow_etat();
+	$attente = (int) min(3600, 60 * (float) ($avant['duree'] ?? 0));
+
+	if ($attente >= 60 && isset($avant['passage']) && strtotime((string) $avant['passage']) > time() - $attente)
+	{
+		return 'indexnow: large site, next pass '.(int) ceil($attente / 60).' minute(s) after the previous one';
+	}
+
+	$debut = microtime(TRUE);
+	$plan  = [];
 
 	foreach (nf_langues_du_site() as $code)
 	{
@@ -1330,7 +1342,7 @@ function nf_indexnow(): string
 		}
 	}
 
-	$etat     = ['passage' => date('Y-m-d H:i:s'), 'suivies' => count($plan)] + nf_indexnow_etat();
+	$etat     = ['passage' => date('Y-m-d H:i:s'), 'duree' => round(microtime(TRUE) - $debut, 1), 'suivies' => count($plan)] + $avant;
 	$retenir  = static function(array $etat) use ($config){
 		$config('nf_seo_indexnow_etat', (string) json_encode($etat));
 	};

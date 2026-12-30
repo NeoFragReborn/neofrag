@@ -32,7 +32,11 @@ class Checker extends Module_Checker
 
 		if (($group = $this->groups->check_group($args)) && $group['users'] && (empty($group['hidden']) || $this->access->effective_admin()))
 		{
-			return [$group['title'], $this->module('user')->collection('user')->where('id', $group['users'])->where('deleted', FALSE)->where('_.id !=', nf_compte_masque())->order_by('username')->paginate($page, 24)];
+			// Les deux groupes de tous les comptes se lisent dans la base : leur liste, passée à la requête, faisait un paramètre
+			// par membre.
+			$lesquels = in_array($group['unique_id'], ['admins', 'members'], TRUE) ? ['admin', $group['unique_id'] === 'admins'] : ['id', $group['users']];
+
+			return [$group['title'], $this->module('user')->collection('user')->where(...$lesquels)->where('deleted', FALSE)->where('_.id !=', nf_compte_masque())->order_by('username')->paginate($page, 24)];
 		}
 	}
 }

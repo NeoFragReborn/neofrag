@@ -1,6 +1,7 @@
 <?php $f = $filters ?? ['status' => '', 'user' => '']; ?>
 
-<form action="<?php echo url($this->url->request) ?>" method="get" class="row mb-3">
+<?php /* Sans la page : un filtre posé depuis la page 3 y menait encore, et n'y trouvait rien. */ ?>
+<form action="<?php echo url('admin/forum/mentions') ?>" method="get" class="row mb-3">
 	<div class="col-md-5 mb-1">
 		<label class="visually-hidden" for="filter-user"><?php echo $this->lang('Utilisateur') ?></label>
 		<input type="text" id="filter-user" name="user" class="form-control form-control-sm w-100" placeholder="<?php echo nf_texte($this->lang('Filtrer par utilisateur (mentionné ou auteur)…')) ?>" value="<?php echo nf_texte($f['user']) ?>" />
@@ -16,7 +17,7 @@
 	<div class="col-md-4 mb-1">
 		<button type="submit" class="btn btn-sm btn-primary"><?php echo icon('fas fa-filter').' '.$this->lang('Filtrer') ?></button>
 		<?php if ($f['user'] !== '' || $f['status'] !== ''): ?>
-			<a href="<?php echo url($this->url->request) ?>" class="btn btn-sm btn-light"><?php echo icon('fas fa-times').' '.$this->lang('Réinitialiser') ?></a>
+			<a href="<?php echo url('admin/forum/mentions') ?>" class="btn btn-sm btn-light"><?php echo icon('fas fa-times').' '.$this->lang('Réinitialiser') ?></a>
 		<?php endif ?>
 	</div>
 </form>
@@ -43,7 +44,7 @@
 					<td><input type="checkbox" name="select_mention[]" value="<?php echo (int)$m['mention_id'] ?>" class="mention-row-cb" /></td>
 					<td><?php echo nf_texte($m['mentioner_username']) ?></td>
 					<td><span class="badge text-bg-primary">@<?php echo nf_texte($m['mentioned_username']) ?></span></td>
-					<td><a href="<?php echo url('forum/topic/'.(int)$m['topic_id'].'/'.url_title($m['topic_title']).'#'.(int)$m['message_id']) ?>"><?php echo nf_texte($m['topic_title']) ?></a></td>
+					<td><a href="<?php echo url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int)$m['topic_id'], (string)$m['topic_title'], (int)$m['message_id'])) ?>"><?php echo nf_texte($m['topic_title']) ?></a></td>
 					<td><small><?php echo time_span(strtotime($m['created_at'])) ?></small></td>
 					<td>
 						<?php if ($m['read_at']): ?>

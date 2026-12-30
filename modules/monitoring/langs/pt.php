@@ -316,4 +316,5 @@ return [
 	'd0953241' => 'Faltam proteções ao ficheiro %s, que adaptou: copie de %s as regras %s',
 	'02861fcd' => 'Não foi possível guardar a versão anterior em %s: nada foi alterado.',
 	'97bdc25e' => 'Uma cópia antiga de um ficheiro, legível pelo seu endereço, não pôde ser movida: apague-a ou verifique as permissões de escrita (%2$s)|%1$d cópias antigas de ficheiros, legíveis pelo seu endereço, não puderam ser movidas: apague-as ou verifique as permissões de escrita (%2$s)',
+	'65e702ba' => 'Já está uma atualização em curso. Espera que termine e recarrega a página.',
 ];

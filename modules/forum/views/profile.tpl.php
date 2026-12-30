@@ -8,9 +8,9 @@ if (!empty($user_id))
 	// Liste tous les groupes de l'user pour identifier le rôle principal et les extras
 	$user_groups_html = [];
 	$primary_group_html = '';
-	foreach ($this->groups() as $gid => $g)
+	foreach ($this->groups->visibles($user_id) as $gid)
 	{
-		if (!empty($g['users']) && in_array($user_id, $g['users']) && (!$g['hidden'] || ($this->access->effective_admin() && $this->url->admin)))
+		if ($gid !== 'visitors')
 		{
 			$label = (string)$this->groups->display($gid, TRUE);
 			if ($primary_group_html === '')

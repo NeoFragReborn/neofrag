@@ -13,10 +13,11 @@ class Groups extends Core
 {
 	private $_groups = [];
 
+	/** Le groupe « Membres », ce sont tous les comptes : sa liste ne se lit que pour qui la demande (_membres_lus()). */
+	private bool $_membres_lus = FALSE;
+
 	public function __construct()
 	{
-		$users = $this->db->select('id', 'admin')->from('nf_user')->where('deleted', FALSE)->get();
-
 		$this->_groups = [
 			'admins' => [
 				'name'   => 'admins',
@@ -24,7 +25,7 @@ class Groups extends Core
 				'color'  => 'danger',
 				'icon'   => 'fas fa-rocket',
 				'hidden' => FALSE,
-				'users'  => array_map('intval', array_map(function($a){return intval($a['id']);}, array_filter($users, function($a){return $a['admin'];}))),
+				'users'  => $this->_comptes(TRUE),
 				'auto'   => 'neofrag'
 			],
 			'members' => [
@@ -33,7 +34,7 @@ class Groups extends Core
 				'color'  => 'success',
 				'icon'   => 'fas fa-user',
 				'hidden' => FALSE,
-				'users'  => array_map('intval', array_map(function($a){return intval($a['id']);}, array_filter($users, function($a){return !$a['admin'];}))),
+				'users'  => [],
 				'auto'   => 'neofrag'
 			],
 			'visitors' => [
@@ -61,6 +62,13 @@ class Groups extends Core
 
 		$order = 1;
 
+		$inscrits = [];
+
+		foreach ((array) $this->db()->select('ug.group_id', 'ug.user_id')->from('nf_users_groups ug')->join('nf_user u', 'ug.user_id = u.id', 'INNER')->where('u.deleted', FALSE)->get(FALSE) as $inscrit)
+		{
+			$inscrits[(int) $inscrit['group_id']][] = (int) $inscrit['user_id'];
+		}
+
 		foreach ($groups as $group)
 		{
 			if ($group['auto'])
@@ -85,7 +93,7 @@ class Groups extends Core
 					'color'  => $group['color'],
 					'icon'   => $group['icon'],
 					'hidden' => (bool)$group['hidden'],
-					'users'  => $this->db()->select('u.id')->from('nf_users_groups ug')->join('nf_user u', 'ug.user_id = u.id', 'INNER')->where('ug.group_id', $group['group_id'])->where('u.deleted', FALSE)->get(),
+					'users'  => $inscrits[(int) $group['group_id']] ?? [],
 					'auto'   => FALSE,
 					'order'  => $order++
 				];
@@ -154,15 +162,47 @@ class Groups extends Core
 		});
 	}
 
+	/** @return list<int> les comptes administrateurs, ou tous les autres */
+	private function _comptes(bool $admin): array
+	{
+		return array_map('intval', (array) $this->db()->select('id')->from('nf_user')->where('deleted', FALSE)->where('admin', $admin)->get());
+	}
+
+	/** Les groupes, celui des membres compris : à appeler avant de rendre leurs listes. */
+	private function _membres_lus(): void
+	{
+		if (!$this->_membres_lus)
+		{
+			$this->_membres_lus                = TRUE;
+			$this->_groups['members']['users'] = $this->_comptes(FALSE);
+		}
+	}
+
+	/**
+	 * Ce compte est-il de ce groupe ? Pour « Membres », le compte lui-même le dit : tous les comptes du site étaient lus à chaque
+	 * page pour le savoir (audit du 2026-12-29).
+	 */
+	private function _est_du_groupe(string|int $group_id, mixed $user_id): bool
+	{
+		if ($group_id === 'members' && !$this->_membres_lus)
+		{
+			$compte = (int) $user_id ? NeoFrag()->module('user')->model2('user', (int) $user_id) : NULL;
+
+			return $compte && $compte() && !$compte->deleted && !$compte->admin;
+		}
+
+		return !empty($this->_groups[$group_id]['users']) && in_array($user_id, $this->_groups[$group_id]['users']);
+	}
+
 	public function __invoke($user_id = NULL)
 	{
 		if (func_num_args() == 1)
 		{
 			$groups = [];
 
-			foreach ($this->_groups as $group_id => $group)
+			foreach (array_keys($this->_groups) as $group_id)
 			{
-				if (!empty($group['users']) && in_array($user_id, $group['users']))
+				if ($this->_est_du_groupe($group_id, $user_id))
 				{
 					$groups[] = $group_id;
 				}
@@ -174,6 +214,8 @@ class Groups extends Core
 		}
 		else
 		{
+			$this->_membres_lus();
+
 			return $this->_groups;
 		}
 	}
@@ -198,7 +240,7 @@ class Groups extends Core
 
 		foreach ($this->_groups as $group_id => $group)
 		{
-			if (!empty($group['users']) && in_array($user_id, $group['users']) && (!$group['hidden'] || ($this->access->effective_admin() && $this->url->admin)))
+			if ($this->_est_du_groupe($group_id, $user_id) && (!$group['hidden'] || ($this->access->effective_admin() && $this->url->admin)))
 			{
 				$groups[] = $this->display($group_id, $label);
 			}
@@ -235,6 +277,11 @@ class Groups extends Core
 	public function check_group($args)
 	{
 		$n = count($args);
+
+		if (($args[0] ?? NULL) === 'members')
+		{
+			$this->_membres_lus();
+		}
 
 		if ($n == 1)
 		{
@@ -284,6 +331,11 @@ class Groups extends Core
 		else
 		{
 			return NULL;
+		}
+
+		if ($group_id === 'members')
+		{
+			$this->_membres_lus();
 		}
 
 		// Un groupe sans membre n'a pas de page (Members::_group) : rien vers quoi mener.

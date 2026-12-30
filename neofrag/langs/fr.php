@@ -559,4 +559,9 @@ return [
 	'fe2c9eb3' => 'Rien n’a été enregistré : la base de données a refusé l’écriture.',
 	'b9ec8bb8' => 'Tout n’a pas été enregistré : la base de données a refusé une écriture. Vérifie ta saisie, puis réessaie.',
 	'bdb91963' => 'Ce texte est trop long : %d caractères au plus.',
+	'3ffe430a' => 'Partager',
+	'8b46372b' => 'Copier le lien',
+	'70e9081a' => 'Lien copié',
+	'e4eb65c7' => 'Copie cette adresse :',
+	'dc1ef83d' => 'Rien n’a été supprimé : la confirmation avait expiré. Confirme à nouveau.',
 ];

@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS `nf_donations` (
   `user_id` int(10) unsigned DEFAULT NULL,
   `donor_name` varchar(100) NOT NULL DEFAULT 'Anonyme',
   `amount` decimal(10,2) NOT NULL,
+  `refunded_amount` decimal(10,2) NOT NULL DEFAULT 0.00,
   `currency` varchar(3) NOT NULL DEFAULT 'EUR',
   `message` text DEFAULT NULL,
   `is_anonymous` tinyint(1) NOT NULL DEFAULT 0,
@@ -43,6 +44,16 @@ CREATE TABLE IF NOT EXISTS `nf_donations` (
   KEY `idx_campaign` (`campaign_id`,`status`),
   KEY `idx_user` (`user_id`),
   CONSTRAINT `fk_don_campaign` FOREIGN KEY (`campaign_id`) REFERENCES `nf_donations_campaigns` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `nf_donations_refunds` (
+  `source` varchar(20) NOT NULL,
+  `external_id` varchar(100) NOT NULL,
+  `origin_id` varchar(100) NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`source`,`external_id`),
+  KEY `idx_origin` (`source`,`origin_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `nf_donations_campaigns_lang` (

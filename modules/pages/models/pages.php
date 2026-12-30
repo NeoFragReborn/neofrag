@@ -198,6 +198,30 @@ class Pages extends Model
 	}
 
 	/**
+	 * Le site sert-il une page à ce nom ? Ce que page_publique() rend, sans la lire : un menu relisait le texte entier de chaque
+	 * page qu'il cite, et la dernière décidait des langues annoncées aux moteurs pour la page ouverte (audit du 2026-12-29).
+	 */
+	public function est_servie(string $name): bool
+	{
+		static $noms = [];
+
+		$parues_seules = !$this->peut_gerer();
+
+		if (!isset($noms[(int) $parues_seules]))
+		{
+			$this->db	->select('DISTINCT p.name')
+						->from('nf_pages p')
+						->join('nf_pages_lang pl', 'p.page_id = pl.page_id', 'INNER')
+						->where('p.published', TRUE);
+			$this->filtrer_parues($parues_seules, 'p');
+
+			$noms[(int) $parues_seules] = array_flip(array_map('mb_strtolower', array_map('strval', (array) $this->db->get())));
+		}
+
+		return isset($noms[(int) $parues_seules][mb_strtolower($name)]);
+	}
+
+	/**
 	 * Une page publique, par son nom, dans la bonne langue : celle du visiteur si la page y existe,
 	 * sinon celle où elle est écrite (`langue_du_contenu()`, qui déclare aussi les `hreflang`).
 	 *
@@ -266,9 +290,17 @@ class Pages extends Model
 			$lang = $this->config->lang->info()->name;
 		}
 
+		/*
+		 * Dans l'administration, la traduction est jointe à GAUCHE, sur la langue demandée EXACTEMENT : une page pas encore
+		 * traduite dans cette langue s'ouvre quand même, ses textes vides, et on l'écrit. Avec la jointure stricte, on la
+		 * voyait dans la liste et l'écran la disait introuvable. Jamais de repli ici : proposer le français dans l'écran
+		 * allemand reviendrait à l'y recopier au premier enregistrement (cf. News::check_news()).
+		 */
+		$exacte = preg_match('/^[a-z]{2}$/', (string) $lang) ? (string) $lang : 'fr';
+
 		$this->db	->select('p.*', 'pl.title', 'pl.subtitle', 'pl.content')
 					->from('nf_pages p')
-					->join('nf_pages_lang pl', 'p.page_id = pl.page_id')
+					->join('nf_pages_lang pl', 'p.page_id = pl.page_id AND pl.lang = "'.$exacte.'"', $this->url->admin ? 'LEFT' : 'INNER')
 					->where('p.page_id', $page_id);
 
 		if (!$all)
@@ -277,10 +309,10 @@ class Pages extends Model
 			$this->db->where('p.published', TRUE)->where('p.date <=', date('Y-m-d H:i:s'));
 		}
 
-		$page = $this->db	->where('pl.lang', $lang)
-							->row();
+		$page = $this->db->row();
 
-		if ($page && url_title($page['title']) == $title)
+		// Dans l'administration, le titre de l'adresse ne juge de rien : il peut n'exister que dans une autre langue.
+		if ($page && ($this->url->admin || url_title((string) $page['title']) == $title))
 		{
 			return $page;
 		}

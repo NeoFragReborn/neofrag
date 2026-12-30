@@ -41,4 +41,5 @@ return [
 	'f930d5d6' => 'Join the server',
 	'5b00c662' => 'members online',
 	'2aa68b91' => 'member online',
+	'58ed0afc' => 'e.g. %s',
 ];

@@ -165,8 +165,11 @@ function build(string $root, string $dist, string $version, string $variant, arr
         if (excluded($rel, $variant)) {
             continue;
         }
-        $zip->addFile($file->getPathname(), $prefix.$rel);
         $entries[$prefix.$rel] = $file->getPathname();
+    }
+
+    foreach ($entries = nf_paquet_ordre($entries, $prefix) as $entree => $chemin) {
+        $zip->addFile($chemin, $entree);
         $count++;
     }
 

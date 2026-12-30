@@ -21,7 +21,7 @@ class Admin_Checker extends Module_Checker
 
 		if ($recherche !== '')
 		{
-			$membres->where('_.username LIKE', '%'.$recherche.'%', 'OR', '_.email LIKE', '%'.$recherche.'%');
+			$membres->where(...nf_recherche($recherche, ['_.username', '_.email']));
 		}
 
 		return [
@@ -150,14 +150,29 @@ class Admin_Checker extends Module_Checker
 
 	public function _audit_log($page = '')
 	{
+		// 50 lignes par page, lues par la base : le journal s'arrêtait aux 2 000 dernières, et annonçait ce nombre comme le
+		// total des 365 jours (2026-12-30).
+		$total      = (int) NeoFrag()->db->select('COUNT(*)')->from('nf_audit_log')->row();
+		$pagination = $this->module->pagination->fix_items_per_page(50);
+
+		$pagination(NULL, $page);
+		$pagination->count($total);
+
+		$debut = ($pagination->get_page() - 1) * 50;
+
+		if ($debut && $debut >= $total)
+		{
+			$this->error();
+			return;
+		}
+
 		$rows = NeoFrag()->db	->select('id', 'user_id', 'username', 'action', 'target_type', 'target_id', 'details', 'ip_address', 'success', 'UNIX_TIMESTAMP(created_at) AS created_ts')
 								->from('nf_audit_log')
 								->order_by('id DESC')
-								->limit(2000)
+								->limit($debut, 50)
 								->get();
 
-		// 50 lignes par page : la page en alignait 200 d'un bloc, sur plus de 5 000 pixels.
-		return [$this->module->pagination->fix_items_per_page(50)->get_data($rows, $page), count($rows)];
+		return [$rows, $total];
 	}
 
 	public function _totp_reset($user_id, $url_title = NULL)

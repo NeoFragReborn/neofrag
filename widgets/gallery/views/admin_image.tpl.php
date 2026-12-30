@@ -7,7 +7,7 @@
 			<label for="settings-gallery" class="col-12 col-lg-3 col-form-label"><?php echo $this->lang('Galerie à afficher') ?></label>
 			<div class="col-12 col-lg-6">
 				<select class="form-select" name="settings[gallery_id]" id="settings-gallery">
-					<option value="0"<?php if ($gallery_id == 0) echo ' selected="selected"' ?>><?php $this->lang('Toutes') ?></option>
+					<option value="0"<?php if ($gallery_id == 0) echo ' selected="selected"' ?>><?php echo $this->lang('Toutes') ?></option>
 					<?php foreach ($gallery as $gallery): ?>
 						<option value="<?php echo $gallery['gallery_id'] ?>"<?php if ($gallery_id == $gallery['gallery_id']) echo ' selected="selected"' ?>><?php echo nf_texte($gallery['title']) /* échappé (audit du 2026-11-02) */ ?></option>
 					<?php endforeach ?>

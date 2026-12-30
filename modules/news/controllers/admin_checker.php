@@ -25,9 +25,9 @@ class Admin_Checker extends Module_Checker
 			'status'   => isset($_GET['status']) && in_array($_GET['status'], ['published', 'draft'], TRUE) ? $_GET['status'] : ''
 		];
 
-		$news = array_values(array_filter($this->model()->get_news(), function($n) use ($filters)
+		$news = array_values(array_filter($this->model()->get_news('', '', 0, 0, FALSE), function($n) use ($filters)
 		{
-			if ($filters['q'] !== '' && stripos((string)$n['title'], $filters['q']) === FALSE && stripos((string)$n['introduction'], $filters['q']) === FALSE)
+			if ($filters['q'] !== '' && !nf_contient($n['title'], $filters['q']) && !nf_contient($n['introduction'], $filters['q']))
 			{
 				return FALSE;
 			}
@@ -120,7 +120,10 @@ class Admin_Checker extends Module_Checker
 
 		if ($news = $this->model()->check_news($news_id, $title))
 		{
-			return [$news['news_id'], $news['title']];
+			// Écrite dans une autre langue seulement, elle se nomme par sa meilleure traduction, ou son numéro.
+			$module = $this->module('news');
+
+			return [$news['news_id'], $news['title'] ?: ($module instanceof \NF\Modules\News\News ? $module->titre((int) $news['news_id']) : '') ?: '#'.$news['news_id']];
 		}
 	}
 

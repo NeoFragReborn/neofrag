@@ -111,4 +111,10 @@ return [
 	'a3c8bf58' => 'Un don fait sur l’un de ces services s’enregistre de lui-même dans la campagne choisie, une seule fois. Les donateurs n’y apparaissent pas publiquement, sauf ceux de Ko-fi et de TipeeeStream qui l’ont voulu ; le total, lui, compte tous les dons de la devise de la campagne, et dit les autres à côté.',
 	'4c10c061' => 'Pour que ses dons s\'enregistrent d\'eux-mêmes, règle dans PayPal l\'adresse de notification (IPN) %s, et remplis aussi l\'e-mail PayPal ci-dessus.',
 	'91c66ef4' => 'Un montant au-dessus de zéro.',
+	'e9edd714' => 'Montant remboursé',
+	'32f3a463' => 'Remboursé en partie',
+	'd0b8526f' => '%s remboursés',
+	'54014997' => 'Un montant remboursé entre zéro et le montant du don.',
+	'642cc1a2' => '%s déjà remboursés par le service : le site les déduit lui-même. Garde ici le montant du don d\'origine.',
+	'c182f378' => 'Le remboursement est déjà déduit : garde le montant du don d\'origine.',
 ];

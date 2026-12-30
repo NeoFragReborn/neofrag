@@ -12,6 +12,7 @@ use NF\NeoFrag\Core;
 /**
  * Settings exposés via __get() (depuis nf_settings). Annotations pour l'IDE + PHPStan.
  * @property mixed $nf_analytics
+ * @property mixed $teams_display_matches
  * @property mixed $nf_captcha_private_key
  * @property mixed $nf_captcha_public_key
  * @property mixed $nf_captcha_provider

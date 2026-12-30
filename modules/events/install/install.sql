@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS `nf_events` (
   KEY `type_id` (`type_id`) USING BTREE,
   KEY `image_id` (`image_id`),
   KEY `idx_series` (`series_id`),
+  KEY `idx_date` (`published`,`date`),
   CONSTRAINT `nf_events_ibfk_1` FOREIGN KEY (`type_id`) REFERENCES `nf_events_types` (`type_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `nf_events_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `nf_user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `nf_events_ibfk_3` FOREIGN KEY (`image_id`) REFERENCES `nf_file` (`id`) ON DELETE SET NULL ON UPDATE SET NULL

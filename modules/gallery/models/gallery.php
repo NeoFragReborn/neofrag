@@ -170,10 +170,15 @@ class Gallery extends Model
 
 	public function get_images($gallery_id)
 	{
-		return $this->db->from('nf_gallery_images')
-						->where('gallery_id', $gallery_id)
-						->order_by('date DESC')
-						->get();
+		return $this->requete_images($gallery_id)->get(FALSE);
+	}
+
+	/** Les images d'un album, de la plus récente à la plus ancienne : la requête, à lire en entier ou page par page. */
+	public function requete_images($gallery_id): \NF\NeoFrag\Core\Db
+	{
+		return $this->db()	->from('nf_gallery_images')
+							->where('gallery_id', $gallery_id)
+							->order_by('date DESC', 'image_id DESC');
 	}
 
 	public function check_image($image_id, $name)

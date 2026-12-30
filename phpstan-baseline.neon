@@ -601,15 +601,9 @@ parameters:
 			path: modules/awards/controllers/index.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_years\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/awards/controllers/index.php
-
-		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 23
+			count: 22
 			path: modules/awards/controllers/index.php
 
 		-
@@ -845,12 +839,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: modules/classifieds/views/profil-membre.tpl.php
-
-		-
-			message: '#^Call to an undefined method NF\\Modules\\Collectives\\Collectives\:\:db\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/collectives/collectives.php
 
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
@@ -1401,37 +1389,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$events_per_page\.$#'
 			identifier: property.notFound
-			count: 6
+			count: 1
 			path: modules/events/controllers/checker.php
 
 		-
 			message: '#^Call to an undefined method NF\\Modules\\Events\\Controllers\\Checker\:\:ajax\(\)\.$#'
 			identifier: method.notFound
 			count: 1
-			path: modules/events/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:check_event\(\)\.$#'
-			identifier: method.notFound
-			count: 3
-			path: modules/events/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_events\(\)\.$#'
-			identifier: method.notFound
-			count: 6
-			path: modules/events/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:status\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/events/controllers/checker.php
-
-		-
-			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
-			identifier: arguments.count
-			count: 9
 			path: modules/events/controllers/checker.php
 
 		-
@@ -1485,7 +1449,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_participants\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 1
 			path: modules/events/controllers/index.php
 
 		-
@@ -1975,75 +1939,9 @@ parameters:
 			path: modules/forum/controllers/checker.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:check_forum\(\)\.$#'
-			identifier: method.notFound
-			count: 3
-			path: modules/forum/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:check_message\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:check_topic\(\)\.$#'
-			identifier: method.notFound
-			count: 3
-			path: modules/forum/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_forums\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_messages\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_subscriptions\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_topics\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:increment_redirect\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/checker.php
-
-		-
-			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
-			identifier: arguments.count
-			count: 12
-			path: modules/forum/controllers/checker.php
-
-		-
 			message: '#^Access to an undefined property NF\\Modules\\Forum\\Controllers\\Index\:\:\$array\.$#'
 			identifier: property.notFound
 			count: 5
-			path: modules/forum/controllers/index.php
-
-		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$forum_messages_per_page\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/forum/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\Modules\\Forum\\Controllers\\Index\:\:db\(\)\.$#'
-			identifier: method.notFound
-			count: 3
 			path: modules/forum/controllers/index.php
 
 		-
@@ -2089,12 +1987,6 @@ parameters:
 			path: modules/forum/controllers/index.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_topics\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/index.php
-
-		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:is_subscribed\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -2108,12 +2000,6 @@ parameters:
 
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:record_mentions\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:search_fulltext\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: modules/forum/controllers/index.php
@@ -2133,7 +2019,7 @@ parameters:
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 15
+			count: 13
 			path: modules/forum/controllers/index.php
 
 		-
@@ -2347,12 +2233,6 @@ parameters:
 			path: modules/forum/views/messages.tpl.php
 
 		-
-			message: '#^Variable \$messages might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: modules/forum/views/messages.tpl.php
-
-		-
 			message: '#^Variable \$nb_messages might not be defined\.$#'
 			identifier: variable.undefined
 			count: 2
@@ -2368,12 +2248,6 @@ parameters:
 			message: '#^Variable \$profile might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
-			path: modules/forum/views/messages.tpl.php
-
-		-
-			message: '#^Variable \$topic_id might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
 			path: modules/forum/views/messages.tpl.php
 
 		-
@@ -2465,12 +2339,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: modules/forum/views/search/forum.tpl.php
-
-		-
-			message: '#^Variable \$count_messages might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: modules/forum/views/search/index.tpl.php
 
 		-
 			message: '#^Variable \$date might not be defined\.$#'
@@ -2566,18 +2434,6 @@ parameters:
 			message: '#^Variable \$profile might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
-			path: modules/forum/views/topic.tpl.php
-
-		-
-			message: '#^Variable \$title might not be defined\.$#'
-			identifier: variable.undefined
-			count: 6
-			path: modules/forum/views/topic.tpl.php
-
-		-
-			message: '#^Variable \$topic_id might not be defined\.$#'
-			identifier: variable.undefined
-			count: 4
 			path: modules/forum/views/topic.tpl.php
 
 		-
@@ -2791,36 +2647,6 @@ parameters:
 			path: modules/gallery/controllers/checker.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:check_category\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/gallery/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:check_gallery\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/gallery/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:check_image\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/gallery/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_images\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/gallery/controllers/checker.php
-
-		-
-			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
-			identifier: arguments.count
-			count: 4
-			path: modules/gallery/controllers/checker.php
-
-		-
 			message: '#^Call to an undefined method NF\\Modules\\Gallery\\Controllers\\Index\:\:array\(\)\.$#'
 			identifier: method.notFound
 			count: 2
@@ -2857,15 +2683,9 @@ parameters:
 			path: modules/gallery/controllers/index.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_images\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/gallery/controllers/index.php
-
-		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 4
+			count: 3
 			path: modules/gallery/controllers/index.php
 
 		-
@@ -3955,51 +3775,15 @@ parameters:
 			path: modules/news/controllers/admin_checker.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_news\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: modules/news/controllers/block.php
-
-		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 2
+			count: 1
 			path: modules/news/controllers/block.php
 
 		-
 			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$news_per_page\.$#'
 			identifier: property.notFound
-			count: 3
-			path: modules/news/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:check_category\(\)\.$#'
-			identifier: method.notFound
 			count: 1
-			path: modules/news/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:check_news\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/news/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_news\(\)\.$#'
-			identifier: method.notFound
-			count: 3
-			path: modules/news/controllers/checker.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:increment_views\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/news/controllers/checker.php
-
-		-
-			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
-			identifier: arguments.count
-			count: 5
 			path: modules/news/controllers/checker.php
 
 		-
@@ -4565,12 +4349,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: modules/payments/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\Modules\\Payments\\Payments\:\:db\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/payments/payments.php
 
 		-
 			message: '#^Variable \$enabled might not be defined\.$#'
@@ -5719,12 +5497,6 @@ parameters:
 			path: modules/teams/controllers/index.php
 
 		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$teams_display_matches\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/teams/controllers/index.php
-
-		-
 			message: '#^Call to an undefined method NF\\Modules\\Teams\\Controllers\\Index\:\:array\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -5738,12 +5510,6 @@ parameters:
 
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:display_scores\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/teams/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_events\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: modules/teams/controllers/index.php
@@ -5779,24 +5545,6 @@ parameters:
 			path: modules/teams/controllers/index.php
 
 		-
-			message: '#^Variable \$opponent might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: modules/teams/controllers/index.php
-
-		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$teams_display_matches\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/teams/teams.php
-
-		-
-			message: '#^Call to an undefined method NF\\Modules\\Teams\\Teams\:\:db\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/teams/teams.php
-
-		-
 			message: '#^Call to an undefined method NF\\Modules\\Teams\\Teams\:\:form_checkbox\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -5807,12 +5555,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: modules/teams/teams.php
-
-		-
-			message: '#^Variable \$events might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: modules/teams/views/index.tpl.php
 
 		-
 			message: '#^Variable \$game_title might not be defined\.$#'
@@ -5864,12 +5606,6 @@ parameters:
 
 		-
 			message: '#^Variable \$description might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: modules/teams/views/team.tpl.php
-
-		-
-			message: '#^Variable \$events might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
 			path: modules/teams/views/team.tpl.php
@@ -6421,12 +6157,6 @@ parameters:
 			path: neofrag/addons/widget.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Core\\Access\:\:db\(\)\.$#'
-			identifier: method.notFound
-			count: 7
-			path: neofrag/core/access.php
-
-		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model2\:\:get\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -6479,12 +6209,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: neofrag/core/debug.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Core\\Groups\:\:db\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: neofrag/core/groups.php
 
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Core\\Groups\:\:label\(\)\.$#'
@@ -6805,12 +6529,6 @@ parameters:
 			path: neofrag/libraries/email.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Libraries\\Email\:\:db\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: neofrag/libraries/email.php
-
-		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Core\\Session\:\:append\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -6961,12 +6679,6 @@ parameters:
 			path: neofrag/libraries/json.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Libraries\\Lang\:\:db\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: neofrag/libraries/lang.php
-
-		-
 			message: '#^Access to an undefined property NF\\NeoFrag\\Libraries\\Modal\:\:\$button\.$#'
 			identifier: property.notFound
 			count: 1
@@ -7007,12 +6719,6 @@ parameters:
 			identifier: arguments.count
 			count: 1
 			path: neofrag/libraries/moderation.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Libraries\\Mysqldump\:\:db\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: neofrag/libraries/mysqldump.php
 
 		-
 			message: '#^Access to an undefined property NF\\NeoFrag\\Addons\\Module\:\:\$pagination\.$#'
@@ -7833,13 +7539,13 @@ parameters:
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_events\(\)\.$#'
 			identifier: method.notFound
-			count: 4
+			count: 3
 			path: widgets/events/controllers/index.php
 
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_match_info\(\)\.$#'
 			identifier: method.notFound
-			count: 3
+			count: 2
 			path: widgets/events/controllers/index.php
 
 		-
@@ -7857,7 +7563,7 @@ parameters:
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 7
+			count: 6
 			path: widgets/events/controllers/index.php
 
 		-
@@ -7916,12 +7622,6 @@ parameters:
 
 		-
 			message: '#^Variable \$image_id might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: widgets/events/views/event.tpl.php
-
-		-
-			message: '#^Variable \$link might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
 			path: widgets/events/views/event.tpl.php
@@ -8348,12 +8048,6 @@ parameters:
 
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_categories\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: widgets/news/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_news\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: widgets/news/controllers/index.php

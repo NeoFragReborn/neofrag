@@ -54,9 +54,14 @@ class Driver_Query
 		{
 			$this->sql = !empty($this->insert) ? 'INSERT INTO '.$this->insert : 'REPLACE INTO '.$this->replace;
 
-			$this->sql .= ' ('.implode(', ', array_map([$this->driver, 'escape_keywords'], array_keys($this->values))).') VALUES ('.implode(', ', array_map(function($a){
-				return $this->driver->bind($this, $a);
-			}, $this->values)).')';
+			// Une ligne, ou une liste de lignes qui ont les mêmes colonnes.
+			$lignes = array_is_list($this->values) ? $this->values : [$this->values];
+
+			$this->sql .= ' ('.implode(', ', array_map([$this->driver, 'escape_keywords'], array_keys($lignes[0]))).') VALUES '.implode(', ', array_map(function(array $ligne): string {
+				return '('.implode(', ', array_map(function($a){
+					return $this->driver->bind($this, $a);
+				}, $ligne)).')';
+			}, $lignes));
 
 			// `ecrire_lang()` : la ligne est créée si elle manque, et sinon seules les colonnes données changent.
 			// `VALUES(col)` reprend la valeur déjà liée plus haut : aucun paramètre de plus, aucun risque de les

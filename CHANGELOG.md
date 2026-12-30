@@ -11,6 +11,66 @@ Michaël BILCOT et Jérémy VALENTIN — projet open source sous licence LGPLv3.
 
 ---
 
+## [1.2.60] — 2026-12-30
+
+### Modifié
+
+- **Vitesse** : l'accueil, les actualités, le blog, les équipes, les événements, les membres et les sujets du forum
+  s'ouvrent deux à cinq fois plus vite sur un site bien rempli. Chaque ligne d'une liste posait ses propres questions à la
+  base ; elles se posent maintenant toutes ensemble, et une liste ne lit plus que la page montrée. La page des équipes
+  passe ainsi de 1 857 requêtes à 61, sur un site d'essai de trois mille membres.
+- **Listes en plusieurs pages** : le livre d'or (vingt messages par page), les tickets (vingt-cinq) et la corbeille
+  (cinquante) se lisaient d'un seul bloc.
+- **Listes plus courtes** : le diaporama de la galerie montre les vingt dernières photos, « Derniers donateurs » les
+  cinquante derniers, et un salon public ses trente premiers participants, puis combien d'autres.
+
+### Corrigé
+
+- **Candidature d'un visiteur** : sans compte, elle se perdait. Elle arrive maintenant aux recruteurs, et le candidat
+  reçoit la décision et la réponse par courriel. Une offre reste ouverte jusqu'au soir de son dernier jour, comme une
+  publicité.
+- **Forum** : un lien vers un message ouvre la page où il se trouve, plus toujours la première ; « Répondre à ce message »
+  rattache la réponse à ce message, et les réponses imbriquées sont de nouveau décalées ; un nouveau membre ne voit
+  plus tout le forum comme non lu, et un visiteur ne voit plus cette mention. Dans l'administration, une mention passe à
+  « Lue », et les listes vont jusqu'au bout.
+- **Recherche** : un titre, un pseudo accentué ou « R&D » se trouvent, sur le site comme dans les listes de
+  l'administration ; « l'équipe » trouve aussi quelque chose dans le forum et la messagerie. Les résultats du forum et
+  de la messagerie se lisent en entier, page par page, avec leur vrai nombre. La recherche du site respecte les messages
+  supprimés et le réglage qui réserve la recherche du forum aux membres.
+- **Matchs et événements** : « Prochains matchs » montre le plus proche d'abord et plus aucun match passé ; un
+  adversaire sans pays garde son nom ; le nombre de manches, et de votes d'un sondage, est juste ; un match joué sans
+  résultat est signalé, « Score à saisir » dans l'administration et « Score à venir » dans le widget ; la page d'une
+  équipe compte ses matchs joués.
+- **Dons** : un don remboursé en partie comptait encore en entier ; il compte pour ce qui en reste. Pour Ko-fi,
+  TipeeeStream ou un don saisi à la main, le montant remboursé s'indique dans la fiche du don. Une échéance d'adhésion
+  HelloAsso remboursée ou contestée apparaît dans *Paiements à vérifier*.
+- **Partage** : « Copier le lien » ne faisait plus rien ; il copie de nouveau l'adresse, même sur un site sans HTTPS. Le
+  texte préparé pour X et WhatsApp garde ses accents. Un appareil qui a son propre menu de partage a son bouton.
+- **Téléphone** : les pages s'agrandissent de nouveau avec deux doigts, et ne zooment plus toutes seules sur iPhone
+  quand on touche un champ. Sous un commentaire, les actions (répondre, supprimer, signaler) restent affichées, et les
+  réponses sont moins décalées.
+- **Newsletter** : le courriel de confirmation peut se redemander, et l'inscription répond la même chose que l'adresse
+  soit connue ou non.
+- **Contenus écrits dans une seule langue** : la corbeille les montre et les restaure ; une page se modifie et se
+  supprime depuis une autre langue ; une actualité ou un article programmé est annoncé à l'heure de sa parution ; les
+  widgets Galerie et Navigation les proposent.
+- **Petites annonces** : une annonce en attente ou refusée ne devient plus visible en étant clôturée, et une annonce
+  refusée se corrige pour être représentée. Quand les annonces sont validées avant parution, une annonce clôturée que
+  l'on modifie repart en validation, puis redevient publiée. La liste ne s'arrête plus à soixante annonces.
+- **Listes coupées sans le dire** : médias, événements passés du calendrier, journal d'audit, sanctions et treize
+  listes de l'administration se lisent en entier, page par page. « Été » s'y range à la lettre E.
+- **Mise à jour du site** : le téléchargement a dix minutes au lieu de quinze secondes, et passe avant la sauvegarde ;
+  fermer l'onglet n'interrompt plus l'installation, et deux mises à jour ne se lancent plus ensemble. Cela vaut à
+  partir de la mise à jour suivante : pour passer à la 1.2.60, garde l'onglet ouvert jusqu'à la fin. Le numéro de
+  version se pose maintenant en dernier : une visite pendant l'installation ne fait plus sauter une migration de la
+  base.
+- **Fenêtres « Supprimer » et « Signaler »** : elles disent ce qui s'est passé quand la confirmation a expiré, quand le
+  serveur ne répond pas ou quand la démonstration refuse l'action.
+- **Bot Discord 0.3.3** : lever un muet sur le site ne retire plus l'exclusion posée par un modérateur de Discord ; le
+  détail est dans le [journal du bot](https://github.com/NeoFragReborn/bot-discord/blob/main/CHANGELOG.md).
+- **Longueur d'un mot de passe** : elle se compte sur les caractères tapés, accents compris. Et des textes restés en
+  français sont traduits (partage, widgets Discord, TeamSpeak, Steam et serveur de jeu).
+
 ## [1.2.59] — 2026-12-30
 
 ### Sécurité

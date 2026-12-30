@@ -60,6 +60,7 @@ return [
     'js/bootstrap-treeview.min.js',
     'js/bootstrap.min.js',
     'js/geolocalisation.js',
+    'js/help.js',
     'js/highstock.js',
     'js/jquery-3.7.1.min.js',
     'js/jquery-ui.autocomplete-html.js',

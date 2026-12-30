@@ -1,5 +1,6 @@
+<?php $link = url('events/'.$event_id.'/'.url_title($title)) ?>
 <?php if ($image_id): ?>
-<a href="<?php echo $link = url('events/'.$event_id.'/'.url_title($title)) ?>"><img src="<?php echo NeoFrag()->model2('file', $image_id)->path() ?>" class="img-fluid" alt="" /></a>
+<a href="<?php echo $link ?>"><img src="<?php echo NeoFrag()->model2('file', $image_id)->path() ?>" class="img-fluid" alt="" /></a>
 <?php endif ?>
 <div class="card-body">
 	<?php if (!empty($match['opponent']))://Matches ?>

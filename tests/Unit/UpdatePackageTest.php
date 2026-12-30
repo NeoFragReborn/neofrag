@@ -552,4 +552,50 @@ final class UpdatePackageTest extends TestCase
 				"Origine refusée attendue ($quoi) : $url");
 		}
 	}
+
+	/**
+	 * Le paquet du cœur (23 Mo) avait quinze secondes pour arriver, comme un petit manifeste : il fallait 1,5 Mo/s, et une
+	 * connexion ordinaire échouait à chaque essai (2026-12-31).
+	 */
+	public function test_une_connexion_lente_a_le_temps_de_recevoir_le_paquet(): void
+	{
+		$durees = new \ReflectionMethod(Installer::class, 'reglages_de_duree');
+		$paquet = $durees->invoke(NULL, Installer::TELECHARGEMENT_DELAI);
+
+		$this->assertGreaterThanOrEqual(Installer::UPDATE_MAX_PACKAGE, $paquet[CURLOPT_TIMEOUT] * 70 * 1024, 'le plus gros paquet permis, à 70 Ko/s');
+		$this->assertSame(Installer::MARKETPLACE_TIMEOUT, $paquet[CURLOPT_CONNECTTIMEOUT], 'une origine qui ne répond pas ne fait pas attendre dix minutes');
+		$this->assertLessThan(Installer::TELECHARGEMENT_DELAI, $paquet[CURLOPT_LOW_SPEED_TIME], 'un transfert figé s\'arrête bien avant');
+		$this->assertGreaterThan(0, $paquet[CURLOPT_LOW_SPEED_LIMIT]);
+		$this->assertSame(Installer::MARKETPLACE_TIMEOUT, $durees->invoke(NULL, Installer::MARKETPLACE_TIMEOUT)[CURLOPT_TIMEOUT], 'un manifeste garde le délai court');
+	}
+
+	/** Les deux archives, le cœur et un addon, demandent le long délai ; les petits fichiers, non. */
+	public function test_les_archives_demandent_le_long_delai(): void
+	{
+		$source = (string) file_get_contents(__DIR__.'/../../neofrag/installer.php');
+
+		$this->assertSame(1, substr_count($source, '}, $progress, self::TELECHARGEMENT_DELAI);'), 'le paquet du cœur');
+		$this->assertSame(1, substr_count($source, 'delai: self::TELECHARGEMENT_DELAI'),         'le paquet d\'un addon');
+	}
+
+	/**
+	 * L'ordre des étapes du bouton : le paquet vérifié, la sauvegarde, puis l'écriture, que la fermeture de l'onglet
+	 * n'interrompt plus. La vraie mise à jour, elle, est rejouée par tools/check-mise-a-jour.php.
+	 */
+	public function test_la_sauvegarde_suit_le_telechargement_et_precede_l_ecriture(): void
+	{
+		$source  = (string) file_get_contents(__DIR__.'/../../modules/monitoring/controllers/admin_ajax.php');
+		$methode = substr($source, (int) strpos($source, 'public function update()'));
+		$places  = array_map(static fn (string $appel): int|false => strpos($methode, $appel), [
+			'flock($verrou', 'Installer::download_update(', '$this->_backup()', 'Installer::apply_update_package(',
+		]);
+
+		$this->assertNotContains(FALSE, $places);
+
+		$tries = $places;
+		sort($tries);
+		$this->assertSame($tries, $places);
+		$this->assertMatchesRegularExpression('/function _backup\(\)\s*\{[^}]*?ignore_user_abort\(TRUE\)/s', $source, 'un onglet fermé ne laisse pas une sauvegarde tronquée');
+		$this->assertStringContainsString('$chemin !== self::PAQUET', $source, 'la sauvegarde n\'emporte pas le paquet');
+	}
 }

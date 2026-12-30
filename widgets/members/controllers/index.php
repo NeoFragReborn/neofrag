@@ -139,6 +139,8 @@ class Index extends Controller_Widget
 			}
 		}
 
+		$this->module('user')->model2('user')->precharger(array_column(array_merge($admins, $members), 'user_id'));
+
 		return [$admins, $members];
 	}
 

@@ -73,53 +73,66 @@ class Admin extends Controller_Module
 
 		// Filtre par type.
 		$filter = isset($_GET['type']) && isset($types[$_GET['type']]) ? (string)$_GET['type'] : '';
-		$lang   = $this->config->lang->info()->name;
-		$items  = [];
+		$items  = $this->_page(array_filter($types, static fn (string $type): bool => $filter === '' || $filter === $type, ARRAY_FILTER_USE_KEY), $page);
+
+		return $this->admin_card('fas fa-trash-restore', $this->lang('Corbeille'), $this->_render($items, $types, $filter));
+	}
+
+	/**
+	 * Une page de la corbeille, tous types mêlés, du plus récemment supprimé au plus ancien : les numéros d'abord, puis le titre
+	 * des seuls éléments montrés. Tout se lisait, textes entiers compris, et le numéro de page ne servait à rien (audit du
+	 * 2026-12-29).
+	 *
+	 * @param array<string, array<string, mixed>> $types
+	 * @return list<array<string, mixed>>
+	 */
+	private function _page(array $types, $page): array
+	{
+		if (!$types)
+		{
+			return [];
+		}
+
+		$tous = [];
 
 		foreach ($types as $type => $cfg)
 		{
-			if ($filter !== '' && $filter !== $type)
-			{
-				continue;
-			}
+			$tous[] = 'SELECT "'.preg_replace('/[^a-z0-9_-]/i', '', $type).'" AS type, '.$cfg['pk'].' AS id, deleted_at FROM '.$cfg['table'].' WHERE deleted_at IS NOT NULL';
+		}
 
-			if (isset($cfg['lang']))
-			{
-				$rows = NeoFrag()->db
-					->select('t.'.$cfg['pk'].' AS id', 'l.'.$cfg['title'].' AS title', 't.deleted_at', 'u.username AS deleted_by')
-					->from($cfg['table'].' t')
-					->join($cfg['lang'].' l', 'l.'.$cfg['pk'].' = t.'.$cfg['pk'])
-					->join('nf_user u', 'u.id = t.deleted_by', 'LEFT')
-					->where('l.lang', $lang)
-					->where('t.deleted_at IS NOT NULL')
-					->order_by('t.deleted_at DESC')
-					->get(FALSE);
-			}
-			else
-			{
-				// Type sans table de langue (commentaires) : le titre vient d'une colonne texte.
-				$rows = NeoFrag()->db
-					->select('t.'.$cfg['pk'].' AS id', 't.'.$cfg['content'].' AS title', 't.deleted_at', 'u.username AS deleted_by')
-					->from($cfg['table'].' t')
-					->join('nf_user u', 'u.id = t.deleted_by', 'LEFT')
-					->where('t.deleted_at IS NOT NULL')
-					->order_by('t.deleted_at DESC')
-					->get(FALSE);
-			}
+		$montres = $this->module->pagination->fix_items_per_page(50)->get_requete(
+			$this->db()->select('x.type', 'x.id')->from('('.implode(' UNION ALL ', $tous).') x')->order_by('x.deleted_at DESC', 'x.type', 'x.id DESC'),
+			$page
+		);
 
-			foreach ($rows as $row)
+		$lus = [];
+
+		foreach ($types as $type => $cfg)
+		{
+			if ($ids = array_column(array_filter($montres, static fn (array $m): bool => $m['type'] === $type), 'id'))
 			{
-				$row['type']  = $type;
-				// Traduction a l'affichage : la declaration du module reste de la donnee pure
-				// (pas de dependance a la couche langue), ce qui la rend testable hors HTTP.
-				$row['label'] = $this->libelle($cfg);
-				$items[]      = $row;
+				$db = $this->db()	->select('t.'.$cfg['pk'].' AS id', isset($cfg['lang']) ? 'l.'.$cfg['title'].' AS title' : 'LEFT(t.'.$cfg['content'].', 1000) AS title', 't.deleted_at', 'u.username AS deleted_by')
+									->from($cfg['table'].' t')
+									->join('nf_user u', 'u.id = t.deleted_by', 'LEFT')
+									->where('t.'.$cfg['pk'], $ids);
+
+				if (isset($cfg['lang']))
+				{
+					// La corbeille montre TOUT, avec la meilleure traduction du titre, comme les listes des modules : filtrée
+					// sur la langue de l'administration, elle se disait vide devant un contenu écrit dans une autre langue.
+					$db->join_lang($cfg['lang'].' l', $cfg['pk'], 't.'.$cfg['pk'], NULL, 'LEFT');
+				}
+
+				foreach ($db->get(FALSE) as $ligne)
+				{
+					// Traduction a l'affichage : la declaration du module reste de la donnee pure
+					// (pas de dependance a la couche langue), ce qui la rend testable hors HTTP.
+					$lus[$type.':'.$ligne['id']] = $ligne + ['type' => $type, 'label' => $this->libelle($cfg)];
+				}
 			}
 		}
 
-		usort($items, function($a, $b){ return strcmp((string)$b['deleted_at'], (string)$a['deleted_at']); });
-
-		return $this->admin_card('fas fa-trash-restore', $this->lang('Corbeille'), $this->_render($items, $types, $filter));
+		return array_values(array_filter(array_map(static fn (array $m) => $lus[$m['type'].':'.$m['id']] ?? NULL, $montres)));
 	}
 
 	/**
@@ -154,10 +167,13 @@ class Admin extends Controller_Module
 		$rows = '';
 		foreach ($items as $it)
 		{
+			$titre = str_shortener(trim(strip_tags((string)$it['title'])), 80, '…');
+
 			$rows .= '<tr>'
 				.'<td><input type="checkbox" name="selected[]" value="'.nf_texte($it['type'].':'.(int)$it['id']).'" class="nf-trash-cb"></td>'
 				.'<td><span class="badge text-bg-secondary">'.nf_texte($it['label']).'</span></td>'
-				.'<td>'.nf_texte(str_shortener(trim(strip_tags((string)$it['title'])), 80, '…')).'</td>'
+				// Sans aucun titre (jamais traduit, ou une image pour tout message), son numéro : une case vide ne se choisit pas.
+				.'<td>'.($titre !== '' ? nf_texte($titre) : '#'.(int)$it['id']).'</td>'
 				.'<td><small>'.nf_date_heure($it['deleted_at']).'</small></td>'
 				.'<td><small>'.($it['deleted_by'] ? nf_texte($it['deleted_by']) : '—').'</small></td>'
 				.'</tr>';
@@ -176,6 +192,7 @@ class Admin extends Controller_Module
 			.'<th></th><th>'.$this->lang('Type').'</th><th>'.$this->lang('Titre').'</th><th>'.$this->lang('Supprimé le').'</th><th>'.$this->lang('Par').'</th>'
 			.'</tr></thead><tbody>'.$rows.'</tbody></table></div>'
 			.'</form>'
+			.$this->module->pagination->get_pagination()
 			.'<script'.nf_nonce_attr().'>(function(){var a=document.getElementById("nf-trash-all");if(a){a.addEventListener("change",function(){document.querySelectorAll(".nf-trash-cb").forEach(function(c){c.checked=a.checked;});});}})();</script>';
 	}
 }

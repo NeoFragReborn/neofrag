@@ -11,21 +11,14 @@ use NF\NeoFrag\Loadables\Model;
 
 class Awards extends Model
 {
-	public function get_years()
-	{
-		return $this->db->select('DISTINCT YEAR(date)')
-						->from('nf_awards')
-						->order_by('date DESC')
-						->get();
-	}
-
-	/*
-	 * Le nom, le lieu et le récit d'un titre vivent dans `nf_awards_lang`, une ligne par langue (m31,
-	 * 2026-10-15). `join_lang()` sert la MEILLEURE : la langue demandée, sinon le français, sinon la
-	 * première écrite — un titre décrit dans une seule langue reste lisible dans les cinq autres, au
-	 * lieu de disparaître du palmarès.
+	/**
+	 * Le palmarès, du plus récent au plus ancien. `$nombre` : pas plus ; 0, tout.
+	 *
+	 * Le nom, le lieu et le récit d'un titre vivent dans `nf_awards_lang`, une ligne par langue (m31, 2026-10-15).
+	 * `join_lang()` sert la MEILLEURE : la langue demandée, sinon le français, sinon la première écrite — un titre décrit dans
+	 * une seule langue reste lisible dans les cinq autres, au lieu de disparaître du palmarès.
 	 */
-	public function get_awards($filter = '', $filter_data = '')
+	public function get_awards($filter = '', $filter_data = '', int $nombre = 0)
 	{
 		$this->db	->select('a.*', 'al.name', 'al.location', 'al.description', 't.team_id', 't.name as team_name', 'tl.title as team_title', 'g.game_id', 'g.name as game_name', 'gl.title as game_title')
 					->from('nf_awards a')
@@ -34,7 +27,12 @@ class Awards extends Model
 					->join_lang('nf_teams_lang tl', 'team_id', 't.team_id')
 					->join('nf_games g', 'a.game_id = g.game_id')
 					->join_lang('nf_games_lang gl', 'game_id', 'a.game_id')
-					->order_by('a.date DESC');
+					->order_by('a.date DESC', 'a.award_id');
+
+		if ($nombre)
+		{
+			$this->db->limit($nombre);
+		}
 
 		if (!empty($filter) && !empty($filter_data))
 		{

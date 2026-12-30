@@ -90,7 +90,8 @@ paquet de mise à jour, vérifie son empreinte, puis remplace le code.
 
 1. **Sauvegarde** le site (*Système → Monitoring*, ou renomme l'ancien dossier).
 2. **Décompresse** `neofrag-reborn-public-<v>.zip` et uploade le contenu de `neofrag-reborn/` par-dessus
-   le site (écrase le code).
+   le site (écrase le code), **`index.php` en dernier** : il porte le numéro de version, et une visite qui le trouverait
+   avant le reste noterait la base à jour sans toutes ses migrations.
 3. `config/{db,crypt,password,email}.php` ne sont pas dans le paquet → ils sont **conservés**, et un
    redéploiement n'écrase pas le SMTP configuré.
 4. `cache/`, `logs/` et `upload/` doivent rester **inscriptibles**.

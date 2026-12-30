@@ -1,3 +1,6 @@
+<?php
+/** @var int $autres les participants que la liste ne montre pas */
+?>
 <div class="row">
 	<div class="col-md-9">
 		<div class="card talks-conversation">
@@ -163,7 +166,7 @@
 	<div class="col-md-3">
 		<div class="card">
 			<div class="card-header">
-				<h6 class="m-0"><?php echo \icon('fas fa-users').' '.$this->lang('Participants').' ('.count($participants).')' ?></h6>
+				<h6 class="m-0"><?php echo \icon('fas fa-users').' '.$this->lang('Participants').' ('.(count($participants) + $autres).')' ?></h6>
 			</div>
 			<ul class="list-group list-group-flush">
 				<?php foreach ($participants as $p): ?>
@@ -176,6 +179,9 @@
 						<?php endif ?>
 					</li>
 				<?php endforeach ?>
+				<?php if ($autres): ?>
+					<li class="list-group-item text-muted"><?php echo $this->lang('et %d autre|et %d autres', $autres, $autres) ?></li>
+				<?php endif ?>
 			</ul>
 		</div>
 	</div>

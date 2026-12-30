@@ -33,6 +33,12 @@ class Admin extends Controller_Module
 		// Cards news
 		$news_html = '<div class="nf-card-grid">';
 		$count = 0;
+
+		if (($comments = $this->module('comments')) instanceof \NF\Modules\Comments\Comments)
+		{
+			$comments->precharger('news', array_column($news, 'news_id'));
+		}
+
 		foreach ($news as $n)
 		{
 			$count++;
@@ -278,7 +284,7 @@ class Admin extends Controller_Module
 			$this->form()->error($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'title');
 		}
 
-		$history_btn = '<a class="btn btn-sm btn-light" href="'.url('admin/news/history/'.(int)$news_id.'/'.url_title($title)).'">'.icon('fas fa-history').' '.$this->lang('Historique').'</a>';
+		$history_btn = '<a class="btn btn-sm btn-light" href="'.url('admin/news/history/'.(int)$news_id.'/'.$this->_adresse($news_id, $title)).'">'.icon('fas fa-history').' '.$this->lang('Historique').'</a>';
 
 		return $this->admin_card('fas fa-edit', $this->lang('Éditer l\'actualité').' — '.$title, $this->form()->display(), '', $history_btn.' '.nf_seo_bouton('news', (int) $news_id));
 	}
@@ -388,13 +394,19 @@ class Admin extends Controller_Module
 		}
 	}
 
+	/** Le titre dans l'adresse de l'historique ; pas encore traduite dans cette langue, l'actualité n'en a pas : son numéro. */
+	private function _adresse($news_id, $title): string
+	{
+		return url_title($title) ?: (string) (int) $news_id;
+	}
+
 	public function _history($news_id, $title)
 	{
 		$this	->title($this->lang('Historique des révisions'))
 				->subtitle($title);
 
 		$panel = ($revisions = $this->module('revisions'))
-			? $revisions->history_panel('news', (int)$news_id, 'admin/news/revision/restore/'.(int)$news_id.'/'.url_title($title), $this->is_authorized('modify_news'))
+			? $revisions->history_panel('news', (int)$news_id, 'admin/news/revision/restore/'.(int)$news_id.'/'.$this->_adresse($news_id, $title), $this->is_authorized('modify_news'))
 			: '';
 
 		return $this->admin_card('fas fa-history', $this->lang('Historique').' — '.$title, $panel);
@@ -404,7 +416,7 @@ class Admin extends Controller_Module
 	{
 		$revisions = $this->module('revisions');
 		$revision  = $revisions ? $revisions->get($revision_id) : NULL;
-		$history   = 'admin/news/history/'.(int)$news_id.'/'.url_title($title);
+		$history   = 'admin/news/history/'.(int)$news_id.'/'.$this->_adresse($news_id, $title);
 
 		$this	->title($this->lang('Restaurer une révision'))
 				->subtitle($title);

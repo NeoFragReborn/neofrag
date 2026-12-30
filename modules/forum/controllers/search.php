@@ -25,6 +25,12 @@ class Search extends Controller_Module
 
 	public function search()
 	{
+		// Le forum peut réserver sa recherche aux membres : celle du site ne la rend pas aux visiteurs.
+		if (!empty($this->config->forum_search_members_only) && !$this->user())
+		{
+			return [];
+		}
+
 		// Le droit de lecture ET la réserve VIP (Forum::categories_lisibles()) : le droit seul laissait lire le VIP.
 		$modele     = $this->model('forum');
 		$categories = $modele instanceof \NF\Modules\Forum\Models\Forum ? $modele->categories_lisibles() : [];
@@ -36,7 +42,8 @@ class Search extends Controller_Module
 					->join('nf_forum          f2', 'f.parent_id = f2.forum_id AND f.is_subforum = "1"')
 					->join('nf_user           u',  'm.user_id = u.id AND u.deleted = "0"')
 					->where('IFNULL(f2.parent_id, f.parent_id)', $categories)
-					->order_by('m.date DESC');
+					->where('m.deleted_at', NULL)
+					->order_by('m.date DESC', 'm.message_id DESC');
 
 		// Ni les messages d'un membre sous shadow ban (audit du 2026-10-09).
 		if ($sans_masques = $this->moderation->condition_sans_masques('m.user_id'))
@@ -44,7 +51,7 @@ class Search extends Controller_Module
 			$this->db->where($sans_masques);
 		}
 
-		return ['t.title', 'm.message'];
+		return ['t.title', "IFNULL(m.message, '')"];
 	}
 
 	/** Suggestion typeahead (titre + lien) à partir d'une ligne de résultat. */
@@ -52,7 +59,7 @@ class Search extends Controller_Module
 	{
 		return [
 			'title' => $result['topic_title'],
-			'url'   => url('forum/topic/'.$result['topic_id'].'/'.url_title($result['topic_title']).'#'.$result['message_id'])
+			'url'   => url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int) $result['topic_id'], (string) $result['topic_title'], (int) $result['message_id']))
 		];
 	}
 }

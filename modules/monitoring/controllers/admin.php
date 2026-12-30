@@ -173,7 +173,7 @@ class Admin extends Controller_Module
 			.'var pass=document.getElementById("wm-sudo-pass"),err=document.getElementById("wm-sudo-err"),modalEl=document.getElementById("wm-sudo-modal");'
 			.'function submit(){NF.post(SU,{password:pass.value}).then(function(r){'
 			.'if(r&&r.ok){if(PENDING){window.location.href=PENDING;}else{bootstrap.Modal.getOrCreateInstance(modalEl).hide();window.location.reload();}}'
-			.'else{err.textContent=(r&&r.error)||"Erreur";err.style.display="";}});}'
+			.'else{err.textContent=(r&&r.error)||'.json_encode((string) $this->lang('Erreur'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE).';err.style.display="";}});}'
 			.'var ok=document.getElementById("wm-sudo-ok");if(ok){ok.addEventListener("click",submit);}'
 			.'if(pass){pass.addEventListener("keydown",function(e){if(e.key==="Enter")submit();});}'
 			.'if(PENDING){bootstrap.Modal.getOrCreateInstance(modalEl).show();setTimeout(function(){if(pass)pass.focus();},300);}'
@@ -1261,7 +1261,7 @@ class Admin extends Controller_Module
 
 		// Une restauration réécrit des milliers de fichiers puis réimporte la base : elle dépasse
 		// sans peine le temps d'exécution par défaut.
-		@set_time_limit(0);
+		if (function_exists('set_time_limit')) { @set_time_limit(0); }
 
 		try
 		{
@@ -1387,17 +1387,17 @@ class Admin extends Controller_Module
 								<div class="row" style="padding: 0 110px;">
 									<div class="col">
 										<div class="progress">
-											<div class="progress-bar" role="progressbar" data-step="50,50"></div>
+											<div class="progress-bar" role="progressbar" data-etapes="2" data-step="100"></div>
 										</div>
 									</div>
 									<div class="col">
 										<div class="progress">
-											<div class="progress-bar" role="progressbar" data-step="100"></div>
+											<div class="progress-bar" role="progressbar" data-etapes="0,1" data-step="50,50"></div>
 										</div>
 									</div>
 									<div class="col">
 										<div class="progress">
-											<div class="progress-bar" role="progressbar" data-step="95,5"></div>
+											<div class="progress-bar" role="progressbar" data-etapes="3,4" data-step="95,5"></div>
 										</div>
 									</div>
 								</div>
@@ -1410,15 +1410,15 @@ class Admin extends Controller_Module
 									</div>
 									<div class="col">
 										<div class="step">
-											'.icon('far fa-save').'
-										</div>
-										'.$this->lang('Sauvegarde').'
-									</div>
-									<div class="col">
-										<div class="step">
 											'.icon('far fa-arrow-alt-circle-down').'
 										</div>
 										'.$this->lang('Téléchargement').'
+									</div>
+									<div class="col">
+										<div class="step">
+											'.icon('far fa-save').'
+										</div>
+										'.$this->lang('Sauvegarde').'
 									</div>
 									<div class="col">
 										<div class="step">

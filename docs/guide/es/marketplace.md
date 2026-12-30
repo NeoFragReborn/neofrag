@@ -94,8 +94,8 @@ Dos caminos para aplicarla.
 
 ### Con un clic desde la Monitorización
 
-**Admin → Monitorización → Actualizar**. El sitio toma primero una **copia de seguridad**, luego descarga el paquete de
-actualización, verifica su huella, superpone los archivos, aplica las migraciones pendientes y recompila las hojas de
+**Admin → Monitorización → Actualizar**. El sitio descarga el paquete de actualización, verifica su
+huella, toma una **copia de seguridad**, luego superpone los archivos, aplica las migraciones pendientes y recompila las hojas de
 estilo.
 
 El botón solo acepta la actualización correcta, por cuatro garantías:

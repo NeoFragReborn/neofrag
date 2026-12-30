@@ -287,15 +287,19 @@ class Notifications extends Module
 		return $code;
 	}
 
-	/** Comme push() mais ignore si une notif non-lue identique (user, type, url) existe déjà (anti-spam). */
-	public function push_unique($user_id, $type, $title, $url = '', $actor_id = NULL)
+	/**
+	 * Comme push() mais ignore si une notif non-lue identique (user, type, url) existe déjà (anti-spam). `$page` : l'adresse
+	 * sans son « ? » — une seule par page, même quand chaque avis en vise un endroit différent (les réponses d'un sujet).
+	 */
+	public function push_unique($user_id, $type, $title, $url = '', $actor_id = NULL, $page = '')
 	{
 		$user_id = (int)$user_id;
+		$deja    = $page !== '' ? ["SUBSTRING_INDEX(url, '?', 1) = '".$this->db->escape_string((string)$page)."'"] : ['url', (string)$url];
 
 		if ($user_id && !$this->db	->from('nf_notifications')
 									->where('user_id', $user_id)
 									->where('type', (string)$type)
-									->where('url', (string)$url)
+									->where(...$deja)
 									->where('is_read', 0)
 									->empty())
 		{

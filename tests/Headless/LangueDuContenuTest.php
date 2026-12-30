@@ -159,6 +159,30 @@ final class LangueDuContenuTest extends HeadlessTestCase
 			'Sans aucune version, il n\'y a rien à servir : cette méthode ne doit rien inventer.');
 	}
 
+	public function test_une_actualite_sans_aucun_texte_ne_s_annonce_pas(): void
+	{
+		$this->assertFalse(\NeoFrag()->module('news')->model()->announce($this->semer([])),
+			'Sans titre dans aucune langue, l\'annonce serait vide et son lien mort.');
+	}
+
+	/** Le lien d'un contenu mène à la version qui existe : vide, il manquait aux notifications et aux derniers commentaires. */
+	public function test_l_adresse_d_une_actualite_suit_sa_meilleure_traduction(): void
+	{
+		$news = \NeoFrag()->module('news');
+
+		foreach (['de', 'pt'] as $langue)
+		{
+			$id      = $this->semer([$langue]);
+			$adresse = 'news/'.$id.'/'.url_title(self::MARQUE.$langue);
+
+			$this->assertSame($adresse, $news->content_url('news', $id));
+			$this->assertSame(['title' => self::MARQUE.$langue, 'url' => $adresse], $news->comments($id));
+		}
+
+		$this->assertSame('', $news->content_url('news', 999999));
+		$this->assertNull($news->comments(999999));
+	}
+
 	public function test_standalone_preserve_la_requete_en_cours(): void
 	{
 		$db = \NeoFrag()->db;

@@ -61,7 +61,8 @@ accesi — e poi si legge in cinque schede: *Panoramica* (avvisi, salute del sit
 (l'installazione confrontata con la versione pubblicata). La pagina torna sulla scheda in cui eri; un indirizzo come
 `admin/monitoring#diagnostic` apre quella giusta.
 
-Ogni aggiornamento tramite il pulsante fa prima un **backup** completo del sito, database compreso. Il sito conserva
+Ogni aggiornamento tramite il pulsante fa, una volta scaricato e verificato il pacchetto e prima di scrivere qualsiasi file,
+un **backup** completo del sito, database compreso. Il sito conserva
 sempre i **cinque più recenti**; gli altri si cancellano da soli dopo **trenta giorni**, e non ne restano mai più di
 **dieci**. Scarica quello che vuoi tenere più a lungo.
 
@@ -179,12 +180,14 @@ il consenso —; quelli di Ko-fi e TipeeeStream che l'hanno scelto sì. Il total
 fatte nella valuta della campagna, e mostra accanto ciò che è arrivato in un'altra. Per provare
 senza denaro vero: le caselle *sandbox* di HelloAsso e PayPal.
 
-Una donazione **rimborsata** per intero su HelloAsso o PayPal non conta più. Una donazione eliminata qui non torna, anche
+Una donazione **rimborsata** su HelloAsso o PayPal conta solo per ciò che ne resta; Ko-fi e TipeeeStream non ne dicono nulla
+al sito: l'importo rimborsato si indica nella scheda della donazione, come per una inserita a mano. Una donazione eliminata qui non torna, anche
 se il servizio la invia di nuovo. Contano solo gli ordini HelloAsso fatti da quando il servizio è collegato. Un'adesione
 pagata con un indirizzo che non è di nessun membro attende in *Monetizzazione → Pagamenti*, scheda **«Pagamenti da
 verificare»**: lì l'amministrazione sceglie il membro. La stessa scheda mostra i pagamenti Stripe rimborsati o contestati:
 il sito non riprende nulla da solo. Il pulsante che toglie i giorni toglie ciò che resta del periodo coperto da quel
-pagamento: un periodo già trascorso non toglie nulla, e gli altri pagamenti del membro non cambiano.
+pagamento: un periodo già trascorso non toglie nulla, e gli altri pagamenti del membro non cambiano. Vi compare anche
+una rata di adesione HelloAsso rimborsata o contestata, con il suo importo.
 
 ## Impostazioni essenziali
 

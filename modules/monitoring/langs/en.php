@@ -318,4 +318,5 @@ return [
 	'd0953241' => 'The file %s, which you have customised, lacks some protections: copy from %s the rules %s',
 	'02861fcd' => 'The previous version could not be kept in %s: nothing was changed.',
 	'97bdc25e' => 'An old file copy, readable by its address, could not be moved away: delete it or check the write permissions (%2$s)|%1$d old file copies, readable by their address, could not be moved away: delete them or check the write permissions (%2$s)',
+	'65e702ba' => 'An update is already in progress. Wait for it to finish, then reload the page.',
 ];

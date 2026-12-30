@@ -17,6 +17,9 @@ use NF\NeoFrag\Core;
  */
 class Session extends Core
 {
+	/** En dessous, en secondes, une nouvelle page ne repousse pas l'heure de la dernière activité. */
+	private const MEME_VISITE = 60;
+
 	protected $_session;
 	protected $_data;
 
@@ -37,34 +40,8 @@ class Session extends Core
 							->where('last_activity <', $expiration_date->sql())
 							->delete('nf_session');
 
-				// Les sessions « Se souvenir de moi » ne s'effaçaient jamais. Leur cookie expire au bout d'un an :
-				// au-delà d'un an sans activité, la ligne ne servirait plus à personne (2026-10-08).
-				$this->db	->where('remember', TRUE)
-							->where('last_activity <', $this->date()->sub('1 year')->sql())
-							->delete('nf_session');
-
-				/**
-				 * Historique des connexions : purge au-delà de la durée de conservation.
-				 *
-				 * `nf_session_history` conserve IP, nom d'hôte, référent, agent et mode
-				 * d'authentification à chaque connexion. Rien ne l'effaçait : ni le cœur, ni aucun
-				 * module. Une table de données personnelles qui ne se vide jamais est une dette de
-				 * conformité, même quand elle ne pèse que cinq lignes — ce qui était le cas en
-				 * production le 2026-09-20.
-				 *
-				 * Défaut : 395 jours, soit treize mois. C'est la durée couramment retenue pour des
-				 * journaux de connexion, et elle laisse une comparaison d'une année sur l'autre.
-				 * `0` désactive la purge, pour l'exploitant que son propre cadre oblige à garder plus.
-				 *
-				 * Posée ici, dans le même test que la purge des sessions, pour deux raisons : le
-				 * produit n'a pas de tâche planifiée obligatoire, et un site sans visite n'a rien à
-				 * purger de toute façon.
-				 */
-				if ($retention = (int) $this->config->nf_session_history_days)
-				{
-					$this->db	->where('date <', $this->date()->sub($retention.' days')->sql())
-								->delete('nf_session_history');
-				}
+				// Les sessions « Se souvenir de moi » et l'historique des connexions se purgent une fois par jour, au ménage :
+				// à chaque page, treize mois d'historique étaient relus en entier pour ne rien effacer (audit du 2026-12-29).
 			}
 
 			// Le ménage du jour : une fois par jour, à la première visite.
@@ -95,7 +72,12 @@ class Session extends Core
 					$this->_renew_id();
 				}
 
-				$this->_session->set('last_activity', NeoFrag()->date())->update();
+				// À la minute près : la présence se lit sur cinq minutes, et chaque page, chaque image servie par le site
+				// écrivait dans la base (audit du 2026-12-29).
+				if ($this->_session->last_activity->timestamp() < time() - self::MEME_VISITE)
+				{
+					$this->_session->set('last_activity', NeoFrag()->date())->update();
+				}
 			}
 			else
 			{
@@ -115,7 +97,11 @@ class Session extends Core
 			statistics('nf_sessions_max_simultaneous', $this->db->select('COUNT(DISTINCT IFNULL(user_id, id))')->from('nf_session')->where('last_activity > DATE_SUB(NOW(), INTERVAL 5 MINUTE)')->row(), function($a, $b){ return $a > $b; });
 
 			$this->on('output_loaded', function(){
-				$this->_session->set('data', $this->_data)->update();
+				// Rien de neuf depuis la lecture : rien à écrire.
+				if ($this->_session->brut('data') !== (new \NF\NeoFrag\Fields\Serialized)->raw($this->_data))
+				{
+					$this->_session->set('data', $this->_data)->update();
+				}
 			});
 		}
 
@@ -123,7 +109,10 @@ class Session extends Core
 
 		if ($user())
 		{
-			$user->set('last_activity_date', NeoFrag()->date())->update();
+			if (!$user->last_activity_date || $user->last_activity_date->timestamp() < time() - self::MEME_VISITE)
+			{
+				$user->set('last_activity_date', NeoFrag()->date())->update();
+			}
 
 			// Le fuseau horaire choisi dans son profil, pour l'affichage des dates (cf. nf_fuseau(),
 			// helpers/time.php). Ici et non dans le module user : son __init() ne s'exécute que sur
@@ -270,6 +259,9 @@ class Session extends Core
 	 * exige (art. 5.1.e) ; la politique de confidentialité du site les annonce, elles doivent donc être vraies.
 	 *
 	 *   - journal d'audit : un an ;
+	 *   - historique des connexions (adresse IP, hôte, référent, navigateur) : treize mois, réglable par
+	 *     `nf_session_history_days` ; `0` ne purge rien, pour l'exploitant que son propre cadre oblige à garder plus ;
+	 *   - session « Se souvenir de moi » sans activité depuis un an, la vie de son cookie ;
 	 *   - compteurs anti-abus : un jour après la dernière tentative, une fois le blocage levé ;
 	 *   - traces du consentement : treize mois (un choix vaut six mois ; la trace le survit, pour la preuve) ;
 	 *   - file d'envoi des lettres : quatre-vingt-dix jours après l'envoi ;
@@ -288,6 +280,9 @@ class Session extends Core
 
 		$purges = [
 			fn() => $this->db->where('created_at <', $an)->delete('nf_audit_log'),
+			fn() => ($jours = (int) $this->config->nf_session_history_days) && $this->db->where('date <', $this->date()->sub($jours.' days')->sql())->delete('nf_session_history'),
+			// Sans durée de session réglée, aucune session ne s'efface.
+			fn() => $this->config->nf_cookie_expire && $this->db->where('remember', TRUE)->where('last_activity <', $an)->delete('nf_session'),
 			fn() => $this->db	->where('first_attempt_at <', $this->date()->sub('1 day')->sql())
 								->where('(locked_until IS NULL OR locked_until < NOW())')
 								->delete('nf_rate_limit'),

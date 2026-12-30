@@ -46,7 +46,7 @@ class Activity extends Controller_Module
 				'icon'    => 'far fa-comments',
 				'type'    => 'forum',
 				'title'   => $row['title'],
-				'url'     => 'forum/topic/'.$row['topic_id'].'/'.url_title($row['title']).'#'.$row['message_id'],
+				'url'     => \NF\Modules\Forum\Lib\Forum_Adresse::message((int) $row['topic_id'], (string) $row['title'], (int) $row['message_id']),
 				'excerpt' => mb_substr(trim(strip_tags($row['message'])), 0, 140)
 			];
 		}

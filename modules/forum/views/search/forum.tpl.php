@@ -1,3 +1,4 @@
+<?php $total ??= 0; $mots ??= []; ?>
 <div class="card mb-3">
 	<div class="card-body">
 		<form method="get" action="<?php echo url('forum/search') ?>" class="nf-form-inline">
@@ -38,13 +39,13 @@
 	<?php else: ?>
 		<div class="card mb-3">
 			<div class="card-header">
-				<h5 class="m-0"><?php echo icon('fas fa-search').' '.$this->lang('%d résultat|%d résultats', count($results), count($results)) ?></h5>
+				<h5 class="m-0"><?php echo icon('fas fa-search').' '.$this->lang('%d résultat|%d résultats', $total, $total) ?></h5>
 			</div>
 			<div class="card-body">
 				<?php foreach ($results as $r): ?>
 					<div class="forum-search-result mb-3 pb-3" style="border-bottom: 1px solid rgba(0,0,0,0.08);">
 						<h5 class="m-0">
-							<a href="<?php echo url('forum/topic/'.$r['topic_id'].'/'.url_title($r['topic_title']).'#'.$r['message_id']) ?>"><?php echo nf_texte($r['topic_title']) ?></a>
+							<a href="<?php echo url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int) $r['topic_id'], (string) $r['topic_title'], (int) $r['message_id'])) ?>"><?php echo nf_texte($r['topic_title']) ?></a>
 						</h5>
 						<div class="text-muted small mb-1">
 							<?php echo icon('fas fa-folder').' '.nf_texte($r['forum_title']) ?>
@@ -53,7 +54,7 @@
 							·
 							<?php echo icon('far fa-clock').' '.time_span($r['date']) ?>
 						</div>
-						<div class="forum-search-snippet"><?php echo highlight(strip_tags(str_replace('<br />', ' ', bbcode((string)$r['message']))), preg_split('/\s+/', $query), 240) ?></div>
+						<div class="forum-search-snippet"><?php echo highlight(strip_tags(str_replace('<br />', ' ', bbcode((string)$r['message']))), $mots, 240) ?></div>
 					</div>
 				<?php endforeach ?>
 			</div>

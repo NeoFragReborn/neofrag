@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Recruits\Controllers;
 
+use NF\Modules\Recruits\Lib\Offre;
 use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
@@ -34,8 +35,7 @@ class Admin extends Controller_Module
 			$recruits_body = '<div class="nf-card-grid">';
 			foreach ($recruits as $r) {
 				$slug    = url_title($r['title']);
-				$is_full = $r['candidacies_accepted'] >= $r['size'];
-				$is_closed = $r['closed'] || $is_full || ($r['date_end'] && strtotime($r['date_end']) < time());
+				$is_closed = Offre::indisponible($r);
 				$status_text = $is_closed ? $this->lang('Clôturée') : $this->lang('Active');
 				$status_class = $is_closed ? 'draft' : 'published';
 
@@ -707,23 +707,17 @@ class Admin extends Controller_Module
 	{
 		if ($candidacy = $this->model()->check_candidacy($candidacy_id, url_title($title)))
 		{
+			// La décision, puis le mot du recruteur : sans compte, le candidat n'a que ce courriel pour l'apprendre.
+			$message = match ((int) $status) {
+				2       => '<p>'.$this->lang('Votre candidature a été <b>acceptée</b>. Félicitations !').'</p>',
+				3       => '<p>'.$this->lang('Votre candidature a été <b>refusée</b>. Désolé !').'</p>',
+				default => '',
+			}.bbcode($reply);
+
 			if ($this->config->recruits_send_mp && $candidacy['user_id'])
 			{
-				if ($status == 2)
-				{
-					$message = '<p>'.$this->lang('Votre candidature a été <b>acceptée</b>. Félicitations !').'</p>'.bbcode($reply);
-				}
-				else if ($status == 3)
-				{
-					$message = '<p>'.$this->lang('Votre candidature a été <b>refusée</b>. Désolé !').'</p>'.bbcode($reply);
-				}
-				else
-				{
-					$message = bbcode($reply);
-				}
-
 				// Du TEXTE, comme tout message de la messagerie : les balises s'affichaient telles quelles (2026-12-29).
-				$message = nf_texte_depuis_html((string) $message);
+				$texte = nf_texte_depuis_html($message);
 
 				// Migration MP → Talks : réponse à candidature en conversation direct admin ↔ candidat.
 				if ($candidacy['user_id'] && (int)$candidacy['user_id'] !== (int)$this->user->id && ($talks = $this->module('talks')))
@@ -738,7 +732,7 @@ class Admin extends Controller_Module
 							[(int)$candidacy['user_id']]
 						);
 
-						if (!$talk_id || !$talks->model()->send_message($talk_id, (int)$this->user->id, $message))
+						if (!$talk_id || !$talks->model()->send_message($talk_id, (int)$this->user->id, $texte))
 						{
 							nf_journaliser_erreur('recruits', 'réponse à la candidature '.(int)$candidacy_id.' non envoyée par la messagerie');
 						}
@@ -750,7 +744,8 @@ class Admin extends Controller_Module
 				}
 			}
 
-			if ($this->config->recruits_send_mail && $candidacy['email'])
+			// Sans compte, le courriel est le seul moyen de lui répondre : le réglage ne le coupe pas.
+			if (($this->config->recruits_send_mail || !$candidacy['user_id']) && $candidacy['email'])
 			{
 				$this	->email
 						// Expéditeur : l'adresse du site (défaut de la bibliothèque). Le repli sur l'adresse personnelle
@@ -758,7 +753,7 @@ class Admin extends Controller_Module
 						->to($candidacy['email'])
 						->subject((string) $this->lang('Candidature : %s', $candidacy['title']))
 						->message('default', [
-							'content' => bbcode($reply).($this->user() ? '<br /><br /><br />'.$this->user->link() : '')
+							'content' => $message.($this->user() ? '<br /><br /><br />'.$this->user->link() : '')
 						])
 						->send();
 			}

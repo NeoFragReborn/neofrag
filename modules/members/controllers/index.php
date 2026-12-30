@@ -18,8 +18,15 @@ class Index extends Controller_Module
 		$this->output->data->set('module', 'robots', 'noindex, follow');
 		$this->css('members');
 
+		$membres = $members->get();
+
+		if ($membres)
+		{
+			$membres[0]->precharger(array_map(static fn ($m) => $m->id, $membres));
+		}
+
 		return $this->array()
-					->append($this->view('members', ['members' => $members->get()]))
+					->append($this->view('members', ['members' => $membres]))
 					->append($members->pagination->get_pagination());
 	}
 

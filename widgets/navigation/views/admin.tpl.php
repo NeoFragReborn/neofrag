@@ -108,9 +108,9 @@ $current_menu = isset($menu) ? $menu : '';
 			<?php
 			$pages = $this->db	->select('p.page_id', 'p.name', 'p.published', 'pl.title', 'pl.subtitle')
 							->from('nf_pages p')
-							->join('nf_pages_lang pl', 'p.page_id = pl.page_id')
+							// Toutes les pages publiées, avec leur meilleur titre : celle qui n'est pas traduite se relie aussi.
+							->join_lang('nf_pages_lang pl', 'page_id', 'p.page_id')
 							->where('p.published', TRUE)
-							->where('pl.lang', $this->config->lang->info()->name)
 							->order_by('pl.title ASC')
 							->get();
 

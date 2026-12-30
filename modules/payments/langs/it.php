@@ -106,4 +106,7 @@ return [
 	'582b5add' => 'Un pagamento è da verificare',
 	'e87132c0' => 'Contestazione vinta: i giorni tolti sono da restituire',
 	'32277a5c' => 'In Stripe, crea un webhook su <code>%s</code> per gli eventi <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>charge.refunded</code>, <code>charge.dispute.created</code> e <code>charge.dispute.closed</code>, e incolla qui il suo segreto di firma.',
+	'13bad532' => 'Una rata è stata rimborsata o contestata',
+	'b837f6be' => 'Una rata dell\'adesione è stata rimborsata o contestata: è da verificare.',
+	'f90877b9' => 'di cui %s rimborsati',
 ];

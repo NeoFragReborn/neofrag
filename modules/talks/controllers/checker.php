@@ -61,6 +61,30 @@ class Checker extends Module_Checker
 		}
 	}
 
+	/** `talks/search` : les résultats, par pages de 20 ; le compteur annonce le total, pas la page. */
+	public function _search($page = '')
+	{
+		if (!$this->user())
+		{
+			$this->error->unauthorized();
+			return;
+		}
+
+		$query   = trim((string)($_GET['q'] ?? ''));
+		$talk_id = !empty($_GET['talk_id']) ? (int)$_GET['talk_id'] : NULL;
+		$modele  = $this->model('talks');
+
+		if (!$modele instanceof \NF\Modules\Talks\Models\Talks)
+		{
+			return;
+		}
+
+		$trouves = mb_strlen($query) >= 3 ? $modele->search_messages($query, $this->user->id, $talk_id) : [];
+		$lus     = $this->module->pagination->fix_items_per_page(20)->get_data($trouves, $page);
+
+		return [$query, $talk_id, $modele->messages_trouves($lus), count($trouves)];
+	}
+
 	public function _view($talk_id, $title, $page = '')
 	{
 		if (!$this->user())

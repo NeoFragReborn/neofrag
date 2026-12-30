@@ -41,4 +41,5 @@ return [
 	'f930d5d6' => 'Unisciti al server',
 	'5b00c662' => 'membri online',
 	'2aa68b91' => 'membro online',
+	'58ed0afc' => 'es. %s',
 ];

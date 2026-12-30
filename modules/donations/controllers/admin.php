@@ -295,6 +295,11 @@ class Admin extends Controller_Module
 		$this->breadcrumb($this->lang('Campagnes'), 'admin/donations');
 		$this->breadcrumb($campaign['title'], 'admin/donations/'.$campaign['id'].'/donations');
 
+		// PayPal et HelloAsso disent eux-mêmes ce qu'ils ont rendu. Ko-fi et TipeeeStream n'en disent rien, et d'un don saisi à la
+		// main, personne : l'association l'écrit ici.
+		$rendu_ici     = $donation && !in_array($donation['source'], ['paypal', 'helloasso'], TRUE);
+		$rendu_service = $donation && !$rendu_ici && $donation['status'] === 'completed' ? (float) $donation['refunded_amount'] : 0.0;
+
 		$form = $this->form()
 			->add_rules([
 				'donor_name' => [
@@ -309,14 +314,23 @@ class Admin extends Controller_Module
 					'step'  => '0.01',
 					'rules' => 'required',
 					'size'  => 'col-3'
-				],
+				] + ($rendu_service > 0 ? ['description' => $this->lang('%s déjà remboursés par le service : le site les déduit lui-même. Garde ici le montant du don d\'origine.', number_format($rendu_service, 2).' '.nf_texte($donation['currency']))] : []),
 				'currency' => [
 					'label' => $this->lang('Devise'),
 					'value' => $donation['currency'] ?? $campaign['currency'],
 					'type'  => 'select',
 					'values'=> array_combine($devises, $devises),
 					'size'  => 'col-3'
-				],
+				]
+			] + ($rendu_ici ? [
+				'refunded_amount' => [
+					'label' => $this->lang('Montant remboursé'),
+					'value' => $donation['refunded_amount'],
+					'type'  => 'number',
+					'step'  => '0.01',
+					'size'  => 'col-3'
+				]
+			] : []) + [
 				'message' => [
 					'label' => $this->lang('Message'),
 					'value' => $donation['message'] ?? '',
@@ -348,6 +362,15 @@ class Admin extends Controller_Module
 		{
 			$form->error($this->lang('Un montant au-dessus de zéro.'), 'amount');
 		}
+		else if ($valide && $rendu_ici && ((float) $post['refunded_amount'] < 0 || (float) $post['refunded_amount'] > (float) $post['amount']))
+		{
+			$form->error($this->lang('Un montant remboursé entre zéro et le montant du don.'), 'refunded_amount');
+		}
+		else if ($valide && $rendu_service > 0 && $post['status'] === 'completed' && (float) $post['amount'] <= $rendu_service)
+		{
+			// Baissé jusqu'à ce qui a été rendu, le remboursement se déduisait deux fois et le don valait zéro.
+			$form->error($this->lang('Le remboursement est déjà déduit : garde le montant du don d\'origine.'), 'amount');
+		}
 		else if ($valide)
 		{
 			$data = [
@@ -361,6 +384,29 @@ class Admin extends Controller_Module
 				'status'       => $post['status']
 			];
 
+			if ($donation)
+			{
+				$rendu = $this->_modele()->rendu_borne($data['amount'], (float) ($rendu_ici ? $post['refunded_amount'] : $donation['refunded_amount']));
+
+				if ($rendu_ici)
+				{
+					$data['refunded_amount'] = $rendu['montant'];
+				}
+
+				if ($data['status'] === 'completed' && $rendu['tout'])
+				{
+					// Remis à « Validé », il compte de nouveau en entier ; tout rendu à l'instant, il est remboursé.
+					if ($donation['status'] === 'refunded')
+					{
+						$data['refunded_amount'] = 0;
+					}
+					else if ($rendu_ici)
+					{
+						$data['status'] = 'refunded';
+					}
+				}
+			}
+
 			// Un don relevé chez un service le reste : corrigé, il se disait saisi à la main, le service ne le reconnaissait plus
 			// et l'enregistrait une seconde fois (audit du 2026-12-29).
 			if (!$donation_id)
@@ -368,7 +414,7 @@ class Admin extends Controller_Module
 				$data['source'] = 'manual';
 			}
 			// Changé ici, l'état est celui de l'association : le service ne reviendra pas dessus.
-			else if ($donation['status'] !== $post['status'])
+			else if ($donation['status'] !== $data['status'])
 			{
 				$data['provider_refund'] = 0;
 			}

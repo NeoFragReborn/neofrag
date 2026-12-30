@@ -32,7 +32,7 @@ class Checker extends Module_Checker
 			return;
 		}
 
-		foreach ($this->db->select('id', 'path')->from('nf_file')->get(FALSE) as $row)
+		foreach ($this->db->select('id', 'path')->from('nf_file')->where(...nf_recherche($slug, ['path']))->get(FALSE) as $row)
 		{
 			$path = $this->normalize_db_path($row['path']);
 

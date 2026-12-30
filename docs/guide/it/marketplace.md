@@ -96,8 +96,8 @@ Due strade per applicarla.
 
 ### Con un clic dal Monitoraggio
 
-**Admin → Monitoraggio → Aggiorna**. Il sito fa prima un **backup**, poi scarica il pacchetto di aggiornamento, ne
-verifica l'impronta, sovrappone i file, applica le migrazioni in sospeso e ricompila i fogli di stile.
+**Admin → Monitoraggio → Aggiorna**. Il sito scarica il pacchetto di aggiornamento, ne verifica l'impronta,
+fa un **backup**, poi sovrappone i file, applica le migrazioni in sospeso e ricompila i fogli di stile.
 
 Il pulsante accetta solo l'aggiornamento giusto, grazie a quattro garanzie:
 

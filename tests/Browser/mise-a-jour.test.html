@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mise à jour — la fenêtre de progression</title>
+
+<!--
+  La fenêtre « Mise à jour de NeoFrag » a trois barres, et le serveur envoie des numéros d'étape. Le script les reliait
+  par leur ORDRE : le jour où le téléchargement est passé avant la sauvegarde (2026-12-31), la première barre aurait montré
+  la troisième étape. Chaque barre nomme maintenant ses étapes (data-etapes) ; les trois doivent se remplir de gauche à droite.
+
+  Le script visé est le VRAI (/src/themes/admin/js/update.js) et les barres sont reprises de
+  modules/monitoring/controllers/admin.php ; `fetch` est un double dont le flux s'écrit à la main.
+-->
+
+<script src="/harness.js"></script>
+<script src="/nf.js"></script>
+
+<body>
+
+<div id="modal-update">
+	<div class="progress"><div class="progress-bar" id="telechargement" data-etapes="2" data-step="100"></div></div>
+	<div class="progress"><div class="progress-bar" id="sauvegarde" data-etapes="0,1" data-step="50,50"></div></div>
+	<div class="progress"><div class="progress-bar" id="installation" data-etapes="3,4" data-step="95,5"></div></div>
+	<div class="step"></div><div class="step"></div><div class="step"></div><div class="step"></div>
+	<button class="btn btn-primary">Lancer la mise à jour</button>
+</div>
+
+<script>
+var flux;
+var annonces = [];
+
+window.bootstrap = { Modal: { getOrCreateInstance: function () { return { hide: function () {} }; } } };
+window.notify    = function (message, genre) { annonces.push(genre || 'succes'); };
+window.fetch     = function () {
+	return Promise.resolve(new Response(new ReadableStream({ start: function (c) { flux = c; } })));
+};
+</script>
+<script src="/src/themes/admin/js/update.js"></script>
+<script>
+window.addEventListener('load', function () {
+	var envoie = function (texte) {
+		flux.enqueue(new TextEncoder().encode(texte));
+		return new Promise(function (suite) { setTimeout(suite, 30); });
+	};
+	var barres = function () {
+		return ['telechargement', 'sauvegarde', 'installation'].map(function (id) { return document.getElementById(id).style.width || '0'; });
+	};
+	var actives = function () { return document.querySelectorAll('.step.active').length; };
+
+	document.querySelector('.btn-primary').click();
+
+	Promise.resolve()
+		.then(function () { return envoie('[2,40];'); })
+		.then(function () {
+			NFTest.verifie('le téléchargement remplit la première barre', ['40%', '0', '0'], barres());
+			return envoie('[2,100];[0,50];');
+		})
+		.then(function () {
+			NFTest.verifie('puis la sauvegarde, la deuxième', ['100%', '25%', '0'], barres());
+			NFTest.verifie('et l\'étape suivante s\'allume', 2, actives());
+			return envoie('[0,100];[1,100];[3,100];');
+		})
+		.then(function () {
+			NFTest.verifie('puis l\'installation, la troisième', ['100%', '100%', '95%'], barres());
+			return envoie('[4,100];');
+		})
+		.then(function () {
+			NFTest.verifie('tout est plein, les quatre étapes sont allumées', [['100%', '100%', '100%'], 4], [barres(), actives()]);
+			flux.enqueue(new TextEncoder().encode('[99,"Trop lent","0123ABCD"];'));
+			flux.close();
+			return new Promise(function (suite) { setTimeout(suite, 30); });
+		})
+		.then(function () {
+			NFTest.verifie('un échec annoncé par le serveur ne se dit pas réussi', ['danger'], annonces);
+			NFTest.fini();
+		})
+		.catch(function (e) {
+			NFTest.echec('exception : ' + (e && e.message || e));
+			NFTest.fini();
+		});
+});
+</script>

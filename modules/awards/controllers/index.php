@@ -27,14 +27,21 @@ class Index extends Controller_Module
 								]))
 								->footer('<a href="'.url('awards/statistics').'">'.icon('fas fa-chart-line').' '.$this->lang('Voir toutes nos statistiques').'</a>'));
 
-		foreach ($this->model()->get_years() as $year)
+		$annees = [];
+
+		foreach ($this->model()->get_awards() as $award)
+		{
+			$annees[substr((string) $award['date'], 0, 4)][] = $award;
+		}
+
+		foreach ($annees as $year => $awards)
 		{
 			$panels->append($this	->panel()
 									->heading($this->lang('Année %s', $year), 'far fa-calendar')
 									->body($this->view('index', [
 										'stats-team' => FALSE,
 										'stats-game' => FALSE,
-										'awards'     => $this->model()->get_awards('date', $year)
+										'awards'     => $awards
 									]), FALSE));
 		}
 

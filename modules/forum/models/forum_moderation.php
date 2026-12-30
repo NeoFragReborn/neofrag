@@ -373,7 +373,8 @@ trait Forum_Moderation
 		return $derniere;
 	}
 
-	public function get_trashed_messages($limit = 100)
+	/** Toute la corbeille : l'écran la découpe en pages. Une coupe aux 200 premiers rendait la suite inatteignable. */
+	public function get_trashed_messages()
 	{
 		return $this->db->select(	'm.message_id',
 									'm.topic_id',
@@ -393,8 +394,7 @@ trait Forum_Moderation
 						->join('nf_user u',         'u.id = m.user_id')
 						->join('nf_user ud',        'ud.id = m.deleted_by')
 						->where('m.deleted_at IS NOT NULL')
-						->order_by('m.deleted_at DESC')
-						->limit((int)$limit)
+						->order_by('m.deleted_at DESC', 'm.message_id DESC')
 						->get();
 	}
 

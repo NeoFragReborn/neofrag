@@ -18,7 +18,8 @@ use NF\NeoFrag\Erreur_SQL;
  */
 trait Forum_Attachments
 {
-	public function get_all_attachments($limit = 200)
+	/** Toutes les pièces jointes : l'écran d'administration les découpe en pages. */
+	public function get_all_attachments()
 	{
 		return $this->db->select(	'a.attachment_id',
 									'a.message_id',
@@ -42,7 +43,6 @@ trait Forum_Attachments
 						->join('nf_forum fr',         'fr.forum_id = t.forum_id')
 						->join('nf_user u',           'u.id = m.user_id')
 						->order_by('a.attachment_id DESC')
-						->limit((int)$limit)
 						->get();
 	}
 

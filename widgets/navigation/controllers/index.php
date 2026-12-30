@@ -57,7 +57,7 @@ class Index extends Controller_Widget
 
 		$modele = $pages->model('pages');
 
-		return $modele instanceof \NF\Modules\Pages\Models\Pages && (bool) $modele->page_publique($segment);
+		return $modele instanceof \NF\Modules\Pages\Models\Pages && $modele->est_servie($segment);
 	}
 
 	protected function _display($settings, $type, $panel)

@@ -66,7 +66,7 @@
 						<div class="flex-grow-1 ms-3">
 							<div class="donation-donor-row">
 								<strong><?php echo nf_texte($display_name) ?></strong>
-								<span class="donation-donor-amount"><?php echo number_format($d['amount'], 2, ',', ' ') ?> <?php echo nf_texte($d['currency']) ?></span>
+								<span class="donation-donor-amount"><?php echo number_format((float) $d['net'], 2, ',', ' ') ?> <?php echo nf_texte($d['currency']) ?></span>
 							</div>
 							<small class="text-muted"><?php echo timetostr('j F, H:i', $d['created_at']) ?></small>
 							<?php if (!empty($d['message'])): ?>

@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS `nf_news` (
   KEY `image_id` (`image_id`),
   KEY `idx_deleted_at` (`deleted_at`),
   KEY `idx_schedule` (`published`,`announced_at`,`date`),
+  KEY `idx_parution` (`published`,`deleted_at`,`date`),
   CONSTRAINT `nf_news_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `nf_user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `nf_news_ibfk_2` FOREIGN KEY (`image_id`) REFERENCES `nf_file` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `nf_news_ibfk_4` FOREIGN KEY (`category_id`) REFERENCES `nf_news_categories` (`category_id`) ON DELETE CASCADE ON UPDATE CASCADE

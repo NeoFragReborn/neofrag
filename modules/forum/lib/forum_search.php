@@ -14,45 +14,38 @@ final class Forum_Search
 	/**
 	 * Convertit une saisie utilisateur en requête MATCH ... AGAINST (...) IN BOOLEAN MODE.
 	 * "foo bar" → "+foo* +bar*" (AND + stemming) ; garde les "phrases entre guillemets" ;
-	 * "-mot" → exclusion (nettoyée) ; un token < 3 caractères est ignoré.
+	 * "-mot" → exclusion ; un mot de moins de 3 lettres est ignoré, l'index n'en garde pas.
+	 *
+	 * L'apostrophe et le trait d'union SÉPARENT, comme dans l'index : « l'équipe » cherchait « léquipe », qu'aucun message
+	 * ne contient (2026-12-29). La messagerie en a sa copie (Talks::requete_booleenne()) : un module ne dépend pas de l'autre.
 	 */
 	public static function to_boolean_query(string $query): string
 	{
-		$tokens = preg_split('/\s+/', $query);
-		$out    = [];
+		$out = [];
 
-		foreach ($tokens as $tok)
+		foreach (preg_split('/\s+/', $query, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $tok)
 		{
-			$tok = trim($tok);
-			if ($tok === '')
-			{
-				continue;
-			}
+			// Seuls restent lettres, chiffres et « _ » : ni guillemet ni antislash n'arrive dans la requête (audit du 2026-10-09).
+			$mots  = preg_split('/[^\p{L}\p{N}_]+/u', $tok, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+			$longs = array_values(array_filter($mots, static fn (string $mot): bool => mb_strlen($mot) >= 3));
 
-			if ($tok[0] === '"' && substr($tok, -1) === '"')
+			if ($tok[0] === '-')
 			{
-				// Le mot entre guillemets, nettoyé comme les autres : il partait tel quel dans la requête SQL, et un
-				// visiteur en sortait (antislash + apostrophe), puis lisait la base (audit du 2026-10-09).
-				if (($phrase = preg_replace('/[^\p{L}\p{N}_]/u', '', substr($tok, 1, -1))) !== '')
-				{
-					$out[] = '"'.$phrase.'"';
-				}
+				// « -aujourd'hui » écarte ce qui porte les DEUX morceaux, pas l'un ou l'autre.
+				$mots  = $longs ?: $mots;
+				$out[] = count($mots) > 1 ? '-(+'.implode(' +', $mots).')' : ($mots ? '-'.$mots[0] : '');
 			}
-			else if ($tok[0] === '-' && strlen($tok) > 1)
+			else if (strlen($tok) > 1 && $tok[0] === '"' && substr($tok, -1) === '"')
 			{
-				$out[] = '-'.preg_replace('/[^\p{L}\p{N}_]/u', '', substr($tok, 1));
+				$out[] = $longs ? '+'.implode(' +', $longs) : '';
 			}
 			else
 			{
-				$clean = preg_replace('/[^\p{L}\p{N}_]/u', '', $tok);
-				if (strlen($clean) >= 3)
-				{
-					$out[] = '+'.$clean.'*';
-				}
+				$out[] = implode(' ', array_map(static fn (string $mot): string => '+'.$mot.'*', $longs));
 			}
 		}
 
-		return implode(' ', $out);
+		return implode(' ', array_filter($out, 'strlen'));
 	}
 
 	/**

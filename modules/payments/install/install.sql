@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS `nf_payments` (
   `units` int(11) NOT NULL DEFAULT 0,
   `amount_cents` int(11) DEFAULT NULL,
   `currency` varchar(3) DEFAULT NULL,
+  `refunded_cents` int(11) NOT NULL DEFAULT 0,
   `status` varchar(20) NOT NULL DEFAULT 'completed',
   `reason` varchar(20) DEFAULT NULL,
   `treated_at` datetime DEFAULT NULL,

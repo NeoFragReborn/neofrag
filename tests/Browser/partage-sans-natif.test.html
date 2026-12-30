@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Partage — un navigateur sans menu de partage</title>
+
+<!--
+  L'autre moitié de partage.test.html : le script regarde une seule fois, au chargement, si le navigateur sait partager.
+  Quand il ne sait pas, le bouton reste caché — il ne promet rien.
+-->
+
+<script src="/harness.js"></script>
+<script src="/nf.js"></script>
+
+<body>
+
+<div class="nf-share"><button type="button" class="nf-share-native" hidden></button></div>
+
+<script>Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });</script>
+<script src="/src/js/partage.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+	document.body.dispatchEvent(new CustomEvent('nf.load', { bubbles: true }));
+	NFTest.verifie('le bouton natif reste caché', true, document.querySelector('.nf-share-native').hidden);
+	NFTest.fini();
+});
+</script>

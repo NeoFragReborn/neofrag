@@ -34,7 +34,7 @@ class News extends Module
 			&& (bool) $this->db->select('1')->from('nf_news')->where('news_id', $id)->where('deleted_at', NULL)->where('published', TRUE)->where('date <=', date('Y-m-d H:i:s'))->row();
 	}
 
-	/** URL publique d'une actualite (titre lu dans la langue courante). */
+	/** URL publique d'une actualite (titre de la langue courante, sinon sa meilleure traduction). */
 	public function content_url($type, $id)
 	{
 		if ($type !== 'news')
@@ -42,13 +42,19 @@ class News extends Module
 			return '';
 		}
 
-		$title = $this->db	->select('title')
-							->from('nf_news_lang')
-							->where('news_id', (int) $id)
-							->where('lang', $this->config->lang->info()->name)
-							->row();
+		$title = $this->titre((int) $id);
 
-		return $title ? 'news/'.(int) $id.'/'.url_title($title) : '';
+		return $title !== '' ? 'news/'.(int) $id.'/'.url_title($title) : '';
+	}
+
+	/** Le titre d'une actualité, dans la langue courante ou sa meilleure traduction : elle se lit dans la sienne ; '' sans titre. */
+	public function titre(int $news_id): string
+	{
+		return nf_titre_lu($this->db->select('nl.title')
+									->from('nf_news n')
+									->join_lang('nf_news_lang nl', 'news_id', 'n.news_id', NULL, 'LEFT')
+									->where('n.news_id', $news_id)
+									->row());
 	}
 
 	/**
@@ -172,13 +178,7 @@ class News extends Module
 
 	public function comments($news_id)
 	{
-		$news = $this->db	->select('title')
-							->from('nf_news_lang')
-							->where('news_id', $news_id)
-							->where('lang', $this->config->lang->info()->name)
-							->row();
-
-		if ($news)
+		if (($news = $this->titre((int) $news_id)) !== '')
 		{
 			return [
 				'title' => $news,

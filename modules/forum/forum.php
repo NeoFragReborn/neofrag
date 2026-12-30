@@ -45,7 +45,7 @@ class Forum extends Module
 		return is_numeric($categorie) && in_array((int) $categorie, $modele->categories_lisibles(), TRUE);
 	}
 
-	/** URL publique d'un message : ancre sur le message, dans le sujet qui le porte. */
+	/** L'adresse publique d'un message, dans le sujet qui le porte (Forum_Adresse). */
 	public function content_url($type, $id)
 	{
 		if ($type !== 'forum-message')
@@ -62,7 +62,7 @@ class Forum extends Module
 
 		$title = $this->db->select('title')->from('nf_forum_topics')->where('topic_id', (int) $topic_id)->row();
 
-		return $title ? 'forum/topic/'.(int) $topic_id.'/'.url_title($title).'#'.(int) $id : '';
+		return $title ? \NF\Modules\Forum\Lib\Forum_Adresse::message((int) $topic_id, (string) $title, (int) $id) : '';
 	}
 
 	/** Corbeille : type restaurable declare par le module lui-meme (cf. Trash::types()). */
@@ -115,7 +115,7 @@ class Forum extends Module
 				'subscriptions{page}'                      => '_subscriptions',
 
 				//Search FT (Phase 8)
-				'search'                                   => '_search',
+				'search{page}'                             => '_search',
 
 				//Admin
 				'admin/{id}/{url_title}'                   => '_edit',
@@ -373,7 +373,7 @@ class Forum extends Module
 
 		$actor     = (int)$payload['user_id'];
 		$base      = 'forum/topic/'.(int)$payload['topic_id'].'/'.\url_title($topic['title']);
-		$msg_url   = $base.'#'.(int)$payload['message_id'];
+		$msg_url   = \NF\Modules\Forum\Lib\Forum_Adresse::message((int)$payload['topic_id'], (string)$topic['title'], (int)$payload['message_id']);
 		$seen      = [];
 
 		if (!empty($payload['mentioned_users']))
@@ -400,7 +400,7 @@ class Forum extends Module
 					continue;
 				}
 
-				$notifications->push_unique($uid, 'forum_reply', $this->lang('%s a répondu à « %s »', $topic['actor'], $topic['title']), $base, $actor);
+				$notifications->push_unique($uid, 'forum_reply', $this->lang('%s a répondu à « %s »', $topic['actor'], $topic['title']), $msg_url, $actor, $base);
 				$seen[$uid] = TRUE;
 			}
 		}
@@ -432,7 +432,7 @@ class Forum extends Module
 
 		// Adresse ABSOLUE : elle part dans un courriel, où un lien relatif se résout contre le domaine
 		// du client de messagerie (même règle que `user.registration`, relevé le 2026-10-04).
-		$post_url = \absolute_url('forum/topic/'.$payload['topic_id'].'/'.\url_title($topic['title'])).'#'.(int)$payload['message_id'];
+		$post_url = \absolute_url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int)$payload['topic_id'], (string)$topic['title'], (int)$payload['message_id']));
 
 		$notifications = \NF\NeoFrag\Addons\Module::__load(\NeoFrag(), ['notifications']);
 
@@ -515,8 +515,8 @@ class Forum extends Module
 		// Un auteur venu de Discord sans compte lié : le nom de son identité (cf. _notify_bell).
 		$topic['author'] = $topic['author'] ?: (string) ($payload['author_name'] ?? '');
 
-		// Adresse ABSOLUE : elle part dans un courriel (cf. le rappel des mentions plus haut).
-		$topic_url = \absolute_url('forum/topic/'.$payload['topic_id'].'/'.\url_title($topic['title']));
+		// Adresse ABSOLUE : elle part dans un courriel (cf. le rappel des mentions plus haut). Elle mène à la réponse annoncée.
+		$topic_url = \absolute_url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int)$payload['topic_id'], (string)$topic['title'], (int)$payload['message_id']));
 
 		$notified_user_ids = [];
 
@@ -610,23 +610,106 @@ class Forum extends Module
 		);
 	}
 
-	public function render_attachments($message_id)
+	/** @var array<int, list<array<string, mixed>>> Les pièces jointes déjà lues, par message : un message sans pièce y est aussi. */
+	private static array $_pieces = [];
+
+	/** @var array<int, array<string, mixed>> Les auteurs déjà lus ; vide pour un compte supprimé. */
+	private static array $_auteurs = [];
+
+	/**
+	 * Lit d'un coup ce que la vue demandera message par message : les auteurs, leurs chiffres, les pièces jointes et les
+	 * réactions. Une page de quinze réponses en faisait une centaine de requêtes (audit du 2026-12-29).
+	 *
+	 * @param array<array<string, mixed>> $messages
+	 */
+	public function precharger_fil(array $messages): void
 	{
-		static $cache = [];
+		$ids = array_map('intval', array_column($messages, 'message_id'));
 
-		if (!array_key_exists($message_id, $cache))
+		$this->_lire_pieces($ids);
+		$this->_lire_auteurs(array_map('intval', array_column($messages, 'user_id')));
+
+		if (($reactions = $this->module('reactions')) instanceof \NF\Modules\Reactions\Reactions) // couplage: reactions — sans lui, rien à lire
 		{
-			$attachments = $this->db->select('a.attachment_id', 'a.file_id', 'a.file_size', 'a.mime_type', 'f.name', 'f.path')
-									->from('nf_forum_attachments a')
-									->join('nf_file f', 'f.id = a.file_id')
-									->where('a.message_id', (int)$message_id)
-									->order_by('a.attachment_id')
-									->get();
+			$reactions->precharger('forum-message', $ids);
+		}
+	}
 
-			$cache[$message_id] = $attachments;
+	/** @param list<int> $message_ids */
+	private function _lire_pieces(array $message_ids): void
+	{
+		if (!$message_ids = array_values(array_diff(array_unique($message_ids), array_keys(self::$_pieces))))
+		{
+			return;
 		}
 
-		if (empty($cache[$message_id]))
+		self::$_pieces += array_fill_keys($message_ids, []);
+
+		foreach ($this->db	->select('a.message_id', 'a.attachment_id', 'a.file_id', 'a.file_size', 'a.mime_type', 'f.name', 'f.path')
+							->from('nf_forum_attachments a')
+							->join('nf_file f', 'f.id = a.file_id')
+							->where('a.message_id', $message_ids)
+							->order_by('a.attachment_id')
+							->get() as $piece)
+		{
+			self::$_pieces[(int) $piece['message_id']][] = $piece;
+		}
+	}
+
+	/** @param list<int> $user_ids */
+	private function _lire_auteurs(array $user_ids): void
+	{
+		if (!$user_ids = array_values(array_diff(array_unique(array_filter($user_ids)), array_keys(self::$_auteurs))))
+		{
+			return;
+		}
+
+		self::$_auteurs += array_fill_keys($user_ids, []);
+
+		// Leur photo et leur présence, que la vue demande au compte.
+		$comptes = $this->module('user')->model2('user');
+
+		if ($comptes instanceof \NF\NeoFrag\Models\User)
+		{
+			$comptes->precharger($user_ids);
+		}
+
+		$sujets = array_column((array) $this->db->select('m.user_id', 'COUNT(*) as nb')
+												->from('nf_forum_topics t')
+												->join('nf_forum_messages m', 't.message_id = m.message_id', 'INNER')
+												->where('m.user_id', $user_ids)
+												->group_by('m.user_id')
+												->get(), 'nb', 'user_id');
+
+		$messages = array_column((array) $this->db	->select('user_id', 'COUNT(*) as nb')
+													->from('nf_forum_messages')
+													->where('user_id', $user_ids)
+													->group_by('user_id')
+													->get(), 'nb', 'user_id');
+
+		foreach ($this->db	->select('u.id as user_id', 'u.username', 'up.avatar', 'up.signature', 'up.sex', 'u.admin', 'MAX(s.last_activity) > DATE_SUB(NOW(), INTERVAL 5 MINUTE) as online')
+							->from('nf_user u')
+							->join('nf_user_profile up', 'u.id = up.id')
+							// LEFT : voir news.php. En stricte, le profil d'un auteur sans session
+							// ouverte etait vide sous chacun de ses messages.
+							->join('nf_session      s',  'u.id = s.user_id', 'LEFT')
+							->where('u.id', $user_ids)
+							->where('u.deleted', FALSE)
+							->group_by('u.id')
+							->get() as $auteur)
+		{
+			$id = (int) $auteur['user_id'];
+			$nb = (int) ($sujets[$id] ?? 0);
+
+			self::$_auteurs[$id] = $auteur + ['topics' => $nb, 'replies' => (int) ($messages[$id] ?? 0) - $nb];
+		}
+	}
+
+	public function render_attachments($message_id)
+	{
+		$this->_lire_pieces([(int) $message_id]);
+
+		if (!$pieces = self::$_pieces[(int) $message_id])
 		{
 			return '';
 		}
@@ -634,7 +717,7 @@ class Forum extends Module
 		$html  = '<div class="forum-attachments mt-2">';
 		$html .= '<div class="forum-attachments-label small text-muted mb-1">'.\icon('fas fa-paperclip').' '.$this->lang('Pièces jointes').'</div>';
 
-		foreach ($cache[$message_id] as $att)
+		foreach ($pieces as $att)
 		{
 			$is_image = strpos((string)$att['mime_type'], 'image/') === 0;
 			$file_url = \url('forum/piece-jointe/'.(int) $att['attachment_id']);
@@ -685,39 +768,9 @@ class Forum extends Module
 			return $this->view('profile', $data = ['identite' => $identite]);
 		}
 
-		static $profiles = [];
+		$this->_lire_auteurs([(int) $user_id]);
 
-		$user_id = (int)$user_id;
-
-		if (!isset($profiles[$user_id]))
-		{
-			$profiles[$user_id] = $this->db	->select('u.id as user_id', 'u.username', 'up.avatar', 'up.signature', 'up.sex', 'u.admin', 'MAX(s.last_activity) > DATE_SUB(NOW(), INTERVAL 5 MINUTE) as online')
-											->from('nf_user u')
-											->join('nf_user_profile up', 'u.id = up.id')
-											// LEFT : voir news.php. En stricte, le profil d'un auteur sans session
-											// ouverte etait vide sous chacun de ses messages.
-											->join('nf_session      s',  'u.id = s.user_id', 'LEFT')
-											->where('u.id', $user_id)
-											->where('u.deleted', FALSE)
-											->group_by('u.id')
-											->row();
-
-			if (empty($profiles[$user_id]))
-			{
-				$profiles[$user_id] = [];
-			}
-			else
-			{
-				$profiles[$user_id]['topics'] = $this->db	->from('nf_forum_topics t')
-															->join('nf_forum_messages m', 't.message_id = m.message_id')
-															->where('m.user_id', $user_id)
-															->count();
-
-				$profiles[$user_id]['replies'] = $this->db->from('nf_forum_messages')->where('user_id', $user_id)->count() - $profiles[$user_id]['topics'];
-			}
-		}
-
-		return $this->view('profile', $data = $profiles[$user_id]);
+		return $this->view('profile', $data = self::$_auteurs[(int) $user_id] ?? []);
 	}
 
 	/**

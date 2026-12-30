@@ -13,6 +13,9 @@ use NF\NeoFrag\Libraries\Gardes_Serveur;
 
 class Admin_Ajax extends Controller_Module
 {
+	/** Le paquet d'une mise à jour, le temps de la poser ; jamais dans une sauvegarde. */
+	const PAQUET = 'cache/monitoring/neofrag.zip';
+
 	private $_notifications = [];
 
 	public function index($refresh)
@@ -420,7 +423,8 @@ class Admin_Ajax extends Controller_Module
 	 *   3. l'empreinte SHA-256 est vérifiée AVANT qu'un seul fichier du site ne soit touché ;
 	 *   4. l'archive est contrôlée entrée par entrée (anti-zip-slip, symlinks refusés).
 	 *
-	 * Une sauvegarde est prise juste avant d'écrire, comme précédemment.
+	 * Le paquet d'abord, vérifié, puis la sauvegarde, juste avant d'écrire : elle passait en premier, et chaque téléchargement
+	 * raté coûtait une sauvegarde complète du site.
 	 */
 	public function update()
 	{
@@ -460,11 +464,18 @@ class Admin_Ajax extends Controller_Module
 		}
 
 		$this->_stream(function() use ($version, $base, $name, $sha256){
-			$archive = $this->_backup();
-
 			dir_create('cache/monitoring');
 
-			$file = 'cache/monitoring/neofrag.zip';
+			$file = self::PAQUET;
+
+			// Deux onglets écriraient le même paquet : le second effacerait celui que le premier est en train de poser. Le
+			// verrou tombe avec la requête ; un disque qui n'en connaît pas ne bloque personne.
+			$verrou = @fopen('cache/monitoring/neofrag.lock', 'c');
+
+			if ($verrou && !flock($verrou, LOCK_EX | LOCK_NB, $occupe) && $occupe)
+			{
+				throw new \RuntimeException((string) $this->lang('Une mise à jour est déjà en cours. Attends qu’elle se termine, puis recharge la page.'));
+			}
 
 			// Téléchargement + vérification d'empreinte. Tout échec lève AVANT la moindre écriture
 			// dans l'arborescence du site : à ce stade, le site est encore intact.
@@ -476,10 +487,20 @@ class Admin_Ajax extends Controller_Module
 			}
 			catch (\Throwable $e)
 			{
-				// Rien n'a encore été écrit dans l'arborescence : il n'y a rien à annuler. La
-				// sauvegarde prise plus haut reste disponible, mais elle n'est pas nécessaire ici.
+				// Rien n'a encore été écrit dans l'arborescence : il n'y a rien à annuler.
 				@unlink($file);
 				throw new \RuntimeException((string) $this->lang('Mise à jour interrompue : %s', $e->getMessage()), 0, $e);
+			}
+
+			// La sauvegarde, juste avant d'écrire : c'est elle qui permet le retour arrière.
+			try
+			{
+				$archive = $this->_backup();
+			}
+			catch (\Throwable $e)
+			{
+				@unlink($file);
+				throw $e;
 			}
 
 			$patch_name = preg_replace('/[^a-z0-9]/i', '_', $version->version);
@@ -503,7 +524,7 @@ class Admin_Ajax extends Controller_Module
 				// Les migrations que la version apporte, DANS le bloc annulable : une migration en
 				// échec ramène les fichiers, au lieu de laisser un code neuf sur une base ancienne.
 				// (index.php les rattrape aussi au premier passage d'un code mis à jour par FTP.)
-				$migrations = nf_migrations_du_code(NEOFRAG_CMS) ?? [];
+				$migrations = nf_migrations_du_code(NEOFRAG_CMS, 60);
 
 				// Une mise à jour RÉUSSIE n'est pas une anomalie : elle va au journal d'audit de
 				// l'administration (qui, quand, quelle version), pas au journal d'erreurs, que
@@ -511,7 +532,7 @@ class Admin_Ajax extends Controller_Module
 				(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('core.updated', [
 					'target_type' => 'neofrag',
 					'target_id'   => (string) $version->version,
-					'details'     => ['de' => NEOFRAG_VERSION, 'fichiers' => $applique['written'], 'vestiges' => $applique['removed'], 'migrations' => $migrations],
+					'details'     => ['de' => NEOFRAG_VERSION, 'fichiers' => $applique['written'], 'vestiges' => $applique['removed'], 'migrations' => $migrations ?? []],
 				]);
 
 				if (!$this->config->nf_version)
@@ -548,8 +569,13 @@ class Admin_Ajax extends Controller_Module
 
 			$this	->config('nf_update_callback',       $patch_name)
 					->config('nf_version',               version_format($version->version))
-					->config('nf_migrations_version',    (string) $version->version)
 					->config('nf_monitoring_last_check', 0);
+
+			// Une visite applique encore les migrations : c'est elle, ou la suivante, qui notera la base à jour (index.php).
+			if ($migrations !== NULL)
+			{
+				$this->config('nf_migrations_version', (string) $version->version);
+			}
 		});
 	}
 
@@ -599,7 +625,8 @@ class Admin_Ajax extends Controller_Module
 		header('Content-Encoding: identity'); // disable gzip
 		header('Connection: close');
 
-		set_time_limit(0);
+		// Un hébergeur peut l'avoir désactivée : l'appeler lèverait alors une Error que @ ne masque pas.
+		if (function_exists('set_time_limit')) { @set_time_limit(0); }
 
 		/*
 		 * Comment le flux FINIT, dit explicitement : `[100, "OK"]` quand tout s'est bien passé,
@@ -634,6 +661,11 @@ class Admin_Ajax extends Controller_Module
 	private function _backup()
 	{
 		require_once NEOFRAG_CMS.'/neofrag/installer.php';
+
+		// Fermer l'onglet n'arrête plus rien à partir d'ici. PHP s'interrompait à l'écriture suivante du flux, sans exception :
+		// l'archive restait tronquée sous un nom valable, la copie de la base en clair à côté, et une mise à jour, qui commence
+		// par cette sauvegarde, s'arrêtait au milieu des fichiers.
+		if (function_exists('ignore_user_abort')) { @ignore_user_abort(TRUE); }
 
 		dir_create('backups');
 
@@ -700,7 +732,12 @@ class Admin_Ajax extends Controller_Module
 
 		// Les images d'autres sites que le site sert lui-même (helpers/relais.php) : une copie de passage, que
 		// le site refait à la demande — pas une donnée à sauvegarder.
-		$files = array_values(array_filter($files, static fn ($chemin): bool => !str_starts_with(str_replace('\\', '/', (string) $chemin), NF_RELAIS_DOSSIER.'/')));
+		// Ni le paquet de la mise à jour en cours, téléchargé juste avant la sauvegarde.
+		$files = array_values(array_filter($files, static function ($chemin): bool {
+			$chemin = str_replace('\\', '/', (string) $chemin);
+
+			return !str_starts_with($chemin, NF_RELAIS_DOSSIER.'/') && $chemin !== self::PAQUET;
+		}));
 
 		$total = count($files);
 		$i     = 0;

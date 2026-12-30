@@ -51,6 +51,11 @@ class Index extends Controller_Module
 				$body .= '</a>';
 			}
 			$body .= '</div>';
+
+			if ($tab === 'past')
+			{
+				$body .= $this->module->pagination->get_pagination();
+			}
 		}
 
 		return $this->panel()->title($this->lang('Calendrier'), 'far fa-calendar')->body($body);

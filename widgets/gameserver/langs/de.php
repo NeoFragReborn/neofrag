@@ -32,4 +32,6 @@ return [
 	'f0fd889d' => 'Spieler',
 	'808ea154' => 'Spielerliste',
 	'556c3635' => 'Eine lokale oder private Adresse (localhost, 127.0.0.1, 192.168…, 10…) wird abgelehnt: Der Server muss über das Internet erreichbar sein.',
+	'86058508' => 'z. B. %s oder %s',
+	'42493b44' => 'Durch VAC geschützt',
 ];

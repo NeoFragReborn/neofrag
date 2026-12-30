@@ -48,7 +48,7 @@ require __DIR__.'/lib/depot.php';
  * inutilisées. Le baisser quand on en corrige, jamais l'inverse : une hausse veut dire qu'on vient
  * d'ajouter du désordre, et c'est précisément le moment de le voir.
  */
-const PLAFOND = 45;
+const PLAFOND = 43;
 
 [$o] = nf_options(['tout' => FALSE, 'plafond' => FALSE]);
 

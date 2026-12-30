@@ -696,4 +696,9 @@ return [
 	'fe2c9eb3' => 'Non è stato salvato nulla: il database ha rifiutato la scrittura.',
 	'b9ec8bb8' => 'Non è stato salvato tutto: il database ha rifiutato una scrittura. Controlla i dati inseriti, poi riprova.',
 	'bdb91963' => 'Questo testo è troppo lungo: al massimo %d caratteri.',
+	'3ffe430a' => 'Condividi',
+	'8b46372b' => 'Copia il link',
+	'70e9081a' => 'Link copiato',
+	'e4eb65c7' => 'Copia questo indirizzo:',
+	'dc1ef83d' => 'Non è stato eliminato nulla: la conferma era scaduta. Conferma di nuovo.',
 ];

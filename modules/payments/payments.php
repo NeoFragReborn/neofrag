@@ -539,7 +539,7 @@ class Payments extends Module
 		try
 		{
 			$paiement = $this->db->select('id', 'status', 'withdrawn_at')->from('nf_payments')->where($colonne, $valeur)->for_update()->row();
-			$change   = $paiement && in_array($paiement['status'], $statut === 'refunded' ? ['completed', 'to_review', 'disputed'] : ['completed', 'to_review'], TRUE);
+			$change   = $paiement && in_array($paiement['status'], $statut === 'refunded' ? ['completed', 'to_review', 'partial', 'disputed'] : ['completed', 'to_review', 'partial'], TRUE);
 
 			$jamais   = $change && $paiement['status'] === 'to_review';
 			$a_voir   = $change && ($jamais ? $statut === 'disputed' : $paiement['withdrawn_at'] === NULL);
@@ -567,6 +567,70 @@ class Payments extends Module
 		}
 
 		return (bool) $paiement;
+	}
+
+	/** L'état d'un paiement connu, NULL sinon. */
+	public function etat(string $event_id): ?string
+	{
+		$etat = $event_id === '' ? NULL : $this->db->select('status')->from('nf_payments')->where('event_id', $event_id)->row();
+
+		return $etat ? (string) $etat : NULL;
+	}
+
+	/**
+	 * Une échéance rendue ou contestée d'une adhésion payée en plusieurs fois (`partial`). Le reste a été payé : rien ne se
+	 * reprend sans l'administration, qui la trouve dans « Paiements à vérifier ». Elle ne le lisait qu'au journal technique
+	 * (audit du 2026-12-29). `$centimes` est ce qui est rendu en tout : classé, le paiement ne revient que si cela grandit.
+	 *
+	 * @throws \NF\NeoFrag\Erreur_SQL la base a refusé : que le service représente sa notification
+	 */
+	public function signaler_echeance(string $event_id, int $centimes): void
+	{
+		if ($event_id === '' || $centimes <= 0)
+		{
+			return;
+		}
+
+		$a_voir = FALSE;
+		$this->db->transaction();
+
+		try
+		{
+			$p = $this->db->select('id', 'status', 'withdrawn_at', 'refunded_cents')->from('nf_payments')->where('event_id', $event_id)->for_update()->row();
+
+			if ($p)
+			{
+				$tout_rendu = in_array($p['status'], ['refunded', 'disputed'], TRUE);
+				$grandit    = $centimes > (int) $p['refunded_cents'];
+
+				// Tout était rendu et ses jours retirés ; une échéance a été payée depuis : ils sont à rendre, comme après une
+				// contestation gagnée.
+				if ($tout_rendu && $p['withdrawn_at'] !== NULL)
+				{
+					$this->retablir('event_id', $event_id);
+				}
+
+				$a_voir = $grandit && in_array($p['status'], ['completed', 'partial'], TRUE) && $p['withdrawn_at'] === NULL;
+
+				$this->db->where('id', (int) $p['id'])->update('nf_payments', ['refunded_cents' => $centimes]
+					+ ($a_voir ? ['status' => 'partial', 'treated_at' => NULL] : [])
+					// Déjà vu quand tout était rendu : l'administration ne le revoit pas parce qu'il en revient une partie.
+					+ ($tout_rendu && $p['withdrawn_at'] === NULL ? ['status' => 'partial'] : []));
+			}
+
+			$this->db->commit();
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			throw $e;
+		}
+
+		if ($a_voir)
+		{
+			$this->_prevenir_administration($this->lang('Une échéance d\'adhésion a été remboursée ou contestée : elle est à vérifier.'));
+		}
 	}
 
 	/**
@@ -597,9 +661,9 @@ class Payments extends Module
 				$credite  = $p['covers_until'] !== NULL || $p['withdrawn_at'] === NULL;
 				$a_rendre = !$credite || $retires > 0;
 
-				$this->db->where('id', (int) $p['id'])->update('nf_payments', $a_rendre
+				$this->db->where('id', (int) $p['id'])->update('nf_payments', ['refunded_cents' => 0] + ($a_rendre
 					? ['status' => 'to_review', 'treated_at' => NULL, 'withdrawn_at' => NULL, 'covers_from' => NULL, 'covers_until' => NULL] + ($retires > 0 ? ['reason' => 'won', 'units' => $retires] : [])
-					: ['status' => 'completed', 'treated_at' => date('Y-m-d H:i:s')]);
+					: ['status' => 'completed', 'treated_at' => date('Y-m-d H:i:s')]));
 			}
 
 			$this->db->commit();
@@ -639,7 +703,7 @@ class Payments extends Module
 	/** @return list<array<string, mixed>> Les paiements à attribuer, rendus ou contestés, que l'administration n'a pas classés. */
 	public function a_verifier(): array
 	{
-		return array_values((array) $this->db	->select('p.id', 'p.event_id', 'p.source', 'p.kind', 'p.units', 'p.amount_cents', 'p.currency', 'p.status', 'p.reason', 'p.withdrawn_at', 'p.created_at', 'u.username')
+		return array_values((array) $this->db	->select('p.id', 'p.event_id', 'p.source', 'p.kind', 'p.units', 'p.amount_cents', 'p.currency', 'p.refunded_cents', 'p.status', 'p.reason', 'p.withdrawn_at', 'p.created_at', 'u.username')
 												->from('nf_payments p')
 												->join('nf_user u', 'u.id = p.user_id', 'LEFT')
 												->where('p.status <>', 'completed')
@@ -702,7 +766,7 @@ class Payments extends Module
 	 */
 	public function reprendre_adhesion(int $id): ?int
 	{
-		$user_id = (int) $this->db->select('user_id')->from('nf_payments')->where('id', $id)->where('kind', 'adhesion')->where('status', ['refunded', 'disputed'])->where('withdrawn_at', NULL)->row();
+		$user_id = (int) $this->db->select('user_id')->from('nf_payments')->where('id', $id)->where('kind', 'adhesion')->where('status', ['refunded', 'disputed', 'partial'])->where('withdrawn_at', NULL)->row();
 
 		if (!$user_id)
 		{

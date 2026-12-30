@@ -5,8 +5,8 @@ namespace NF\Modules\Forum\Lib;
 
 /**
  * Logique PURE du threading forum (aucune dépendance au service locator). Extraite du modèle
- * (modules/forum/models/forum.php) où le calcul de profondeur était dupliqué (get_messages +
- * get_messages_with_threading). Le modèle fetch les messages en DB puis délègue ici le calcul.
+ * (modules/forum/models/forum.php), dont get_messages() lit les messages en base puis délègue ici
+ * le calcul.
  */
 final class Forum_Threading
 {
@@ -14,18 +14,21 @@ final class Forum_Threading
 	 * Affecte une profondeur (`depth`) à chaque message pour le rendu imbriqué.
 	 * Les messages DOIVENT être ordonnés par message_id croissant (un parent précède sa réponse) :
 	 * depth(msg) = depth(parent) + 1 si le parent a déjà été vu, sinon 0 (racine ou parent absent).
+	 * Répondre au message d'OUVERTURE, le premier, c'est répondre au sujet : 0 aussi. Il est affiché à
+	 * part, au-dessus du fil, et ces réponses y seraient décalées sans rien au-dessus d'elles.
 	 *
 	 * @param array<int,array<string,mixed>> $messages chaque entrée a 'message_id' et 'parent_id'
 	 * @return array<int,array<string,mixed>> les mêmes messages, enrichis de 'depth'
 	 */
 	public static function assign_depths(array $messages): array
 	{
-		$depths = [];
+		$depths    = [];
+		$ouverture = (int) (reset($messages)['message_id'] ?? 0);
 
 		foreach ($messages as &$m)
 		{
 			$pid        = (int) $m['parent_id'];
-			$m['depth'] = ($pid && isset($depths[$pid])) ? $depths[$pid] + 1 : 0;
+			$m['depth'] = ($pid && $pid !== $ouverture && isset($depths[$pid])) ? $depths[$pid] + 1 : 0;
 
 			$depths[(int) $m['message_id']] = $m['depth'];
 		}

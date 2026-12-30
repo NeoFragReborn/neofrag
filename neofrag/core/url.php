@@ -398,10 +398,10 @@ class Url extends Core
 	 * puis la redirection de langue. Celui-ci traite la cause.
 	 *
 	 * CE QU'ON N'A PAS FAIT, ET POURQUOI. `ajax_header` — l'en-tête `X-Requested-With` — est
-	 * calculé juste à côté (ligne 71) et n'est lu nulle part. Le brancher ici semblait naturel ;
+	 * calculé juste à côté et n'est pas lu ici. Le brancher ici semblait naturel ;
 	 * mesuré, cela change le rendu de TOUTE requête XHR vers une page ordinaire : `/fr/forum`
-	 * interrogé avec cet en-tête rendait alors un fragment au lieu d'une page. Deux scripts visent
-	 * une adresse construite à l'exécution (`js/help.js`, `js/sortable.js`), qu'on ne peut pas
+	 * interrogé avec cet en-tête rendait alors un fragment au lieu d'une page. Un script vise
+	 * une adresse construite à l'exécution (`js/sortable.js`), qu'on ne peut pas
 	 * énumérer ; le gain n'était pas mesurable, le risque si. C'est une question à instruire pour
 	 * elle-même, pas un passager d'A17.
 	 */

@@ -16,7 +16,7 @@ class Forum extends Model
 	use Forum_Mentions;      // mentions @user (forum_mentions.php)
 	use Forum_Moderation;    // split / merge / trash (forum_moderation.php)
 	use Forum_Fulltext;      // recherche FULLTEXT + son administration (forum_fulltext.php)
-	use Forum_Threading_Db;  // lecture et validation des réponses (forum_threading.php)
+	use Forum_Threading_Db;  // validation du parent d'une réponse (forum_threading_db.php)
 	use Forum_Attachments;   // pièces jointes + leur administration (forum_attachments.php)
 
 	/*
@@ -473,7 +473,10 @@ class Forum extends Model
 			}
 		}
 
-		if ($count_read == $i)
+		// Rien à ranger quand la marque générale est déjà la seule : ces trois écritures partaient à chaque visite d'un membre à jour.
+		if ($count_read == $i && $this->user()
+			&& ($this->db->select('topic_id')->from('nf_forum_topics_read')->where('user_id', $this->user->id)->limit(1)->get()
+				|| $this->db->select('forum_id')->from('nf_forum_read')->where('user_id', $this->user->id)->where('forum_id <>', 0)->limit(1)->get()))
 		{
 			$this->mark_all_as_read();
 		}
@@ -628,17 +631,40 @@ class Forum extends Model
 		return $forums;
 	}
 
-	public function get_topics($forum_id, int $prefixe = 0)
+	/** Commence la requête : les sujets d'un forum que celui qui regarde peut voir. `$annonces` : elles seules, les autres seuls, ou tout. */
+	private function _sujets($forum_id, int $prefixe, ?bool $annonces): void
 	{
-		if ($prefixe)
-		{
-			$this->db->where('t.prefix_id', $prefixe);
-		}
-
 		// Les sujets ouverts par un membre sous shadow ban ne se montrent qu'à lui et aux modérateurs (audit du 2026-10-09).
-		if ($sans_masques = $this->moderation->condition_sans_masques('m1.user_id'))
+		$sans_masques = $this->moderation->condition_sans_masques('m1.user_id');
+
+		$this->db	->from('nf_forum_topics   t')
+					->join('nf_forum_messages m1', 't.message_id = m1.message_id')
+					->where('t.forum_id', $forum_id)
+					->where_if($prefixe, 't.prefix_id', $prefixe)
+					->where_if($sans_masques, $sans_masques);
+
+		if ($annonces !== NULL)
 		{
-			$this->db->where($sans_masques);
+			$this->db->where('t.status '.($annonces ? 'IN' : 'NOT IN').' ("-2", "1")');
+		}
+	}
+
+	/** Combien get_topics() en rendrait. */
+	public function count_topics($forum_id, int $prefixe = 0, ?bool $annonces = NULL): int
+	{
+		$this->_sujets($forum_id, $prefixe, $annonces);
+
+		return (int) $this->db->count();
+	}
+
+	/** Les sujets d'un forum, le dernier actif en tête. `$nombre` : pas plus, à partir de `$debut` ; 0, tous. */
+	public function get_topics($forum_id, int $prefixe = 0, ?bool $annonces = NULL, int $debut = 0, int $nombre = 0)
+	{
+		$this->_sujets($forum_id, $prefixe, $annonces);
+
+		if ($nombre)
+		{
+			$this->db->limit($debut, $nombre);
 		}
 
 		$topics = $this->db->select('t.topic_id',
@@ -648,6 +674,7 @@ class Forum extends Model
 									't.views',
 									't.count_messages',
 									't.last_message_id',
+									't.message_id AS first_message_id',
 									'u1.id as user_id',
 									'u1.username',
 									'm1.identity_id',
@@ -660,37 +687,28 @@ class Forum extends Model
 									't.status IN ("-2", "1") as announce',
 									't.status IN ("-2", "-1") as locked'
 								)
-						->from('nf_forum_topics   t')
-						->join('nf_forum_messages m1', 't.message_id = m1.message_id')
 						->join('nf_forum_messages m2', 't.last_message_id = m2.message_id')
 						->join('nf_user u1',           'u1.id = m1.user_id AND u1.deleted = "0"')
 						->join('nf_user u2',           'u2.id = m2.user_id AND u2.deleted = "0"')
-						->where('t.forum_id', $forum_id)
-						->order_by('IFNULL(m2.date, m1.date) DESC')
+						->order_by('IFNULL(m2.date, m1.date) DESC', 't.topic_id DESC')
 						->get();
 
-		if ($this->user())
-		{
-			$forum_read = $this->db	->select('MAX(UNIX_TIMESTAMP(date))')
-									->from('nf_forum_read')
-									->where('user_id', $this->user->id)
-									->where('forum_id', [0, $forum_id])
-									->row();
+		// L'inscription compte comme une lecture, comme dans la liste des forums (_has_unread()).
+		$forum_read = $topics && $this->user() ? $this->_tout_lu_jusqu_a((int) $forum_id) : 0;
 
+		if ($topics && $this->user())
+		{
 			$topics_read = [];
 
-			foreach ($this->db->select('t.topic_id', 'r.date')
-									->from('nf_forum_topics_read r')
-									->join('nf_forum_topics t', 't.topic_id = r.topic_id')
-									->where('t.forum_id', $forum_id)
-									->where('r.user_id', $this->user->id)
+			foreach ($this->db->select('topic_id', 'date')
+									->from('nf_forum_topics_read')
+									->where('topic_id', array_column($topics, 'topic_id'))
+									->where('user_id', $this->user->id)
 									->get() as $read)
 			{
 				$topics_read[$read['topic_id']] = strtotime($read['date']);
 			}
 		}
-
-		$count_read = $i = 0;
 
 		// Les auteurs venus de Discord sans compte lié : le nom de leur identité (cf. get_messages).
 		$identites = $this->identites(array_merge(array_column($topics, 'identity_id'), array_column($topics, 'last_identity_id')));
@@ -702,7 +720,7 @@ class Forum extends Model
 			// Une dernière réponse d'un auteur masqué : le sujet se présente par son premier message.
 			if ($topic['last_user_id'] && in_array((int) $topic['last_user_id'], $masques, TRUE))
 			{
-				$topic = ['last_user_id' => $topic['user_id'], 'last_username' => $topic['username'], 'last_identity_id' => $topic['identity_id'], 'last_message_date' => $topic['date'], 'message' => ''] + $topic;
+				$topic = ['last_message_id' => $topic['first_message_id'], 'last_user_id' => $topic['user_id'], 'last_username' => $topic['username'], 'last_identity_id' => $topic['identity_id'], 'last_message_date' => $topic['date'], 'message' => ''] + $topic;
 			}
 
 			$topic['identity_name']      = !$topic['user_id'] && $topic['identity_id'] ? ($identites[(int) $topic['identity_id']]['nom'] ?? NULL) : NULL;
@@ -714,69 +732,140 @@ class Forum extends Model
 								'.icon(($unread ? 'fas' : 'far').' fa-'.($topic['announce'] ? 'flag' : 'comments').' fa-2x').'
 								'.($topic['locked'] ? icon('fas fa-lock fa-2x') : '').'
 							</span>';
-
-			if (!$unread)
-			{
-				$count_read++;
-			}
-
-			$i++;
-		}
-
-		// Une liste FILTRÉE par préfixe ne montre pas tous les sujets : elle ne peut pas conclure que
-		// tout le forum est lu.
-		if ($count_read == $i && !$prefixe)
-		{
-			$this->mark_all_as_read($forum_id);
 		}
 
 		return $topics;
 	}
 
+	/** Jusqu'à quand tout ce forum est lu par le membre : son inscription, ou la dernière fois qu'il l'a marqué comme lu. */
+	private function _tout_lu_jusqu_a(int $forum_id): int
+	{
+		return max($this->inscrit_le(), (int) $this->db	->select('MAX(UNIX_TIMESTAMP(date))')
+														->from('nf_forum_read')
+														->where('user_id', $this->user->id)
+														->where('forum_id', [0, $forum_id])
+														->row());
+	}
+
+	/**
+	 * Le membre n'a plus rien à lire dans ce forum : une seule marque remplace celles de ses sujets. Un sujet non lu suffit à
+	 * répondre ; chaque réponse et chaque sujet ouvert lisaient toute la liste pour cela (audit du 2026-12-29).
+	 */
+	public function marquer_lu_si_tout_lu(int $forum_id): void
+	{
+		if (!$this->user())
+		{
+			return;
+		}
+
+		$membre  = (int) $this->user->id;
+		$masques = implode(', ', array_map('intval', $this->moderation->auteurs_masques()) ?: [0]);
+		$lu      = $this->_tout_lu_jusqu_a($forum_id);
+
+		// Aucune marque de sujet à remplacer, et rien de plus récent : la marque du forum, ou l'inscription, dit déjà tout. Un
+		// message plus récent peut être dans un sujet que ce membre ne voit pas : le forum lui restait annoncé non lu.
+		$dernier = (int) $this->db	->select('UNIX_TIMESTAMP(m.date)')
+									->from('nf_forum f')
+									->join('nf_forum_messages m', 'm.message_id = f.last_message_id', 'INNER')
+									->where('f.forum_id', $forum_id)
+									->row();
+
+		if ($dernier <= $lu && !$this->db	->select('r.topic_id')
+						->from('nf_forum_topics_read r')
+						->join('nf_forum_topics t', 't.topic_id = r.topic_id', 'INNER')
+						->where('r.user_id', $membre)
+						->where('t.forum_id', $forum_id)
+						->limit(1)
+						->get())
+		{
+			return;
+		}
+
+		// Un sujet se présente par sa dernière réponse, ou par son ouverture si l'auteur de cette réponse est masqué (cf. get_topics()).
+		$date = 'IF(m2.message_id IS NULL OR IFNULL(m2.user_id, 0) IN ('.$masques.'), m1.date, m2.date)';
+
+		$this->_sujets($forum_id, 0, NULL);
+
+		if (!$this->db	->select('t.topic_id')
+						->join('nf_forum_messages m2', 't.last_message_id = m2.message_id')
+						->join('nf_forum_topics_read r', 'r.topic_id = t.topic_id AND r.user_id = '.$membre)
+						->where('UNIX_TIMESTAMP('.$date.') > '.$lu)
+						->where('(r.date IS NULL OR r.date < '.$date.')')
+						->limit(1)
+						->get())
+		{
+			$this->mark_all_as_read($forum_id);
+		}
+	}
+
+	/** Tous les messages d'un sujet, avec leur texte. */
 	public function get_messages($topic_id, $forum_id)
 	{
-		$messages = $this->db	->select('message_id', 'parent_id', 'user_id', 'identity_id', 'message', 'UNIX_TIMESTAMP(date) as date')
-								->from('nf_forum_messages')
-								->where('topic_id', $topic_id)
-								->order_by('message_id')
-								->get();
+		return $this->lire_messages((int) $topic_id, $this->get_fil((int) $topic_id));
+	}
 
+	/**
+	 * Le fil d'un sujet, sans les textes : qui répond à qui, dans l'ordre, pour celui qui regarde. De quoi compter, trouver une
+	 * page et ranger les réponses ; lire_messages() lit ensuite ceux que la page montre. Un sujet de deux mille réponses les
+	 * lisait toutes à chaque page, et cherchait un par un les pseudos des auteurs cités (audit du 2026-12-29).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public function get_fil(int $topic_id): array
+	{
 		// Les réponses d'un membre sous shadow ban ne se montrent qu'à lui et aux modérateurs (audit du 2026-10-09).
-		$messages = $this->moderation->sans_masques((array) $messages);
+		$fil = $this->moderation->sans_masques((array) $this->db	->select('message_id', 'parent_id', 'user_id', 'identity_id', 'UNIX_TIMESTAMP(date) as date')
+																	->from('nf_forum_messages')
+																	->where('topic_id', $topic_id)
+																	->order_by('message_id')
+																	->get());
+
+		return array_values(\NF\Modules\Forum\Lib\Forum_Threading::assign_depths($fil));
+	}
+
+	/**
+	 * Ces messages d'un fil, au complet : leur texte, l'identité d'un auteur sans compte, et le message auquel ils répondent.
+	 *
+	 * @param array<array<string, mixed>> $messages des lignes de get_fil()
+	 * @return list<array<string, mixed>>
+	 */
+	public function lire_messages(int $topic_id, array $messages): array
+	{
+		$ids = array_values(array_unique(array_filter(array_map('intval', array_merge(array_column($messages, 'message_id'), array_column($messages, 'parent_id'))))));
+
+		if (!$ids)
+		{
+			return [];
+		}
+
+		$lus = array_column($this->moderation->sans_masques((array) $this->db	->select('message_id', 'user_id', 'identity_id', 'message')
+																				->from('nf_forum_messages')
+																				->where('topic_id', $topic_id)
+																				->where('message_id', $ids)
+																				->get()), NULL, 'message_id');
 
 		// Les auteurs venus de Discord sans compte lié : leur identité, prête à afficher.
-		$identites = $this->identites(array_column($messages, 'identity_id'));
+		$identites = $this->identites(array_column($lus, 'identity_id'));
+		$identite  = static fn (array $m): ?array => !$m['user_id'] && $m['identity_id'] ? ($identites[(int) $m['identity_id']] ?? NULL) : NULL;
+
+		// Les pseudos des auteurs auxquels on répond, pour le bandeau « En réponse à ».
+		$cites   = array_intersect_key($lus, array_flip(array_filter(array_column($messages, 'parent_id'))));
+		$auteurs = array_values(array_unique(array_filter(array_map('intval', array_column($cites, 'user_id')))));
+		$pseudos = $auteurs ? array_column((array) $this->db->select('id', 'username')->from('nf_user')->where('id', $auteurs)->get(), 'username', 'id') : [];
 
 		foreach ($messages as &$m)
 		{
-			$m['identite'] = !$m['user_id'] && $m['identity_id'] ? ($identites[(int) $m['identity_id']] ?? NULL) : NULL;
+			$parent = $lus[(int) $m['parent_id']] ?? NULL;
+
+			$m['message']         = $lus[(int) $m['message_id']]['message'] ?? NULL;
+			$m['identite']        = $identite($m);
+			$m['parent_username'] = $parent ? (string) ($identite($parent)['nom'] ?? $pseudos[(int) $parent['user_id']] ?? '') : '';
+			$m['parent_excerpt']  = $parent ? trim(strip_tags(str_replace(['<br>', '<br/>', '<br />'], ' ', (string) $parent['message']))) : '';
 		}
 
 		unset($m);
 
-		// Calcul de la profondeur pour rendu nested (Phase 6)
-		$messages = \NF\Modules\Forum\Lib\Forum_Threading::assign_depths($messages);
-
-		// Phase B — enrichir chaque message d'une référence au parent (username + excerpt)
-		// pour rendre cliquable le bandeau "En réponse à" dans la vue.
-		$by_id = [];
-		foreach ($messages as $m) { $by_id[(int)$m['message_id']] = $m; }
-		foreach ($messages as &$m)
-		{
-			$pid = (int)$m['parent_id'];
-			$m['parent_username'] = '';
-			$m['parent_excerpt']  = '';
-			if ($pid && isset($by_id[$pid]))
-			{
-				$parent = $by_id[$pid];
-				$parent_user = $this->db->select('username')->from('nf_user')->where('id', (int)$parent['user_id'])->row();
-				$m['parent_username'] = !empty($parent['identite']) ? $parent['identite']['nom'] : (is_array($parent_user) ? (string) ($parent_user['username'] ?? '') : (string)$parent_user);
-				$m['parent_excerpt']  = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />'], ' ', (string)$parent['message'])));
-			}
-		}
-		unset($m);
-
-		return $messages;
+		return array_values($messages);
 	}
 
 	public function check_category($category_id, $title)
@@ -1126,7 +1215,7 @@ class Forum extends Model
 			]);
 		}
 
-		$this->get_topics($forum_id);
+		$this->marquer_lu_si_tout_lu((int) $forum_id);
 
 		return $topic_id;
 	}
@@ -1213,7 +1302,7 @@ class Forum extends Model
 			'mentioned_users' => $mentioned_users
 		]);
 
-		$this->get_topics($forum_id);
+		$this->marquer_lu_si_tout_lu((int) $forum_id);
 
 		return $message_id;
 	}
@@ -1409,7 +1498,8 @@ class Forum extends Model
 						->delete('nf_forum_read');
 		}
 
-		$this->db->insert('nf_forum_read', [
+		// Remplacée, et non ajoutée : deux pages ouvertes au même instant écrivaient la même ligne, et la base en refusait une.
+		$this->db->replace('nf_forum_read', [
 			'user_id'  => $this->user->id,
 			'forum_id' => $forum_id
 		]);
@@ -1463,6 +1553,19 @@ class Forum extends Model
 
 	// Modération avancée (split / merge / trash) → trait Forum_Moderation (forum_moderation.php)
 
+	/**
+	 * L'instant de l'inscription du membre connecté : ce qui est plus ancien n'est pas « non lu » pour lui. 0 : inconnu.
+	 *
+	 * `registration_date` est un objet `Date`, dont le texte est une balise `<time>` : `strtotime()` n'y lisait rien, et tout
+	 * le forum était non lu pour un nouveau membre (2026-12-30).
+	 */
+	public function inscrit_le(): int
+	{
+		$date = $this->user() ? $this->user->registration_date : NULL;
+
+		return $date instanceof \NF\NeoFrag\Libraries\Date ? $date->timestamp() : 0;
+	}
+
 	public function _has_unread($forum)
 	{
 		/*
@@ -1477,43 +1580,25 @@ class Forum extends Model
 			return FALSE;
 		}
 
-		static $forum_reads;
+		// Rangées par membre : deux membres jugés dans la même requête ne partagent pas leurs lectures.
+		static $lectures = [];
+		$membre = (int) $this->user->id;
 
-		if ($forum_reads === NULL)
+		if (!isset($lectures[$membre]))
 		{
-			$forum_reads = [];
+			$lectures[$membre] = [];
 
 			foreach ($this->db	->select('forum_id', 'date')
 								->from('nf_forum_read')
-								->where('user_id', $this->user->id)
+								->where('user_id', $membre)
 								->get() as $read)
 			{
-				$forum_reads[$read['forum_id']] = strtotime($read['date']);
+				$lectures[$membre][(int) $read['forum_id']] = (int) strtotime($read['date']);
 			}
 
-			// `registration_date` est un objet `Date` : le mode strict refuse sa conversion
-			// implicite pour une fonction interne.
-			$registration_date = strtotime((string) $this->user->registration_date);
-			if (!isset($forum_reads[0]) || $registration_date > $forum_reads[0])
-			{
-				$forum_reads[0] = $registration_date;
-			}
+			$lectures[$membre][0] = max($lectures[$membre][0] ?? 0, $this->inscrit_le());
 		}
 
-		$dates = [];
-
-		if (isset($forum_reads[0]))
-		{
-			$dates[] = $forum_reads[0];
-		}
-
-		if (isset($forum_reads[$forum['forum_id']]))
-		{
-			$dates[] = $forum_reads[$forum['forum_id']];
-		}
-
-		$forum_read_date = $dates ? max($dates) : NULL;
-
-		return empty($forum_read_date) || $forum_read_date < strtotime($forum['last_message_date']);
+		return max($lectures[$membre][0], $lectures[$membre][(int) $forum['forum_id']] ?? 0) < strtotime($forum['last_message_date']);
 	}
 }

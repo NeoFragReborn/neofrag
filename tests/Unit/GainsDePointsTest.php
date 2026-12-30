@@ -174,6 +174,11 @@ final class JournalDeBase
 		return $this;
 	}
 
+	public function join_lang(string $table, string $cle, string $parent, ?string $langue = NULL, string $type = ''): self
+	{
+		return $this;
+	}
+
 	public function where(string $nom, mixed $valeur = NULL): self
 	{
 		$this->conditions[$nom] = $valeur;

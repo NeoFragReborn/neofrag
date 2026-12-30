@@ -1,0 +1,120 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Suppression — la fenêtre de confirmation, du premier clic au refus</title>
+
+<!--
+  Toute suppression du site passe par `js/delete.js`. Ce qui n'allait pas (2026-12-30), et que PHP ne voit pas :
+
+    - une confirmation refusée revenait DANS le corps de la fenêtre : deux en-têtes, la même question, aucune raison ;
+    - chaque clic laissait une fenêtre de plus dans la page, et un double clic en ouvrait deux ;
+    - une page entière (la démonstration renvoie ailleurs) s'affichait dans la fenêtre.
+
+  NON COUVERT ici : « OK » et la redirection, qui font naviguer la page et emporteraient l'épreuve.
+
+  `NF.ajax`, `notify` et `bootstrap.Modal` sont des doubles. Le fichier visé est le VRAI (`/src/js/delete.js`).
+-->
+
+<script src="/harness.js"></script>
+<script src="/nf.js"></script>
+
+<body>
+
+<a href="#" class="delete" id="corbeille"><i>x</i></a>
+
+<script>
+var appels = [], reponses = [], messages = [], montrees = 0, defaites = 0, cachees = 0;
+
+function question(jeton) {
+	return '<div class="modal-header"><h5 class="modal-title">Confirmation</h5></div><div class="modal-body">Supprimer ?</div>'
+		+ '<div class="modal-footer"><a class="btn delete-confirm" href="#" data-form-id="' + jeton + '">Supprimer</a></div>';
+}
+
+window.notify = function (m, t) { messages.push(t); };
+window.bootstrap = {
+	Modal: {
+		getOrCreateInstance: function (el) {
+			return {
+				show: function () { montrees++; },
+				hide: function () { cachees++; el.dispatchEvent(new CustomEvent('hidden.bs.modal')); },
+				dispose: function () { defaites++; }
+			};
+		}
+	}
+};
+
+NF.ajax = function (options) {
+	appels.push(options);
+	var r = reponses.shift();
+	return new Promise(function (ok, non) { setTimeout(function () { r instanceof Error ? non(r) : ok(r); }, 10); });
+};
+
+function attendre() { return new Promise(function (r) { setTimeout(r, 50); }); }
+function fenetres() { return document.querySelectorAll('.modal').length; }
+
+// Un échec non rattrapé part au message commun de la page (gabarit) : ici, on vérifie seulement qu'il arrive jusque-là.
+var remontes = 0;
+window.addEventListener('unhandledrejection', function (e) { remontes++; e.preventDefault(); });
+</script>
+
+<script src="/src/js/delete.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function () {
+	var corbeille = document.getElementById('corbeille');
+
+	reponses = [question('jeton-1'), question('jeton-1')];
+	corbeille.querySelector('i').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+	corbeille.click();
+	await attendre();
+	NFTest.verifie('un double clic n\'ouvre qu\'une fenêtre', [1, 1, 1], [appels.length, fenetres(), montrees]);
+
+	// Le jeton a expiré : la question revient, avec un jeton neuf.
+	appels = [];
+	reponses = [question('jeton-2')];
+	document.querySelector('.delete-confirm').click();
+	document.querySelector('.delete-confirm').click();
+	await attendre();
+	NFTest.verifie('« Supprimer » n\'envoie qu\'une fois', 1, appels.length);
+	NFTest.verifie('avec le jeton du formulaire', ['POST', 'jeton-1[]=delete'], [appels[0].method, appels[0].body]);
+	NFTest.verifie('la question rendue remplace la première, sans fenêtre dans la fenêtre', [1, 1], [document.querySelectorAll('.modal-header').length, document.querySelectorAll('.delete-confirm').length]);
+	NFTest.verifie('la raison est dite, une fois', 1, document.querySelectorAll('.modal-body .alert-warning').length);
+	NFTest.verifie('le bouton neuf porte le jeton neuf, et se clique', ['jeton-2', false], [document.querySelector('.delete-confirm').getAttribute('data-form-id'), document.querySelector('.delete-confirm').classList.contains('disabled')]);
+
+	// Le serveur tombe en route.
+	reponses = [new Error('HTTP 500')];
+	document.querySelector('.delete-confirm').click();
+	NFTest.verifie('pendant l\'envoi, le bouton est grisé', true, document.querySelector('.delete-confirm').classList.contains('disabled'));
+	await attendre();
+	NFTest.verifie('un échec rend le bouton', false, document.querySelector('.delete-confirm').classList.contains('disabled'));
+	NFTest.verifie('et remonte jusqu\'au message commun de la page', 1, remontes);
+
+	// Une page entière : refusé, et renvoyé ailleurs.
+	reponses = ['<!DOCTYPE html>\n<html><head><title>Accueil</title></head><body><div class="modal-body">ailleurs</div></body></html>'];
+	document.querySelector('.delete-confirm').click();
+	await attendre();
+	NFTest.verifie('une page entière ferme la fenêtre et dit le refus', [1, ['warning']], [cachees, messages]);
+	NFTest.verifie('fermée, la fenêtre quitte la page', [0, 1], [fenetres(), defaites]);
+	NFTest.verifie('et le focus revient à la corbeille', true, document.activeElement === corbeille);
+
+	reponses = ['<!DOCTYPE html><html></html>'];
+	corbeille.click();
+	await attendre();
+	NFTest.verifie('au premier clic, une page entière n\'ouvre rien', [0, 2], [fenetres(), messages.length]);
+
+	// Une simple raison, sans fenêtre autour.
+	reponses = ['<div class="alert alert-info">Ce commentaire est signalé.</div>'];
+	corbeille.click();
+	await attendre();
+	NFTest.verifie('une simple raison reçoit une croix pour fermer', [1, 1], [document.querySelectorAll('.modal-header .btn-close').length, document.querySelectorAll('.modal-body .alert-info').length]);
+	document.querySelector('.modal').dispatchEvent(new CustomEvent('hidden.bs.modal'));
+
+	reponses = [new Error('HTTP 500'), question('jeton-3')];
+	corbeille.click();
+	await attendre();
+	corbeille.click();
+	await attendre();
+	NFTest.verifie('après un échec, la corbeille se reclique', 1, fenetres());
+
+	NFTest.fini();
+});
+</script>

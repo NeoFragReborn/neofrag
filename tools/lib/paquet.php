@@ -232,3 +232,18 @@ function nf_paquet_vendor_publies(string $dossier, string $version): ?array
 
     return $lus ? array_keys($chemins) : NULL;
 }
+
+/**
+ * L'ordre du paquet : `index.php` en dernier. Le site écrit les fichiers dans l'ordre du zip, et `index.php` porte le
+ * numéro de version : posé au milieu, la première visite appliquait les migrations déjà copiées, notait la base à jour,
+ * et une mise à jour interrompue ensuite ne rejouait jamais les autres (2026-12-30).
+ *
+ * @param  array<string,string> $entries chemin dans le zip => chemin sur le disque
+ * @return array<string,string>
+ */
+function nf_paquet_ordre(array $entries, string $prefix = ''): array
+{
+    $index = array_intersect_key($entries, [$prefix.'index.php' => TRUE]);
+
+    return array_diff_key($entries, $index) + $index;
+}

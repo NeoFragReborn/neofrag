@@ -280,7 +280,8 @@ eingeschaltet): Eine Sanktion für **die ganze Seite** folgt dem verknüpften Di
 Eine Verwarnung, eine Einschränkung, ein Shadow-Ban (er muss unsichtbar bleiben) und die Sanktion eines einzelnen
 Moduls (das Forum, die Chaträume…) gehen nie hinüber. Eine Sanktion, die auf ihre Bestätigung wartet, geht hinüber,
 sobald sie bestätigt ist. Auf der Seite aufgehoben, wird sie auf Discord aufgehoben — der Bot entfernt nur, was er
-gesetzt hat (sein Grund trägt „NeoFrag #Nummer“), oder was von Discord kam. Er liest die laufenden Sanktionen beim Start
+gesetzt hat (sein Grund trägt „NeoFrag #Nummer“), oder was von Discord kam. Ein Timeout wird an seinem Ablauf erkannt:
+Der eines Moderators bleibt, und läuft noch eine andere Stummschaltung der Seite, übernimmt er deren Ablauf. Er liest die laufenden Sanktionen beim Start
 und dann alle zehn Minuten erneut: Ein Enddatum, das verstrich, während er aus war, wird nachgeholt.
 
 **Von Discord zur Seite** (*Auf Discord verhängte Sanktionen an die Seite melden*, standardmäßig aus): Ein auf Discord

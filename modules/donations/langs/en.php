@@ -112,4 +112,10 @@ return [
 	'a3c8bf58' => 'A donation made on one of these services is recorded automatically in the chosen campaign, only once. Donors do not appear publicly there, except those from Ko-fi and TipeeeStream who chose to; the total counts every donation in the campaign\'s currency, and shows the others next to it.',
 	'4c10c061' => 'For its donations to be recorded automatically, set the notification address (IPN) %s in PayPal, and fill in the PayPal e-mail above too.',
 	'91c66ef4' => 'An amount above zero.',
+	'e9edd714' => 'Refunded amount',
+	'32f3a463' => 'Partly refunded',
+	'd0b8526f' => '%s refunded',
+	'54014997' => 'A refunded amount between zero and the donation amount.',
+	'642cc1a2' => '%s already refunded by the service: the site deducts them itself. Keep the original donation amount here.',
+	'c182f378' => 'The refund is already deducted: keep the original donation amount.',
 ];

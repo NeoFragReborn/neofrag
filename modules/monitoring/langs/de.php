@@ -316,4 +316,5 @@ return [
 	'd0953241' => 'Der von Ihnen angepassten Datei %s fehlen Schutzregeln: Übernehmen Sie aus %s die Regeln %s',
 	'02861fcd' => 'Die vorherige Version konnte nicht in %s aufbewahrt werden: Es wurde nichts geändert.',
 	'97bdc25e' => 'Eine alte Dateikopie, über ihre Adresse lesbar, konnte nicht verschoben werden: Löschen Sie sie oder prüfen Sie die Schreibrechte (%2$s)|%1$d alte Dateikopien, über ihre Adresse lesbar, konnten nicht verschoben werden: Löschen Sie sie oder prüfen Sie die Schreibrechte (%2$s)',
+	'65e702ba' => 'Ein Update läuft bereits. Warte, bis es abgeschlossen ist, und lade dann die Seite neu.',
 ];

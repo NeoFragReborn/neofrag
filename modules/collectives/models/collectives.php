@@ -135,14 +135,18 @@ class Collectives extends Model
 	/** Peut-il changer le rang de ce membre, ou le retirer ? Seulement un membre placé sous lui ; jamais le chef. */
 	public function peut_toucher(int $id, int $acteur, int $cible, bool $gestionnaire_du_site): bool
 	{
-		$rang_cible = $this->rang($id, $cible);
+		return $acteur !== $cible && self::au_dessus($this->rang($id, $acteur), $this->rang($id, $cible), $gestionnaire_du_site);
+	}
 
-		if ($rang_cible === NULL || $rang_cible === 'chef' || $acteur === $cible)
+	/** La même règle, quand les deux rangs sont déjà lus : la page d'un collectif les relisait pour chaque membre. */
+	public static function au_dessus(?string $rang, ?string $rang_cible, bool $gestionnaire_du_site): bool
+	{
+		if ($rang_cible === NULL || $rang_cible === 'chef')
 		{
 			return FALSE;
 		}
 
-		return $gestionnaire_du_site || ($this->gere($id, $acteur, FALSE) && self::poids((string) $this->rang($id, $acteur)) > self::poids($rang_cible));
+		return $gestionnaire_du_site || (in_array($rang, ['chef', 'admin'], TRUE) && self::poids($rang) > self::poids($rang_cible));
 	}
 
 	// ── Créer, modifier, supprimer (l'administration) ─────────────────────────

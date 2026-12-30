@@ -9,12 +9,25 @@ namespace NF\Modules\Events\Controllers;
 
 use NF\NeoFrag\Loadables\Controllers\Module_Checker;
 
+/**
+ * @method ($name is 'types' ? \NF\Modules\Events\Models\Types : ($name is 'matches' ? \NF\Modules\Events\Models\Matches : ($name is 'participants' ? \NF\Modules\Events\Models\Participants : \NF\Modules\Events\Models\Events))) model(string $name = '')
+ */
 // couplage(teams): la page d'une équipe n'existe que si Matches::possibles() (m17)
 class Checker extends Module_Checker
 {
 	public function index($page = '')
 	{
-		return [$this->module->pagination->fix_items_per_page($this->config->events_per_page)->get_data($this->model()->get_events(), $page)];
+		return [$this->_liste('', '', $page)];
+	}
+
+	/** Une page de la liste : la base n'en lit que celle-là. */
+	private function _liste(string $filtre, $valeur, $page): array
+	{
+		return $this->module->pagination->fix_items_per_page($this->config->events_per_page)->get_tranche(
+			$this->model()->count_events($filtre, $valeur),
+			fn (int $debut, int $nombre) => $this->model()->get_events($filtre, $valeur, $debut, $nombre),
+			$page
+		);
 	}
 
 	// Sans tiret bas, comme le contrôleur public et comme la cible de la route : le nom de la
@@ -25,7 +38,7 @@ class Checker extends Module_Checker
 	// /events/standards et /events/matches.
 	public function standards($page = '')
 	{
-		return [$this->module->pagination->fix_items_per_page($this->config->events_per_page)->get_data($this->model()->get_events('filter', 'standards'), $page)];
+		return [$this->_liste('filter', 'standards', $page)];
 	}
 
 	public function matches($page = '')
@@ -36,7 +49,7 @@ class Checker extends Module_Checker
 			return;
 		}
 
-		return [$this->module->pagination->fix_items_per_page($this->config->events_per_page)->get_data($this->model()->get_events('filter', 'matches'), $page)];
+		return [$this->_liste('filter', 'matches', $page)];
 	}
 
 	public function upcoming($page = '')
@@ -47,7 +60,7 @@ class Checker extends Module_Checker
 			return;
 		}
 
-		return [$this->module->pagination->fix_items_per_page($this->config->events_per_page)->get_data($this->model()->get_events('filter', 'upcoming'), $page)];
+		return [$this->_liste('filter', 'upcoming', $page)];
 	}
 
 	public function _type($type_id, $title, $page = '')
@@ -67,7 +80,7 @@ class Checker extends Module_Checker
 
 		nf_bon_titre((string) $title, $type, 'events/type/'.(int) $type_id, (string) $page);
 
-		return [$this->module->pagination->fix_items_per_page($this->config->events_per_page)->get_data($this->model()->get_events('type', $type_id), $page)];
+		return [$this->_liste('type', $type_id, $page)];
 	}
 
 	public function _team($team_id, $title, $page = '')
@@ -89,7 +102,7 @@ class Checker extends Module_Checker
 
 		nf_bon_titre((string) $title, $equipe, 'events/team/'.(int) $team_id, (string) $page);
 
-		return [$this->module->pagination->fix_items_per_page($this->config->events_per_page)->get_data($this->model()->get_events('team', $team_id), $page)];
+		return [$this->_liste('team', $team_id, $page)];
 	}
 
 	public function _event($event_id, $title)

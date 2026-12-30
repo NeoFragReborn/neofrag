@@ -1,8 +1,8 @@
 {
     "schema": 1,
     "project": "NeoFrag Reborn",
-    "base_version": "1.2.58",
-    "generated_at": "2026-12-29T20:56:00+00:00",
+    "base_version": "1.2.59",
+    "generated_at": "2026-12-30T00:34:59+00:00",
     "count": 68,
     "addons": [
         {
@@ -42,7 +42,7 @@
             "size": 74240,
             "sha256": "ce5acda990bc7baea5fc2459f3284448d72a94863d1714a6d1c00e597b958a5a",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -84,10 +84,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/api.zip",
             "preview": "modules/api.jpg",
-            "size": 104575,
-            "sha256": "dda9ba0cc910077e8c538a85a8585cda64c96a2a5dc968670b72779b7335eac9",
+            "size": 104887,
+            "sha256": "16d42c755d566b307c5f708d5551d027f494fa37b70e4888d75c741ca7b40a5b",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -127,10 +127,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/articles.zip",
             "preview": "modules/articles.jpg",
-            "size": 110201,
-            "sha256": "2e0f1574a5a85d19e10227ca76543b1dc33a1f956723142c87c4074831cacefc",
+            "size": 111452,
+            "sha256": "88610205f7bb944247283c5cf75f743811cab2772cd237fa2c251484ee0e85a0",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -172,10 +172,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/awards.zip",
             "preview": "modules/awards.jpg",
-            "size": 92795,
-            "sha256": "c8ab0b455bdaf27c7691928a5c76c4c92c3f227b6f6df9b1774645a7910ec1d5",
+            "size": 93715,
+            "sha256": "fbb0f5c2d9085bf246144439a17753480e2e8000d370017b1da755e5b3a990de",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "teams",
                     "games"
@@ -223,7 +223,7 @@
             "size": 86122,
             "sha256": "709b32b6a7ed7b947b9b712f360a2de12956370a9c239a7c64faa638fe6089ee",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -266,7 +266,7 @@
             "size": 86144,
             "sha256": "2736c1cd133b40baeda9641882c7b5249cd25e2d719192fabcd89d1c728214c6",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -308,10 +308,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/classifieds.zip",
             "preview": "modules/classifieds.jpg",
-            "size": 92433,
-            "sha256": "1d8c51b0b1201d24afea8b925de4edc3811bc6ebe98f42f0d75e469eb968d7ce",
+            "size": 93090,
+            "sha256": "e578740ae16b237bd8cbaeb539058fb4fced941f9696078a4466fbd18f2578f0",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -351,10 +351,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/collectives.zip",
             "preview": "modules/collectives.jpg",
-            "size": 89639,
-            "sha256": "abce57f8053ab9417a2915f05190db6517f4cc3b2ee98cba3bd5b215053e6d67",
+            "size": 90818,
+            "sha256": "b034d842846db864aaa51d3b426617af6275323beabaa4e7bcbd51f57281420b",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -394,10 +394,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/discord.zip",
             "preview": "modules/discord.jpg",
-            "size": 167652,
-            "sha256": "7f322761e732aa467c1c40c8c7facb3d2797063043f99c943b9efa4fd2fa9618",
+            "size": 167658,
+            "sha256": "62f610dcf9b36dcfd0b8d3ee3321fc181001f1809950e759ab641d3f2ee56526",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "api"
                 ]
@@ -439,10 +439,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/donations.zip",
             "preview": "modules/donations.jpg",
-            "size": 98373,
-            "sha256": "3ddfd6d68835633c079ed4da3391113515e78402331bf00ef0b15a3607f8f834",
+            "size": 107506,
+            "sha256": "4ae4e051a6c4c89392fdc95948293bd44721def6590cd3bd65aa7242ea0e7410",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -487,7 +487,7 @@
             "size": 81875,
             "sha256": "bfb6f25d7ca425f4950ef78beefc9e36d7343334ffb8172978262dbefaa972aa",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -529,10 +529,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/emojis.zip",
             "preview": "modules/emojis.jpg",
-            "size": 62699,
-            "sha256": "87d56b15b936b92786194d8482216a9f469c663e93a65a232fca055a0d6b6e96",
+            "size": 62809,
+            "sha256": "bfe588dd218e1c8bc47773fcf1fef571e4cc4ef1d118174d429df2160c4992b7",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -572,10 +572,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/events.zip",
             "preview": "modules/events.jpg",
-            "size": 233030,
-            "sha256": "fcf75c1ea078308ad6c199352c95dac090598e9837c4e67eeb09fcaa7ac68612",
+            "size": 234607,
+            "sha256": "3bcb90b17e0ffff44c91efa8148624a03fbf30d9168f23523b78f2021cb30abb",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -620,7 +620,7 @@
             "size": 70425,
             "sha256": "b206ba81bc1e5e0627b555da078bd53782a53de77c412a47dfb17e45fcec1e3a",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -663,7 +663,7 @@
             "size": 67784,
             "sha256": "349ada321002ea3acbe2e550d51c6f60c39f776087a22b0733178577a5d4fe34",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "news",
                     "articles"
@@ -706,10 +706,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/forum.zip",
             "preview": "modules/forum.jpg",
-            "size": 194426,
-            "sha256": "c0e9d80cd0632c4362e22e99aaeb2de481a596c829f2e0db760a8d69739938ad",
+            "size": 196536,
+            "sha256": "e15227deee94d7196502378b1ce8c71a87e7933af82fc46c1e95c520f407a1c9",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -751,10 +751,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/gallery.zip",
             "preview": "modules/gallery.jpg",
-            "size": 120365,
-            "sha256": "e867fcdc3d242215969cb80cf1cee3396f81d0c9e8308ef8cb43aa3de998cf88",
+            "size": 123718,
+            "sha256": "08774c40a587276d94f95f8f52952426d2edae1c2a7bd612d5540f1579065dbf",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -796,10 +796,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/games.zip",
             "preview": "modules/games.jpg",
-            "size": 86309,
-            "sha256": "4477c30a0f1b90ff202777a83e8dc45a050d735c05e94c52559750dd57aedd45",
+            "size": 86743,
+            "sha256": "891c6b4667a18230d576f05f86cff617be3d4cbd39f323a318fd54ca1dc333ac",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -839,10 +839,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/gamification.zip",
             "preview": "modules/gamification.jpg",
-            "size": 72768,
-            "sha256": "caa400f2975eaf305460f419f65de171ed90a51ad46a7c7a8a7f0fd6d2731b50",
+            "size": 73663,
+            "sha256": "8be6e0ac2406a2f53456caff9d38e48101a630f072213275060c46e0fbff8787",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -885,7 +885,7 @@
             "size": 74303,
             "sha256": "885b75a540f3b08bbe1a83a754b1afdf7bf2b01774464f50b5914e630c496a62",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -928,7 +928,7 @@
             "size": 81753,
             "sha256": "3e2f57fc472548da096d9ba815c723c7879fddd6dd97d5669fc9517ab3295237",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -973,7 +973,7 @@
             "size": 79884,
             "sha256": "4fe3355633954923b02f1ab55cddfc1e37acc536e21bfe8f7f598f18b1bf2fc6",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -1015,10 +1015,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/news.zip",
             "preview": "modules/news.jpg",
-            "size": 105554,
-            "sha256": "503f7a91b714506819cd454cc1b120815f849e858c5b80f8f2feb786f2e6ef6c",
+            "size": 106989,
+            "sha256": "27042f947010e617220c5c1da849fdf120cb701976e1e1589b746b5edfcc142b",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -1060,10 +1060,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/newsletter.zip",
             "preview": "modules/newsletter.jpg",
-            "size": 89841,
-            "sha256": "71fb2856074bc9d82bac11588cf879ae49adc865880761ddc25aaa62b0fed000",
+            "size": 91450,
+            "sha256": "8f177c43cbcb3a427e5983aa26ccaf3b0858ce0e0add66efacc05c5033f94e8c",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -1105,10 +1105,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/partners.zip",
             "preview": "modules/partners.jpg",
-            "size": 84846,
-            "sha256": "0fb0f7b2d4bd6d96a8c676404b8fb043f82fa770f0520f2fc1d261dfb9152411",
+            "size": 84895,
+            "sha256": "bf664bdf801bfeca88bd8701500c4706cf228c09fb905ae6c2832a02ac05be46",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -1150,10 +1150,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/payments.zip",
             "preview": "modules/payments.jpg",
-            "size": 95926,
-            "sha256": "d7264063b1360c72d76de39dcc3f2dba5c9a59a6ebb486bf75a95dc4641af262",
+            "size": 112407,
+            "sha256": "30a317b14a58c63909897f83ca0e6c3eedd7cd443d9c26912228ad694abef204",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1196,7 +1196,7 @@
             "size": 131183,
             "sha256": "a3d7b3a1a0807a27692222af8e71f34fe3cc5d7effcace27f60f1aea33fff597",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1239,7 +1239,7 @@
             "size": 69645,
             "sha256": "efb1c25acca1f586af3cc23f60534a6a20d7e90bcecbe2253de968ebc4cd1139",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1282,7 +1282,7 @@
             "size": 74571,
             "sha256": "ce157fe5ee31f548be2d9c3b25c326650af7c34304a86ebaca508c7a95537d62",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1322,10 +1322,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/recruits.zip",
             "preview": "modules/recruits.jpg",
-            "size": 122167,
-            "sha256": "d1f52b5a6e9846592fe4165be307926d03481c4129a858bdba3f4b4564faba7d",
+            "size": 123723,
+            "sha256": "7b709a0ddf8e536298931b6eaae5b4c5553c271d33ae8353f9e07a40de521cb6",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "teams",
                     "games"
@@ -1373,7 +1373,7 @@
             "size": 69855,
             "sha256": "9df1e22d34dca2f02030a38b5a206ea1f0d9f631714a9ae3d79b6ef1077d97fa",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1413,10 +1413,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/shop.zip",
             "preview": "modules/shop.jpg",
-            "size": 75947,
-            "sha256": "f4658babecade878e7aa24a6c2e4000f6ef495d104fd6a91244d512158716f86",
+            "size": 78329,
+            "sha256": "b4cc099b24dae884f805955d360c0ff99b48d8664df8e19ad9c6ec2737d6606f",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1456,10 +1456,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/surveys.zip",
             "preview": "modules/surveys.jpg",
-            "size": 82806,
-            "sha256": "e60762bcc65f75074e3211adcc0f9b5e4d5be16a64da6be4b4712a0a425a0ca0",
+            "size": 84122,
+            "sha256": "5f3edcefd046c8a29f5e8176ef8bdad46db5599352094648baa3ba0e802aa076",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [
@@ -1501,10 +1501,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/teams.zip",
             "preview": "modules/teams.jpg",
-            "size": 93481,
-            "sha256": "953a6b57722e3f2d76970985eb1f67f0adee1a9354d188799092c1b2419d905d",
+            "size": 93764,
+            "sha256": "53121fe590b8f90b2f00bfc7026026c93b87b56c7a89d68fa8645904beb8e93b",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "games"
                 ]
@@ -1551,7 +1551,7 @@
             "size": 84544,
             "sha256": "7b75bfb0aa40b8a5fd894c5f67bafac8cbddbefaa774569c2c32f116e77f90a2",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1591,10 +1591,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "modules/wiki.zip",
             "preview": "modules/wiki.jpg",
-            "size": 80566,
-            "sha256": "0f00efe5665d2089bd4229cbe166d99010c0500ac3ee5b99facb0202061dd7a0",
+            "size": 82344,
+            "sha256": "3876e5537e023f22627bef7ebcab5ca9c80fd97ba5bc5a459ba424e8a1be17c4",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1632,7 +1632,7 @@
             "size": 167078,
             "sha256": "c3551dda42b2eee884767f90cf2609ea2d6e324e656fb0158d06f11d87147e10",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1670,7 +1670,7 @@
             "size": 79866,
             "sha256": "7a8d8aee9c7f7bf3a09ebd59a7fbedcf7cdaf99608e62d1e2382dae2a3a3f284",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1708,7 +1708,7 @@
             "size": 102616,
             "sha256": "a8d8f700ab05a80e7ceba1622091abe764eecab0aa289bc2125bf491f95b279e",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1746,7 +1746,7 @@
             "size": 115060,
             "sha256": "46665a646ff4c38c8981e6aa3773bf7c9dd72453a31f78075b85f09ccfa217d9",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1784,7 +1784,7 @@
             "size": 122595,
             "sha256": "4da8f7e289b5dd75cefe2b626b2390d727911a34649f30b807a3e3f3be381b50",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1822,7 +1822,7 @@
             "size": 94136,
             "sha256": "89854f8d506680cfb09efcf4e4bb7840921525555ae9cea6c80d7b916ffd4bda",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1865,7 +1865,7 @@
             "size": 72986,
             "sha256": "4da85ad23840f75399084cca1364f5ebb504cdde70c49b44d22289dc41a4613c",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -1908,7 +1908,7 @@
             "size": 62509,
             "sha256": "e58d2c35fa58e4851f0d4ad4516ba44e37a4d281ef580115d8cf96bb9859a48d",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "ads"
                 ]
@@ -1953,7 +1953,7 @@
             "size": 66659,
             "sha256": "0461c26bc172a98eca9bc1afd7db674338492bd1eace01558ec375a4a0455bda",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "articles"
                 ]
@@ -1998,7 +1998,7 @@
             "size": 69771,
             "sha256": "ee92193937557b076674adefccc292bff68faf690bf53d71d6b198f570901e7a",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "awards"
                 ]
@@ -2043,7 +2043,7 @@
             "size": 79971,
             "sha256": "34e590a333864e7ad9bc121f403a2dc8567a0b7866327eff6eedb6a39a53222c",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "calendar"
                 ]
@@ -2088,7 +2088,7 @@
             "size": 79952,
             "sha256": "41b13fc1cee7f0af67f6aec4b906ad1787f7bf9e10d7314028cfbcba670698c1",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2128,10 +2128,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "widgets/donations.zip",
             "preview": "widgets/donations.jpg",
-            "size": 77618,
-            "sha256": "f8dd606faadf8905090183e077776801f5ae263932f64d704149f84812c6c430",
+            "size": 77557,
+            "sha256": "01a2d2ad6a79efa7d429ccab41121b214f26bdcf684be4d18542046c2cc119ac",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "donations"
                 ]
@@ -2176,7 +2176,7 @@
             "size": 69956,
             "sha256": "40f91db8f63a8650aae4598ef7b028141117c9ba83a9e30724fc42be98663c2b",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "downloads"
                 ]
@@ -2221,7 +2221,7 @@
             "size": 80989,
             "sha256": "724e1fd4d9d0ece82e3767fa0709e4718a3a223421d95fce8850b3f78d114427",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "events"
                 ]
@@ -2266,7 +2266,7 @@
             "size": 72565,
             "sha256": "32fe090b6bf01e35813855088cbfa94aa5e9290d203bdcfea91fdf34c3b9e50e",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "forum"
                 ]
@@ -2311,7 +2311,7 @@
             "size": 81402,
             "sha256": "c34e112017dfeea6fa576b09b2649ae8bd649c039fedb9aede14ab2041b71a49",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2354,7 +2354,7 @@
             "size": 79878,
             "sha256": "af766a16524d38ca95189910e271a2d0660ed229eb34a0bea1904a7f4f211d70",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "gallery"
                 ]
@@ -2399,7 +2399,7 @@
             "size": 88315,
             "sha256": "884bba8dd338a4b740a7027c552555f7ff51c40e8e5294e369b1f4694ab1dff8",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2442,7 +2442,7 @@
             "size": 68332,
             "sha256": "812244ea64d95d570eff37169a78b58af7fc6982e3b1ef9858791cb0ad3ab28f",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "guestbook"
                 ]
@@ -2487,7 +2487,7 @@
             "size": 65556,
             "sha256": "ffc247607a28a938245eb7f3676da295c9a6984ff6a714ac740fc0585d2b5c9e",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "links"
                 ]
@@ -2532,7 +2532,7 @@
             "size": 68647,
             "sha256": "a324f8a2e7659bdadecce778c91ba93c356e2afbe6987fc1997825e410994175",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "news"
                 ]
@@ -2577,7 +2577,7 @@
             "size": 69124,
             "sha256": "ae2000a80aa3938e3881b044b9461b930322735f88d326decfc188624f4c65b9",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "newsletter"
                 ]
@@ -2622,7 +2622,7 @@
             "size": 75773,
             "sha256": "de0846ef0312a756f89cd6f45340c6b3ae6f1cbed3409b032ba26e7b8f8ed93a",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "partners"
                 ]
@@ -2667,7 +2667,7 @@
             "size": 75294,
             "sha256": "fba28743e68bc300d6ab90eaa2e66ec4e4fb251d51e57a3e880eaeb51ab20353",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "recruits",
                     "teams"
@@ -2713,7 +2713,7 @@
             "size": 75614,
             "sha256": "372cffe897196ac756df51a6b0ee82890c88e71ad6688b6344f1f13fdd463a52",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2756,7 +2756,7 @@
             "size": 71476,
             "sha256": "08f4bf49e026a242f3f000ee6d345379111cdeeeea3fc126dca85ffa81575316",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2796,10 +2796,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "widgets/steam.zip",
             "preview": "widgets/steam.jpg",
-            "size": 69635,
-            "sha256": "9442e4831bd9771ce03d2254f1cbe624766050b56f396f0912f006d5a9318a12",
+            "size": 69769,
+            "sha256": "92f41da9dd6ab3d597f0002431d5aaac75fbb7460b5333bea700b8d304202ac5",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2842,7 +2842,7 @@
             "size": 66782,
             "sha256": "7a1fa8f39b4bb64192a17e7d9e94c1b32016ddf545257b8e4b35a14f8b92e048",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "surveys"
                 ]
@@ -2887,7 +2887,7 @@
             "size": 68872,
             "sha256": "bb5058f79011b4212698e2b4ddd1c59dac3ba940a88ad2ffdc39c9f68af3dfcb",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": [
                     "teams"
                 ]
@@ -2929,10 +2929,10 @@
             "license": "LGPLv3 <https://www.gnu.org/licenses/lgpl-3.0.html>",
             "file": "widgets/teamspeak.zip",
             "preview": "widgets/teamspeak.jpg",
-            "size": 84831,
-            "sha256": "ad10b4d088b1b8cbcaf33534eedf1b38febf5dcb3e10010a0ab02e74218a4977",
+            "size": 84828,
+            "sha256": "bc4ef32998ba92e947cb0e8d0fc6228a314e209b952601ad13ce64d62ef88eb4",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],
@@ -2975,7 +2975,7 @@
             "size": 88994,
             "sha256": "45c8619da1bcfde0ee8cd4c66f38a8d877cd1445419ab9e0b58fcc73d8314aa8",
             "requires": {
-                "base": ">=1.2.58",
+                "base": ">=1.2.59",
                 "addons": []
             },
             "provides_widgets": [],

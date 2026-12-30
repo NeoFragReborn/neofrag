@@ -48,9 +48,10 @@ trait Publishable_Content
 
 		$row = $this->db	->select('t.user_id', 't.category_id', 't.date', 't.published', 't.announced_at', 'tl.title')
 							->from($c['table'].' t')
-							->join($c['lang_table'].' tl', 't.'.$c['id'].' = tl.'.$c['id'])
+							// La meilleure traduction : écrit dans une autre langue que celle de la tâche planifiée, un contenu
+							// programmé n'était jamais annoncé.
+							->join_lang($c['lang_table'].' tl', $c['id'], 't.'.$c['id'], NULL, 'INNER')
 							->where('t.'.$c['id'], $id)
-							->where('tl.lang', $this->config->lang->info()->name)
 							->where('t.deleted_at', NULL)
 							->row();
 

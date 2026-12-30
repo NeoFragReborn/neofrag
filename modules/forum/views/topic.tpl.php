@@ -1,3 +1,4 @@
+<?php $title = $title ?? ''; $topic_id = $topic_id ?? 0; ?>
 <div class="forum-thread" data-forum-view="topic">
 	<div class="forum-thread-header">
 		<div class="float-end">
@@ -41,12 +42,13 @@
 				<?php endif ?>
 				<?php if (($mod = $this->module('moderation'))): echo $mod->report_button('forum_topic', (int)$topic_id, url('forum/topic/'.$topic_id.'/'.url_title($title)), NULL, (int)$user_id); endif ?>
 				</div>
-				<a name="<?php echo $message_id ?>"></a><?php echo icon('far fa-clock').' '.time_span($date).' '.($last_message_read && $date <= $last_message_read ? icon('far fa-comment').' '.$this->lang('Message lu') : icon('fas fa-comment').' '.$this->lang('Message non lu')) ?>
+				<a name="<?php echo $message_id ?>"></a><?php echo icon('far fa-clock').' '.time_span($date) ?>
+				<?php if ($this->user()) /* un visiteur n'a rien de lu ni de non lu */ echo $last_message_read && $date <= $last_message_read ? icon('far fa-comment').' '.$this->lang('Message lu') : icon('fas fa-comment').' '.$this->lang('Message non lu') ?>
 				<hr />
 				<?php echo $message !== NULL ? $this->output->module()->render_mentions($this->output->module()->forum_render($message)) : $this->lang('<i>Message supprimé</i>') ?>
 				<?php echo $this->output->module()->render_attachments($message_id) ?>
 				<?php if (!empty($solution)): ?>
-				<a class="forum-solution-encart" href="#<?php echo (int) $solution['message_id'] ?>">
+				<a class="forum-solution-encart" href="<?php echo !empty($solution_ici) ? '#'.(int) $solution['message_id'] : url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int) $topic_id, (string) $title, (int) $solution['message_id'])) ?>">
 					<strong><?php echo icon('fas fa-check-circle').' '.$this->lang('Résolu') ?></strong>
 					<span><?php echo $this->lang('La réponse de %s résout ce sujet.', nf_texte($this->db->select('username')->from('nf_user')->where('id', (int) $solution['user_id'])->row() ?: $this->lang('Visiteur'))) ?></span>
 					<em><?php echo nf_texte(trim(preg_replace('/\s+/', ' ', strip_tags(str_replace(['<br>', '<br/>', '<br />'], ' ', (string) $solution['message'])))), 160) ?></em>

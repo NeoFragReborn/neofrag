@@ -349,6 +349,12 @@ class Recruits extends Model
 
 	public function postulated($user_id, $recruit_id, $title)
 	{
+		// Sans compte, on ne sait pas qui a postulé : NULL trouverait la candidature d'un autre visiteur.
+		if (!$user_id)
+		{
+			return FALSE;
+		}
+
 		$candidacy = $this->db	->select('rc.candidacy_id', 'rc.recruit_id', 'rc.date', 'rc.user_id', 'rc.status', 'rl.title')
 								->from('nf_recruits_candidacies rc')
 								->join('nf_recruits r', 'rc.recruit_id = r.recruit_id')

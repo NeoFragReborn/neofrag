@@ -99,13 +99,16 @@ abstract class Module_Checker extends Module
 			$closure = $field instanceof \Closure;
 			$sign    = $dir === 'desc' ? -1 : 1;
 
-			usort($items, function($a, $b) use ($field, $closure, $sign)
-			{
-				$va = $closure ? $field($a) : ($a[$field] ?? NULL);
-				$vb = $closure ? $field($b) : ($b[$field] ?? NULL);
-				$cmp = (is_numeric($va) && is_numeric($vb)) ? ($va <=> $vb) : strcasecmp((string)$va, (string)$vb);
-				return $sign * $cmp;
-			});
+			// Chaque valeur, et le texte qu'elle vaut pour l'alphabet, une seule fois par ligne : le tri compare bien plus souvent.
+			$cles = array_map(static function($item) use ($field, $closure) {
+				$valeur = $closure ? $field($item) : ($item[$field] ?? NULL);
+
+				return [$valeur, nf_texte_plat($valeur)];
+			}, $items);
+
+			uasort($cles, static fn (array $a, array $b): int => $sign * (is_numeric($a[0]) && is_numeric($b[0]) ? $a[0] <=> $b[0] : strcmp($a[1], $b[1])));
+
+			$items = array_map(static fn ($i) => $items[$i], array_keys($cles));
 		}
 
 		return [$items, ['key' => $key, 'dir' => $dir]];

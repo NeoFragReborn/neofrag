@@ -9,6 +9,7 @@ namespace NF\Modules\Gallery\Controllers;
 
 use NF\NeoFrag\Loadables\Controllers\Module_Checker;
 
+/** @method \NF\Modules\Gallery\Models\Gallery model(string $name = '') */
 class Checker extends Module_Checker
 {
 	public function _gallery($gallery_id, $name, $page = '')
@@ -39,7 +40,7 @@ class Checker extends Module_Checker
 				$gallery['category_title'],
 				$gallery['category_image'],
 				$gallery['category_icon'],
-				$this->module->pagination->fix_items_per_page($this->config->images_per_page)->get_data($this->model()->get_images($gallery_id), $page)
+				$this->module->pagination->fix_items_per_page($this->config->images_per_page)->get_requete($this->model()->requete_images($gallery_id), $page)
 			];
 		}
 

@@ -268,7 +268,8 @@ uma sanção de **todo o site** segue a conta do Discord ligada do membro.
 
 Um aviso, uma restrição, um shadow ban (tem de ficar invisível) e a sanção de um só módulo (o fórum, os salões…) nunca
 passam. Uma sanção à espera de validação passa quando é validada. Levantada no site, é levantada no Discord — o bot só
-retira o que ele próprio pôs (o seu motivo tem «NeoFrag #número») ou o que vinha do Discord. Volta a ler as sanções em
+retira o que ele próprio pôs (o seu motivo tem «NeoFrag #número») ou o que vinha do Discord. Um castigo reconhece-se pelo seu fim: o que
+um moderador aplicou fica, e se outro silêncio do site ainda decorre, toma o dele. Volta a ler as sanções em
 curso ao arrancar, e depois a cada dez minutos: um fim de prazo passado enquanto estava parado é recuperado.
 
 **Do Discord para o site** (*Fazer subir ao site as sanções aplicadas no Discord*, desligada por predefinição): um

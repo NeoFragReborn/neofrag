@@ -13,7 +13,7 @@ return [
 	'4b35d176' => '%s: demasiado grande (%s > %s)',
 	'51831b9f' => 'Sem imagens na biblioteca ainda.',
 	'56ec6b91' => 'Seleciona um ou mais ficheiros',
-	'64123f92' => 'Tamanho máximo: %s por ficheiro. Tipos permitidos: imagens (JPG, PNG, GIF, WebP, SVG), PDF, vídeos (MP4, WebM), áudio (MP3, OGG), ZIP, TXT, MD, JSON.',
+	'3c9426ae' => 'Tamanho máximo: %s por ficheiro. Tipos permitidos: imagens (JPG, PNG, GIF, WebP), PDF, vídeos (MP4, WebM), áudio (MP3, OGG), ZIP, TXT, MD, JSON.',
 	'67069212' => '%s: erro no envio (código %d)',
 	'6714727e' => 'Biblioteca multimédia',
 	'678634f5' => 'Sem ficheiros. Clica em <strong>Enviar ficheiros</strong> para começar.',

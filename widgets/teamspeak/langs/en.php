@@ -38,4 +38,5 @@ return [
 	'ddb5f763' => 'Erase the saved value',
 	'556c3635' => 'A local or private address (localhost, 127.0.0.1, 192.168…, 10…) is refused: the server must be reachable on the Internet.',
 	'18db32e2' => 'Address refused: it does not lead to a public server.',
+	'58ed0afc' => 'e.g. %s',
 ];

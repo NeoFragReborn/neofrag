@@ -354,6 +354,7 @@ class Db extends Core
 		return $this;
 	}
 
+	/** Ajoute une ligne (`['colonne' => valeur]`), ou plusieurs d'un coup : une liste de lignes aux mêmes colonnes, par lots de 500 au plus. */
 	public function insert($table, $data)
 	{
 		$this->_request['insert'] = $table;

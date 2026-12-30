@@ -97,8 +97,8 @@ Two ways to apply it.
 
 ### In one click from Monitoring
 
-**Admin → Monitoring → Update**. The site first takes a **backup**, then downloads the update package, checks
-its fingerprint, lays the files over the old ones, applies pending migrations and recompiles the style sheets.
+**Admin → Monitoring → Update**. The site downloads the update package, checks its fingerprint, takes a
+**backup**, then lays the files over the old ones, applies pending migrations and recompiles the style sheets.
 
 The button only accepts the right update, through four guarantees:
 

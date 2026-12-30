@@ -38,4 +38,5 @@ return [
 	'ddb5f763' => 'Apagar o valor guardado',
 	'556c3635' => 'Um endereço local ou privado (localhost, 127.0.0.1, 192.168…, 10…) é recusado: o servidor tem de estar acessível pela Internet.',
 	'18db32e2' => 'Endereço recusado: não leva a um servidor público.',
+	'58ed0afc' => 'ex.: %s',
 ];

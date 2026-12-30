@@ -123,43 +123,50 @@ trait Forum_Mentions
 		return $forum_id ? $this->categorie_du_forum($forum_id) : NULL;
 	}
 
-	public function get_unread_mentions($user_id)
+	/**
+	 * Les mentions d'un membre dans les messages qu'il a sous les yeux : lues. Rien ne les marquait, et l'écran « Mentions » de
+	 * l'administration les disait toutes « Non lue » (2026-12-30). Celles déjà lues gardent leur date.
+	 *
+	 * @param array<int|string> $message_ids
+	 */
+	public function mentions_vues(int $user_id, array $message_ids): int
 	{
-		$requete = $this->db->select(	'mn.mention_id',
-									'mn.message_id',
-									'mn.created_at',
-									'm.topic_id',
-									't.title as topic_title',
-									'um.username as mentioner_username'
-								)
-						->from('nf_forum_mentions mn')
-						->join('nf_forum_messages m', 'm.message_id = mn.message_id')
-						->join('nf_forum_topics t',   't.topic_id = m.topic_id')
-						->join('nf_user um',          'um.id = mn.mentioner_user_id')
-						->where('mn.mentioned_user_id', (int)$user_id)
-						->where('mn.read_at', NULL);
+		$ids = array_values(array_filter(array_map('intval', $message_ids)));
 
-		// Ni la mention d'un auteur passé sous shadow ban depuis (audit du 2026-11-02).
-		if ($sans_masques = $this->moderation->condition_sans_masques('mn.mentioner_user_id'))
+		if (!$user_id || !$ids)
 		{
-			$requete->where($sans_masques);
+			return 0;
 		}
 
-		return $requete->order_by('mn.created_at DESC')->get();
+		return (int) $this->db	->where('mentioned_user_id', $user_id)
+								->where('message_id', $ids)
+								->where('read_at', NULL)
+								->update('nf_forum_mentions', 'read_at = CURRENT_TIMESTAMP');
 	}
 
-	public function mark_mention_read($mention_id, $user_id)
+	/**
+	 * Les conditions « ce pseudo commence par », à donner à `where(...)` : toutes les écritures d'un pseudo accentué
+	 * (nf_ecritures()), et `%` ou `_` cherchés comme des signes — ils ramenaient tout le monde.
+	 *
+	 * @param list<string> $colonnes
+	 * @return list<string>
+	 */
+	private function _pseudo_commence_par(string $debut, array $colonnes): array
 	{
-		$this->db	->where('mention_id', (int)$mention_id)
-					->where('mentioned_user_id', (int)$user_id)
-					->update('nf_forum_mentions', 'read_at = CURRENT_TIMESTAMP');
-	}
+		$conditions = [];
 
-	public function mark_all_mentions_read($user_id)
-	{
-		$this->db	->where('mentioned_user_id', (int)$user_id)
-					->where('read_at', NULL)
-					->update('nf_forum_mentions', 'read_at = CURRENT_TIMESTAMP');
+		foreach ($colonnes as $colonne)
+		{
+			foreach (nf_ecritures($debut) as $forme)
+			{
+				array_push($conditions, $colonne.' LIKE', addcslashes($forme, '%_\\').'%', 'OR');
+			}
+		}
+
+		// Sans opérateur final : il relierait la condition suivante.
+		array_pop($conditions);
+
+		return $conditions;
 	}
 
 	// ── Administration ────────────────────────────────────────────────────────────
@@ -167,7 +174,8 @@ trait Forum_Mentions
 	// Vue d'ensemble, marquage, suppression, et l'autocomplétion qui alimente la saisie
 	// d'une mention. Même sujet que ci-dessus, donc même fichier.
 
-	public function get_all_mentions($limit = 500, array $filters = [])
+	/** Toutes les mentions de ces critères : l'écran d'administration les découpe en pages. */
+	public function get_all_mentions(array $filters = [])
 	{
 		$q = $this->db	->select(	'mn.mention_id',
 									'mn.message_id',
@@ -193,12 +201,10 @@ trait Forum_Mentions
 
 		if (!empty($filters['user']))
 		{
-			$user = trim((string)$filters['user']);
-			$q->where('um.username LIKE', $user.'%', 'OR', 'umr.username LIKE', $user.'%');
+			$q->where(...$this->_pseudo_commence_par(trim((string)$filters['user']), ['um.username', 'umr.username']));
 		}
 
-		return $q	->order_by('mn.created_at DESC')
-					->limit((int)$limit)
+		return $q	->order_by('mn.created_at DESC', 'mn.mention_id DESC')
 					->get();
 	}
 
@@ -233,12 +239,9 @@ trait Forum_Mentions
 			return [];
 		}
 
-		// Un pseudo accentué est rangé codé, ou ses accents tels quels.
-		$ecritures = nf_ecritures($prefix);
-
 		return $this->db->select('id', 'username')
 						->from('nf_user')
-						->where('username LIKE', $ecritures[0].'%', 'OR', 'username LIKE', end($ecritures).'%')
+						->where(...$this->_pseudo_commence_par($prefix, ['username']))
 						->where('deleted', '0')
 						->where('id !=', nf_compte_masque())
 						->order_by('username')

@@ -38,4 +38,5 @@ return [
 	'ddb5f763' => 'Borrar el valor guardado',
 	'556c3635' => 'Se rechaza una dirección local o privada (localhost, 127.0.0.1, 192.168…, 10…): el servidor debe ser accesible desde Internet.',
 	'18db32e2' => 'Dirección rechazada: no lleva a un servidor público.',
+	'58ed0afc' => 'p. ej. %s',
 ];

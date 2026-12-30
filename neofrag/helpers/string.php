@@ -171,20 +171,30 @@ function strtolink($string, $is_html = FALSE)
 		return '<a href="'.$match[0].'">'.str_shortener($match[0], 50).'</a>';
 	}, $string);
 
-	return preg_replace_callback('_@((?:&quot;(.+?)&quot;)|([^@\s]+))_', function($match){
-		static $users;
+	// Ici et non dans la fonction ci-dessous : refaite à chaque texte, elle oublierait les pseudos du précédent.
+	static $membres = [];
 
-		if ($users === NULL)
+	return preg_replace_callback('_@((?:&quot;(.+?)&quot;)|([^@\s]+))_', function($match) use (&$membres){
+		$username = !empty($match[3]) ? $match[3] : $match[2];
+
+		// Le seul pseudo rencontré : la première arobase lisait tous ceux du site. La base confond majuscules et accents, d'où
+		// la seconde comparaison.
+		if (!array_key_exists($username, $membres))
 		{
-			foreach (NeoFrag()->db->select('id', 'username')->from('nf_user')->where('deleted', FALSE)->get() as $user)
+			$membres[$username] = NULL;
+
+			foreach (NeoFrag()->db->standalone(static fn ($db) => $db->select('id', 'username')->from('nf_user')->where('username', $username)->where('deleted', FALSE)->order_by('id')->get()) as $user)
 			{
-				$users[$user['id']] = $user['username'];
+				if ($user['username'] === $username)
+				{
+					$membres[$username] = (int) $user['id'];
+
+					break;
+				}
 			}
 		}
 
-		$username = !empty($match[3]) ? $match[3] : $match[2];
-
-		return ($user_id = array_search($username, $users)) !== FALSE ? NeoFrag()->user->link($user_id, $username, '@') : $match[0];
+		return ($user_id = $membres[$username]) !== NULL ? NeoFrag()->user->link($user_id, $username, '@') : $match[0];
 	}, $string);
 }
 
@@ -241,6 +251,58 @@ function nf_ecritures(string $texte): array
 	$code = utf8_htmlentities(utf8_html_entity_decode($texte));
 
 	return array_values(array_unique([$code, nf_texte_compact($code)]));
+}
+
+/**
+ * Les conditions d'une recherche de `$mot` dans des colonnes, à donner telles quelles à `where(...)`. Le mot est cherché dans
+ * toutes les écritures où un texte peut être rangé (codé par le formulaire, accents tels quels, brut) : un titre accentué
+ * écrit dans l'administration ne se trouvait pas (2026-12-29). `%`, `_` et `\` se cherchent comme n'importe quel signe.
+ *
+ * Avec `$exclure`, aucune colonne ne doit contenir le mot.
+ *
+ * @param list<string> $colonnes
+ * @return list<string> nom, valeur, opérateur, nom, valeur… sans opérateur final : il relierait la condition SUIVANTE
+ */
+function nf_recherche(string $mot, array $colonnes, bool $exclure = FALSE): array
+{
+	$conditions = [];
+	$formes     = array_unique([...nf_ecritures($mot), utf8_html_entity_decode($mot)]);
+
+	foreach ($colonnes as $colonne)
+	{
+		foreach ($formes as $forme)
+		{
+			array_push($conditions, $colonne.($exclure ? ' NOT LIKE' : ' LIKE'), '%'.addcslashes($forme, '%_\\').'%', $exclure ? 'AND' : 'OR');
+		}
+	}
+
+	array_pop($conditions);
+
+	return $conditions;
+}
+
+/** Un texte pour comparer ou trier : décodé, sans casse ni accents. « Été », « &Eacute;t&eacute; » et « ete » y sont le même. */
+function nf_texte_plat(mixed $texte): string
+{
+	// Gardé d'un appel à l'autre : le recréer à chaque ligne d'une liste coûtait quarante fois la comparaison.
+	static $sans_accents = NULL;
+
+	$texte = nf_texte_brut($texte);
+
+	// Une date, un nombre, un mot anglais : rien à translittérer.
+	if (preg_match('/[^\x00-\x7F]/', $texte))
+	{
+		$sans_accents ??= class_exists('Transliterator') ? \Transliterator::create('Any-Latin; Latin-ASCII') : NULL;
+		$texte          = $sans_accents ? (string) $sans_accents->transliterate($texte) : $texte;
+	}
+
+	return mb_strtolower($texte);
+}
+
+/** Ce texte contient-il ce mot ? Sans casse ni accents, quelle que soit la façon dont chacun est écrit. */
+function nf_contient(mixed $texte, string $mot): bool
+{
+	return $mot === '' || str_contains(nf_texte_plat($texte), nf_texte_plat($mot));
 }
 
 function utf8_html_entity_decode($string, $flags = ENT_COMPAT): string
@@ -590,17 +652,24 @@ function highlight($string, $keywords, $max_length = 256): string
 
 	$texte = nf_texte(strip_tags(bbcode($string)));
 
-	// Sans ce garde, une liste de mots vide produisait le motif `//i` — une alternance vide, qui
-	// marque CHAQUE position du texte.
-	if ($motifs)
+	// Sans mot, pas de motif : une alternance vide marquerait CHAQUE position du texte. Une entité (`&amp;`) n'est pas un mot.
+	$motif = $motifs ? '/&(?:#\d+|\w+);(*SKIP)(*FAIL)|'.implode('|', $motifs).'/iu' : NULL;
+
+	// L'extrait part du premier mot trouvé. Il se raccourcit AVANT de recevoir ses balises : coupé après, il finissait parfois
+	// au milieu d'un `<br />`, et la suite de la page se rangeait dans le résultat (2026-12-30).
+	if ($motif && preg_match($motif, $texte, $trouve, PREG_OFFSET_CAPTURE))
 	{
-		$texte = preg_replace('/'.implode('|', $motifs).'/iu', '<mark>\0</mark>', $texte) ?? $texte;
+		$texte = substr($texte, $trouve[0][1]);
 	}
 
-	$texte = nl2br($texte);
-	$debut = strpos($texte, '<mark>');
+	if (strlen($texte) > $max_length)
+	{
+		// Ni un caractère ni une entité à moitié.
+		$court = mb_scrub(str_shortener($texte, $max_length, ''), 'UTF-8');
+		$texte = preg_replace('/(?:&#?\w*|\?)$/', '', $court).'&#8230;';
+	}
 
-	return str_shortener($debut === FALSE ? $texte : substr($texte, $debut), $max_length);
+	return nl2br($motif ? preg_replace($motif, '<mark>\0</mark>', $texte) ?? $texte : $texte);
 }
 
 function version_format($version): string

@@ -106,15 +106,7 @@ class Output extends Core
 
 		try
 		{
-			$banlist_active = FALSE;
-			$driver         = $this->db->driver();
-			if ($driver && method_exists($driver, 'tables'))
-			{
-				$tables = $driver->tables();
-				$banlist_active = is_array($tables) && in_array('nf_ip_banlist', $tables, TRUE);
-			}
-
-			if ($banlist_active)
+			if ($this->db->table_exists('nf_ip_banlist'))
 			{
 				$client_ip = \NF\NeoFrag\Libraries\Rate_Limit::client_ip();
 				$ban = $this->db	->select('ban_id', 'reason', 'UNIX_TIMESTAMP(expires_at) AS expires_ts')
@@ -155,7 +147,7 @@ class Output extends Core
 			header('Content-Type: text/html; charset=UTF-8');
 			$titre  = nf_texte($this->lang('Accès refusé'));
 			$reason = $refus['raison'] !== '' ? nf_texte($refus['raison']) : $titre;
-			echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>403 — '.$titre.'</title><style>body{font-family:-apple-system,sans-serif;max-width:600px;margin:80px auto;padding:24px;color:#333;}h1{color:#dc3545;}code{background:#f5f5f5;padding:2px 6px;border-radius:3px;}</style></head><body>'
+			echo '<!DOCTYPE html><html lang="'.nf_texte($this->config->lang->info()->name).'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>403 — '.$titre.'</title><style>body{font-family:-apple-system,sans-serif;max-width:600px;margin:80px auto;padding:24px;color:#333;}h1{color:#dc3545;}code{background:#f5f5f5;padding:2px 6px;border-radius:3px;}</style></head><body>'
 				.'<h1>403 — '.$titre.'</h1>'
 				.'<p>'.$this->lang('Ton IP %s est bloquée sur ce site.', '<code>'.nf_texte($refus['ip']).'</code>').'</p>'
 				.'<p><strong>'.$this->lang('Raison :').'</strong> '.$reason.'</p>'
@@ -170,7 +162,7 @@ class Output extends Core
 			http_response_code(403);
 			header('Content-Type: text/html; charset=UTF-8');
 			$titre = nf_texte($this->lang('Accès refusé'));
-			echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>403 — '.$titre.'</title><style>body{font-family:-apple-system,sans-serif;max-width:600px;margin:80px auto;padding:24px;color:#333;}h1{color:#dc3545;}</style></head><body>'
+			echo '<!DOCTYPE html><html lang="'.nf_texte($this->config->lang->info()->name).'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>403 — '.$titre.'</title><style>body{font-family:-apple-system,sans-serif;max-width:600px;margin:80px auto;padding:24px;color:#333;}h1{color:#dc3545;}</style></head><body>'
 				.'<h1>403 — '.$titre.'</h1>'
 				.'<p>'.$this->lang('Cet envoi vient d’un autre site : il est refusé. Retourne sur le site et recommence depuis sa page.').'</p>'
 				.'</body></html>';
@@ -350,9 +342,12 @@ class Output extends Core
 				{
 					$refus = (string) NeoFrag()->lang('Action désactivée sur le site de démonstration.');
 
-					if ($this->url->ajax || $this->url->extension !== '')
+					// Une requête de script qui vise une page ordinaire (js/delete.js) compte aussi : redirigée, elle recevait une page
+					// entière, posée dans sa fenêtre.
+					if ($this->url->ajax || $this->url->ajax_header || $this->url->extension !== '')
 					{
 						http_response_code(403);
+						header('X-NF-Demo: 1');   // la page dit la vraie raison (NF.ajax)
 						header('Content-Type: application/json; charset=utf-8');
 						exit(json_encode(['error' => $refus, 'demo' => TRUE], JSON_UNESCAPED_UNICODE));
 					}
@@ -1013,6 +1008,13 @@ class Output extends Core
 			if ($apercu)
 			{
 				header('Cache-Control: no-store');
+			}
+			else if (!empty($_GET['v']))
+			{
+				// Une adresse qui porte sa version (nf_version_asset()) change avec le fichier et les réglages : le navigateur la
+				// garde un jour, au lieu de la redemander au site à chaque page. Un jour et pas un an : les textes traduits d'un
+				// script ne comptent pas dans sa version.
+				header('Cache-Control: private, max-age=86400');
 			}
 
 			if ($ext == 'zip')

@@ -54,12 +54,12 @@ class Index extends Controller_Widget
 								->row();
 
 			$label  = $this->label($this->no_translate($type['title']), $type['icon'], $type['color']); // titre saisi en base
-			$events = $this->model()->get_events('type', $settings['type_id']);
+			$events = $this->model()->get_events('type', $settings['type_id'], 0, 6);
 		}
 		else
 		{
 			$label = $this->label($this->lang('Tous'), '', 'light');
-			$events = $this->model()->get_events();
+			$events = $this->model()->get_events('', '', 0, 6);
 		}
 
 		return $this->panel()
@@ -118,23 +118,12 @@ class Index extends Controller_Widget
 
 		$this->css('events');
 
-		if ($matches = $this->model()->get_events('filter', 'matches'))
-		{
-			foreach ($matches as $key => $match)
-			{
-				$matches[$key]['match'] = $this->module('events')->model('matches')->get_match_info($match['event_id']);
-
-				if (!$this->access('events', 'access_events_type', $matches[$key]['type_id']))
-				{
-					unset($matches[$key]);
-				}
-			}
-		}
+		$matches = $this->_matchs('matches');
 
 		return $this->panel()
 					->heading($this->lang('Derniers résultats'), 'fas fa-crosshairs')
 					->body($this->view('matches', [
-						'matches' => array_slice($matches, 0, 5)
+						'matches' => $matches
 					]), FALSE)
 					->footer_if(!empty($matches), '<a href="'.url('events/matches').'">'.icon('fas fa-crosshairs').' '.$this->lang('Tous nos résultats').'</a>', 'right');
 	}
@@ -148,24 +137,47 @@ class Index extends Controller_Widget
 
 		$this->css('events');
 
-		if ($matches = $this->model()->get_events('filter', 'upcoming'))
-		{
-			foreach ($matches as $key => $match)
-			{
-				$matches[$key]['match'] = $this->module('events')->model('matches')->get_match_info($match['event_id']);
-
-				if (!$this->access('events', 'access_events_type', $matches[$key]['type_id']))
-				{
-					unset($matches[$key]);
-				}
-			}
-		}
+		$matches = $this->_matchs('upcoming');
 
 		return $this->panel()
 					->heading($this->lang('Prochains matchs'), 'fas fa-crosshairs')
 					->body($this->view('upcoming', [
-						'matches' => array_slice($matches, 0, 5)
+						'matches' => $matches
 					]), FALSE)
 					->footer_if(!empty($matches), '<a href="'.url('events/upcoming').'">'.icon('fas fa-crosshairs').' '.$this->lang('Voir les matchs à venir').'</a>', 'right');
+	}
+
+	/**
+	 * Les cinq premiers matchs d'une liste, avec leur détail : équipe, adversaire, score. Le détail demande cinq requêtes par
+	 * match ; il se lisait pour tous, y compris les centaines que le bloc ne montre pas (audit du 2026-12-29).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function _matchs(string $filtre): array
+	{
+		$matchs = [];
+
+		// Dans l'administration, la liste garde les types réservés : le tri se fait plus bas.
+		$events = $this->model()->get_events('filter', $filtre, 0, $this->url->admin ? 0 : 5) ?: [];
+
+		if (($modele = $this->module('events')->model('matches')) instanceof \NF\Modules\Events\Models\Matches)
+		{
+			$modele->precharger(array_column($events, 'event_id'));
+		}
+
+		foreach ($events as $match)
+		{
+			if (count($matchs) === 5)
+			{
+				break;
+			}
+
+			if ($this->access('events', 'access_events_type', $match['type_id']))
+			{
+				$matchs[] = ['match' => $this->module('events')->model('matches')->get_match_info($match['event_id'])] + $match;
+			}
+		}
+
+		return $matchs;
 	}
 }

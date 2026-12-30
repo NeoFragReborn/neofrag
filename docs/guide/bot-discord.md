@@ -287,7 +287,8 @@ sanction de **tout le site** suit le compte Discord relié du membre.
 Un avertissement, une restriction, un shadow ban (il doit rester invisible) et la sanction d'un seul module (le
 forum, les salons…) ne passent jamais. Une sanction qui attend sa validation passe quand elle est validée. Levée sur
 le site, elle est levée sur Discord — le bot ne retire que ce qu'il a posé (sa raison porte « NeoFrag #numéro ») ou
-ce qui venait de Discord. Il relit les sanctions en cours au démarrage, puis toutes les dix minutes : une échéance
+ce qui venait de Discord. Une exclusion se reconnaît à son échéance : celle qu'un modérateur a posée reste, et si un autre
+muet du site court encore, elle prend la sienne. Il relit les sanctions en cours au démarrage, puis toutes les dix minutes : une échéance
 passée pendant qu'il était arrêté se rattrape.
 
 **De Discord vers le site** (*Rapporter au site les sanctions prononcées sur Discord*, éteint par défaut) : un

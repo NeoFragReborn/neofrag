@@ -5,7 +5,7 @@ namespace NF\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use NF\Widgets\Recruits\Controllers\Index as WidgetRecrutement;
+use NF\Modules\Recruits\Lib\Offre;
 
 /**
  * Un widget montre le contenu d'un module : il doit en suivre les règles d'affichage. Plusieurs les
@@ -38,6 +38,7 @@ final class WidgetsReglesDuModuleTest extends TestCase
 			'close'                      => [['closed' => '1'] + $ouverte, TRUE],
 			'complète'                   => [['candidacies_accepted' => 3] + $ouverte, TRUE],
 			'date limite passée'         => [['date_end' => date('Y-m-d', self::MAINTENANT - 86400)] + $ouverte, TRUE],
+			'son dernier jour'           => [['date_end' => date('Y-m-d', self::MAINTENANT)] + $ouverte, FALSE],
 			'date limite à venir'        => [['date_end' => date('Y-m-d', self::MAINTENANT + 86400 * 2)] + $ouverte, FALSE],
 		];
 	}
@@ -46,7 +47,7 @@ final class WidgetsReglesDuModuleTest extends TestCase
 	#[DataProvider('offres')]
 	public function test_une_offre_indisponible(array $offre, bool $attendu): void
 	{
-		self::assertSame($attendu, WidgetRecrutement::indisponible($offre, self::MAINTENANT));
+		self::assertSame($attendu, Offre::indisponible($offre, self::MAINTENANT));
 	}
 
 	public function test_le_widget_recrutement_lit_le_reglage_du_module(): void

@@ -21,6 +21,12 @@ final class MotDePasseTest extends TestCase
 	{
 		// Neuf caractères accentués font dix-huit octets : toujours trop court.
 		$this->assertSame('court', User::mot_de_passe_refuse('éàüçèêëïô'));
+
+		// Le formulaire remet la saisie CODÉE : « éé » faisait seize caractères, et passait (2026-12-30).
+		$this->assertSame('court', User::mot_de_passe_refuse(utf8_htmlentities('éé')));
+		$this->assertSame('facile', User::mot_de_passe_refuse(utf8_htmlentities('éééééééééééé')));
+		$this->assertSame('facile', User::mot_de_passe_refuse(utf8_htmlentities('Éléonore-Été'), 'éléonore-été'), 'le pseudo, quelle que soit son écriture');
+		$this->assertNull(User::mot_de_passe_refuse(utf8_htmlentities('café-agrafe-pile')));
 	}
 
 	public function test_trop_facile(): void

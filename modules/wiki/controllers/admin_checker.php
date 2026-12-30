@@ -5,8 +5,6 @@ use NF\NeoFrag\Loadables\Controllers\Module_Checker;
 
 class Admin_Checker extends Module_Checker
 {
-	const SEARCH_CAP = 500;
-
 	public function index($page = '')
 	{
 		$filters = [
@@ -22,8 +20,7 @@ class Admin_Checker extends Module_Checker
 
 		if ($filters['q'] !== '')
 		{
-			$like = '%'.$filters['q'].'%';
-			$db->where('wl.title LIKE', $like, 'OR', 'p.slug LIKE', $like);
+			$db->where(...nf_recherche($filters['q'], ['wl.title', 'p.slug']));
 		}
 		if ($filters['status'] === 'published')
 		{
@@ -36,7 +33,6 @@ class Admin_Checker extends Module_Checker
 
 		$pages = $db	->group_by('p.id')
 						->order_by('p.parent_id ASC, p.sort_order ASC, wl.title ASC')
-						->limit(self::SEARCH_CAP)
 						->get();
 
 		$published = 0;

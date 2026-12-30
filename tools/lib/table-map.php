@@ -56,7 +56,7 @@ return [
         'bugtracker'   => ['nf_bug_tickets', 'nf_bug_comments'],
         'links'        => ['nf_links', 'nf_links_categories', 'nf_links_lang', 'nf_links_categories_lang'],
         'shop'         => ['nf_shop_items', 'nf_shop_items_lang', 'nf_shop_purchases'],
-        'donations'    => ['nf_donations_campaigns', 'nf_donations_campaigns_lang', 'nf_donations'],
+        'donations'    => ['nf_donations_campaigns', 'nf_donations_campaigns_lang', 'nf_donations', 'nf_donations_refunds'],
         'payments'     => ['nf_payment_packs', 'nf_payment_packs_lang', 'nf_payments', 'nf_adhesions'],
         'collectives'  => ['nf_collectives', 'nf_collectives_members'],
         'ads'          => ['nf_ads', 'nf_ads_lang'],

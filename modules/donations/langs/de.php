@@ -112,4 +112,10 @@ return [
 	'a3c8bf58' => 'Eine Spende bei einem dieser Dienste wird automatisch in der gewählten Kampagne erfasst, nur ein einziges Mal. Die Spender erscheinen dort nicht öffentlich, außer denen von Ko-fi und TipeeeStream, die es wollten; die Summe zählt alle Spenden in der Währung der Kampagne und zeigt die anderen daneben.',
 	'4c10c061' => 'Damit seine Spenden automatisch erfasst werden, stelle in PayPal die Benachrichtigungsadresse (IPN) %s ein und fülle auch die PayPal-E-Mail oben aus.',
 	'91c66ef4' => 'Ein Betrag über null.',
+	'e9edd714' => 'Erstatteter Betrag',
+	'32f3a463' => 'Teilweise erstattet',
+	'd0b8526f' => '%s erstattet',
+	'54014997' => 'Ein erstatteter Betrag zwischen null und dem Spendenbetrag.',
+	'642cc1a2' => '%s bereits vom Dienst erstattet: Die Website zieht sie selbst ab. Lass hier den Betrag der ursprünglichen Spende stehen.',
+	'c182f378' => 'Die Erstattung ist bereits abgezogen: Lass den Betrag der ursprünglichen Spende stehen.',
 ];

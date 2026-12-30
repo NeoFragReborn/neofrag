@@ -40,11 +40,12 @@ class Index extends Controller_Module
 			$salon = 'https://discord.com/channels/'.rawurlencode($guilde).'/'.rawurlencode((string) $collectif['discord_channel_id']);
 		}
 
-		$membres = $modele->membres($id);
+		$membres  = $modele->membres($id);
+		$mon_rang = $modele->rang($id, $moi);
 
 		foreach ($membres as &$m)
 		{
-			$m['touchable'] = $modele->peut_toucher($id, $moi, (int) $m['user_id'], $gestionnaire);
+			$m['touchable'] = (int) $m['user_id'] !== $moi && $modele::au_dessus($mon_rang, isset($modele::RANGS[$m['rank']]) ? $m['rank'] : NULL, $gestionnaire);
 		}
 
 		unset($m);

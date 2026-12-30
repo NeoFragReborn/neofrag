@@ -142,6 +142,7 @@ return [
 	'ebb1499b' => 'Extensão curl em falta.',
 	'24f223cf' => 'Resposta demasiado grande (> %d bytes).',
 	'1fbf7090' => 'falha de rede',
+	'5c90f4d5' => 'A transferência é demasiado lenta ou parou a meio do caminho. Tenta novamente um pouco mais tarde.',
 	'1260b4ec' => 'Arquivo ilegível.',
 	'd30ec322' => 'Entrada de arquivo não segura: %s',
 	'59251bc0' => 'Entrada fora do addon: %s',

@@ -2,7 +2,7 @@
 	<?php foreach ($recruits as $recruit): ?>
 	<li class="list-group-item">
 		<div class="float-end">
-			<?php if ($recruit['closed'] || ($recruit['candidacies_accepted'] >= $recruit['size']) || ($recruit['date_end'] && strtotime($recruit['date_end']) < time())): ?>
+			<?php if (\NF\Modules\Recruits\Lib\Offre::indisponible($recruit)): ?>
 				<span class="badge text-bg-danger"><?php echo $this->lang('Clôturée') ?></span>
 			<?php else: ?>
 				<?php if ($recruit['team_id']): ?>

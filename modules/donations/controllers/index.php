@@ -58,7 +58,8 @@ class Index extends Controller_Module
 		$this->breadcrumb($campaign['title']);
 
 		$campaign  = $this->_modele()->avec_total($campaign);
-		$donations = $this->_modele()->get_donations($campaign['id'], TRUE);
+		// « Derniers donateurs » : le total de la campagne, lui, compte tous les dons.
+		$donations = $this->_modele()->get_donations($campaign['id'], TRUE, TRUE, 50);
 
 		return $this->view('campaign', [
 			'c'         => $campaign,
@@ -155,7 +156,7 @@ class Index extends Controller_Module
 	/**
 	 * HelloAsso : un don va à la campagne choisie ; une adhésion rend le payeur adhérent (module Paiements) si son
 	 * adresse est celle d'un membre — une seule fois par commande, comme un paiement en ligne. Sinon l'administration
-	 * l'attribue. Un paiement rendu ou contesté se relit de même, et le don ne compte plus.
+	 * l'attribue. Un paiement rendu ou contesté se relit de même, et le don ne compte plus que pour ce qui en reste.
 	 *
 	 * couplage(payments): facultatif — `module('payments')` rend NULL sans le module, et l'adhésion n'est pas accordée.
 	 */
@@ -179,11 +180,10 @@ class Index extends Controller_Module
 		$paiements = $paiements instanceof \NF\Modules\Payments\Payments ? $paiements : NULL;
 		$evenement = 'helloasso:'.$numero;
 
-		// Une contestation gagnée se réannonce comme un paiement reçu : le don, qui ne comptait plus, compte de nouveau.
-		// Pas celui que l'association a mis elle-même à « Remboursé » : l'échéance suivante le faisait recompter.
-		$etait_rendu = !$this->db->from('nf_donations')->where('source', 'helloasso')->where('external_id', $numero)->where('status', 'refunded')->where('provider_refund', TRUE)->empty()
-			|| ($paiements !== NULL && !$this->db->from('nf_payments')->where('event_id', $evenement)->where('status', ['refunded', 'disputed'])->empty());
-		$connue      = $modele->deja_enregistre('helloasso', $numero) || ($paiements !== NULL && !$this->db->from('nf_payments')->where('event_id', $evenement)->empty());
+		// Une contestation gagnée se réannonce comme un paiement reçu : ce qui ne comptait plus compte de nouveau.
+		$adhesion    = $paiements !== NULL ? $paiements->etat($evenement) : NULL;
+		$etait_rendu = $modele->helloasso_a_rendu($numero) || in_array($adhesion, ['refunded', 'disputed', 'partial'], TRUE);
+		$connue      = $adhesion !== NULL || $modele->deja_enregistre('helloasso', $numero);
 
 		// Déjà connue : inutile de redemander la commande à HelloAsso.
 		if ($connue && !$etait_rendu && !\NF\Modules\Donations\Lib\Fournisseurs::helloasso_rendu($notification))
@@ -210,29 +210,18 @@ class Index extends Controller_Module
 			return 200;
 		}
 
-		if ($don['rendu'])
+		$rendu_centimes = (int) round($don['rendu_montant'] * 100);
+
+		// Une échéance rendue sur plusieurs : le don compte pour ce qui reste, l'administration regarde l'adhésion.
+		if ($connue || $don['rendu'])
 		{
-			$don['type'] === 'don' ? $modele->marquer_rendu('helloasso', $numero) : $paiements?->signaler('event_id', $evenement, $don['conteste'] ? 'disputed' : 'refunded');
+			match (TRUE) {
+				$don['type'] === 'don' => $modele->rendu_helloasso($numero, $don['rendu'] ? NULL : $don['rendu_montant']),
+				$don['rendu']          => $paiements?->signaler('event_id', $evenement, $don['conteste'] ? 'disputed' : 'refunded'),
+				$rendu_centimes > 0    => $paiements?->signaler_echeance($evenement, $rendu_centimes),
+				default                => $paiements?->retablir('event_id', $evenement, ['refunded', 'disputed', 'partial']),
+			};
 
-			return 200;
-		}
-
-		// Une échéance sur plusieurs : le reste est gardé, et le montant se corrige à la main, comme pour PayPal. Aussi quand la
-		// commande, tout entière rendue jusque-là, se remet à compter : son montant revient entier.
-		if ($connue && $don['en_partie'])
-		{
-			nf_journaliser_erreur('donations', 'commande helloasso '.$numero.' remboursée ou contestée en partie : ce qu\'elle a donné est à corriger dans l\'administration');
-		}
-
-		if ($etait_rendu)
-		{
-			$don['type'] === 'don' ? $modele->marquer_rendu('helloasso', $numero, FALSE) : $paiements?->retablir('event_id', $evenement);
-
-			return 200;
-		}
-
-		if ($connue)
-		{
 			return 200;
 		}
 
@@ -275,6 +264,11 @@ class Index extends Controller_Module
 			{
 				$paiements->mettre_de_cote($evenement, 'helloasso', 'adhesion', $jours, 'member', $detail);
 			}
+
+			if ($rendu_centimes > 0)
+			{
+				$paiements?->signaler_echeance($evenement, $rendu_centimes);
+			}
 		}
 
 		return 200;
@@ -314,7 +308,7 @@ class Index extends Controller_Module
 
 		if ($rendu = \NF\Modules\Donations\Lib\Fournisseurs::paypal_rendu($champs))
 		{
-			$modele->marquer_rendu('paypal', $rendu['origine'], $rendu['rendu'], $rendu['rendu'] ? $rendu['montant'] : NULL);
+			$modele->rendu_paypal($rendu);
 
 			return 200;
 		}

@@ -20,14 +20,14 @@ class Index extends Controller_Module
 			foreach ($medias as $m)
 			{
 				$url_img = url('upload/media/'.$m['filename']);
-				$body .= '<div class="col-12 col-lg-6 col-md-3 mb-3">';
+				$body .= '<div class="col-6 col-md-4 col-lg-3 mb-3">';
 				$body .= '<a href="'.$url_img.'" target="_blank" class="d-block">';
 				$body .= '<img src="'.$url_img.'" alt="'.nf_texte($m['title'] ?? $m['original_name']).'" class="img-fluid img-thumbnail" loading="lazy">';
 				$body .= '</a>';
 				$body .= '<small class="text-muted d-block">'.nf_texte($m['title'] ?? $m['original_name']).'</small>';
 				$body .= '</div>';
 			}
-			$body .= '</div>';
+			$body .= '</div>'.$this->module->pagination->get_pagination();
 		}
 
 		return $this->panel()->title($this->lang('Médias'), 'fas fa-photo-video')->body($body);

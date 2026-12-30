@@ -41,7 +41,7 @@ class Media extends Module
 			'version'     => '1.0',
 			'depends'     => ['neofrag' => '0.2.0'],
 			'routes'      => [
-				''                       => 'index',
+				'{page}'                 => 'index',
 				'admin{pages}'           => 'index',
 				'admin/upload'           => '_upload',
 				'admin/edit/{id}'        => '_edit',

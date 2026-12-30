@@ -143,4 +143,5 @@ return [
 	'fe2c9eb3' => 'Rien n’a été enregistré : la base de données a refusé l’écriture.',
 	'9435be6c' => 'Rien n’a été supprimé : la base de données a refusé l’écriture.',
 	'd6c758a8' => 'Ce texte est trop long : il faut le raccourcir.',
+	'27d75801' => 'et %d autre|et %d autres',
 ];

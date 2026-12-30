@@ -25,6 +25,7 @@ $cid = $campaign['id'];
 		<tbody>
 			<?php foreach ($donations as $d):
 				$status_badges = ['pending' => 'warning', 'completed' => 'success', 'refunded' => 'danger'];
+				$en_partie     = $d['status'] !== 'refunded' && (float) $d['refunded_amount'] > 0;
 			?>
 			<tr>
 				<td>
@@ -38,10 +39,15 @@ $cid = $campaign['id'];
 					<br><small class="text-muted"><i class="far fa-comment"></i> <?php echo nf_texte($d['message'], 80) ?></small>
 					<?php endif ?>
 				</td>
-				<td class="text-end"><strong><?php echo number_format($d['amount'], 2, ',', ' ') ?> <?php echo nf_texte($d['currency']) ?></strong></td>
+				<td class="text-end">
+					<strong><?php echo number_format((float) ($en_partie ? $d['net'] : $d['amount']), 2, ',', ' ') ?> <?php echo nf_texte($d['currency']) ?></strong>
+					<?php if ($en_partie): ?>
+					<br><small class="text-muted"><?php echo $this->lang('%s remboursés', nf_texte(\NF\Modules\Donations\Models\Donations::montant($d['refunded_amount'], $d['currency']))) ?></small>
+					<?php endif ?>
+				</td>
 				<td><?php echo match ($d['source']) { 'paypal' => icon('fab fa-paypal').' PayPal', 'kofi' => icon('fas fa-mug-hot').' Ko-fi', 'helloasso' => icon('fas fa-hand-holding-heart').' HelloAsso', 'tipeeestream' => icon('fas fa-video').' TipeeeStream', default => icon('fas fa-keyboard').' '.$this->lang('Manuel') } ?></td>
 				<?php $status_labels = ['pending' => $this->lang('En attente'), 'completed' => $this->lang('Validé'), 'refunded' => $this->lang('Remboursé')]; ?>
-				<td class="text-center"><span class="badge <?php echo badge_class($status_badges[$d['status']] ?? 'secondary') ?>"><?php echo $status_labels[$d['status']] ?? nf_texte($d['status']) ?></span></td>
+				<td class="text-center"><span class="badge <?php echo badge_class($status_badges[$d['status']] ?? 'secondary') ?>"><?php echo $status_labels[$d['status']] ?? nf_texte($d['status']) ?></span><?php if ($en_partie): ?> <span class="badge text-bg-warning"><?php echo $this->lang('Remboursé en partie') ?></span><?php endif ?></td>
 				<td class="text-center">
 					<?php if ($d['is_public']): ?>
 						<i class="far fa-eye text-success" title="<?php echo $this->lang('Public') ?>"></i>

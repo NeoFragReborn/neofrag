@@ -115,11 +115,17 @@ class Donations extends Model
 
 	/* ---------- DONATIONS ---------- */
 
-	public function get_donations($campaign_id, $only_public = FALSE, $only_completed = TRUE)
+	/** Ce qu'il reste d'un don une fois ôté ce qui en a été rendu. */
+	const NET = 'GREATEST(0, amount - refunded_amount)';
+
+	/** Les dons d'une campagne, du plus récent au plus ancien, avec ce qu'il en reste : `net`. `$nombre` : pas plus ; 0, tous. */
+	public function get_donations($campaign_id, $only_public = FALSE, $only_completed = TRUE, int $nombre = 0)
 	{
-		$q = $this->db	->from('nf_donations')
+		$q = $this->db	->select('*', self::NET.' AS net')
+						->from('nf_donations')
 						->where('campaign_id', (int)$campaign_id)
-						->order_by('created_at DESC');
+						->order_by('created_at DESC', 'id DESC');
+		if ($nombre) $q->limit($nombre);
 		if ($only_public) $q->where('is_public', TRUE);
 		$q->where($only_completed ? 'status' : 'status <>', $only_completed ? 'completed' : 'deleted');
 		return $q->get();
@@ -142,7 +148,7 @@ class Donations extends Model
 		$devise = strtoupper($devise ?? (string) ($this->db->select('currency')->from('nf_donations_campaigns')->where('id', (int)$campaign_id)->row() ?: 'EUR'));
 		$total  = ['total' => 0.0, 'count' => 0, 'autres' => []];
 
-		foreach ((array) $this->db	->select('currency', 'SUM(amount) AS total', 'COUNT(*) AS count')
+		foreach ((array) $this->db	->select('currency', 'SUM('.self::NET.') AS total', 'COUNT(*) AS count')
 									->from('nf_donations')
 									->where('campaign_id', (int)$campaign_id)
 									->where('status', 'completed')
@@ -227,7 +233,7 @@ class Donations extends Model
 	{
 		$devise = (string) ($this->db->select('currency')->from('nf_donations_campaigns')->where('id', (int)$campaign_id)->row() ?: 'EUR');
 
-		return $this->db	->select('donor_name', 'SUM(amount) AS total', 'COUNT(*) AS count', 'MAX(created_at) AS last_at')
+		return $this->db	->select('donor_name', 'SUM('.self::NET.') AS total', 'COUNT(*) AS count', 'MAX(created_at) AS last_at')
 							->from('nf_donations')
 							->where('campaign_id', (int)$campaign_id)
 							->where('status', 'completed')
@@ -260,7 +266,7 @@ class Donations extends Model
 
 		if ($don && ($don['external_id'] !== NULL || $don['paypal_txn_id'] !== NULL))
 		{
-			$this->db->where('id', (int)$id)->update('nf_donations', ['status' => 'deleted', 'donor_name' => '', 'message' => NULL, 'user_id' => NULL, 'amount' => 0, 'is_public' => 0]);
+			$this->db->where('id', (int)$id)->update('nf_donations', ['status' => 'deleted', 'donor_name' => '', 'message' => NULL, 'user_id' => NULL, 'amount' => 0, 'refunded_amount' => 0, 'is_public' => 0]);
 		}
 		else
 		{
@@ -352,19 +358,24 @@ class Donations extends Model
 
 		$membre = $don['email'] !== '' ? $this->db->select('id')->from('nf_user')->where('email', $don['email'])->where('deleted', '0')->row() : NULL;
 
+		// Rendu avant d'être enregistré : l'avis de PayPal a pu arriver le premier, et une commande HelloAsso se relire après coup.
+		$rendu = self::rendu_borne((float) $don['amount'], $source === 'paypal' ? $this->_rendu_au_registre(mb_substr($don['external_id'], 0, 50)) : (float) ($don['rendu_montant'] ?? 0));
+
 		$enregistre = $this->db->insert('nf_donations', [
-			'campaign_id'   => $campagne,
-			'user_id'       => $membre ? (int) $membre : NULL,
-			'donor_name'    => $don['donor_name'],
-			'amount'        => $don['amount'],
-			'currency'      => $don['currency'],
-			'message'       => $don['message'] !== '' ? $don['message'] : NULL,
-			'is_anonymous'  => 0,
-			'is_public'     => $don['is_public'] ? 1 : 0,
-			'source'        => $source,
-			'external_id'   => $don['external_id'],
-			'paypal_txn_id' => $source === 'paypal' ? mb_substr($don['external_id'], 0, 50) : NULL,
-			'status'        => 'completed',
+			'campaign_id'     => $campagne,
+			'user_id'         => $membre ? (int) $membre : NULL,
+			'donor_name'      => $don['donor_name'],
+			'amount'          => $don['amount'],
+			'refunded_amount' => $rendu['montant'],
+			'currency'        => $don['currency'],
+			'message'         => $don['message'] !== '' ? $don['message'] : NULL,
+			'is_anonymous'    => 0,
+			'is_public'       => $don['is_public'] ? 1 : 0,
+			'source'          => $source,
+			'external_id'     => $don['external_id'],
+			'paypal_txn_id'   => $source === 'paypal' ? mb_substr($don['external_id'], 0, 50) : NULL,
+			'status'          => $rendu['tout'] ? 'refunded' : 'completed',
+			'provider_refund' => $rendu['tout'] ? 1 : 0,
 		]);
 
 		// Hors transaction, un refus rend NULL et ne lève rien : le don se disait enregistré, le service recevait « ok », et
@@ -372,6 +383,22 @@ class Donations extends Model
 		if (!$enregistre && !$this->deja_enregistre($source, $don['external_id']))
 		{
 			throw new \NF\NeoFrag\Erreur_SQL('Le don '.$source.' '.$don['external_id'].' n\'a pas pu être enregistré.');
+		}
+
+		// Un avis de remboursement traité au même instant n'a pas trouvé le don, et le don n'a pas vu l'avis : le registre se
+		// relit une fois le don écrit.
+		if ($enregistre && $source === 'paypal')
+		{
+			$numero = mb_substr($don['external_id'], 0, 50);
+
+			$this->_ou_rien(function() use ($numero, $rendu): void {
+				$ecrit = $this->_don_a_rendre('paypal', $numero);
+
+				if ($ecrit && ($total = $this->_rendu_au_registre($numero)) > 0 && self::rendu_borne((float) $ecrit['amount'], $total)['montant'] !== $rendu['montant'])
+				{
+					$this->_poser_rendu($ecrit, $total);
+				}
+			});
 		}
 
 		return (bool) $enregistre;
@@ -384,19 +411,84 @@ class Donations extends Model
 			|| ($source === 'paypal' && !$this->db->from('nf_donations')->where('paypal_txn_id', $external_id)->empty());
 	}
 
+	/** Un avis de PayPal qui ne dit pas son montant rend tout : plus que n'importe quel don, et borné au sien. */
+	const TOUT = 99999999.99;
+
 	/**
-	 * Un don que l'association a rendu, ou que la banque a repris, ne compte plus ; `$rendu` FAUX : il compte de nouveau. Seul
-	 * un don déjà là change, et un remboursement PARTIEL se note au journal : le montant se corrige à la main.
+	 * PayPal : un remboursement, ou une contestation gagnée, annoncé par une notification confirmée. Chaque avis se garde au
+	 * registre par son numéro et le don compte pour ce qui en reste ; tout rendu, il ne compte plus.
+	 *
+	 * @param array{origine: string, numero: string, montant: float, rendu: bool} $avis Fournisseurs::paypal_rendu()
+	 * @throws \NF\NeoFrag\Erreur_SQL la base a refusé : que le service renvoie sa notification
 	 */
-	public function marquer_rendu(string $source, string $external_id, bool $rendu = TRUE, ?float $montant = NULL): void
+	public function rendu_paypal(array $avis): void
 	{
-		// En transaction, une lecture ou une écriture refusée lève, et le service représente : hors d'elle, le refus se lisait
-		// « don inconnu », et le don rendu comptait encore.
+		$this->_ou_rien(function() use ($avis): void {
+			// Le don d'abord, et verrouillé : deux avis au même instant s'attendent, et le second voit le premier au registre.
+			$don = $this->_don_a_rendre('paypal', $avis['origine']);
+
+			if (!$this->db->from('nf_donations_refunds')->where('source', 'paypal')->where('external_id', $avis['numero'])->empty())
+			{
+				return;
+			}
+
+			$montant = $avis['montant'] > 0 ? min(self::TOUT, $avis['montant']) : NULL;
+
+			$this->db->insert('nf_donations_refunds', [
+				'source'      => 'paypal',
+				'external_id' => $avis['numero'],
+				'origin_id'   => $avis['origine'],
+				'amount'      => $avis['rendu'] ? $montant ?? self::TOUT : -($montant ?? min(self::TOUT, max(0, $this->_rendu_au_registre($avis['origine'])))),
+			]);
+
+			if ($don)
+			{
+				$this->_poser_rendu($don, $this->_rendu_au_registre($avis['origine']));
+			}
+			else
+			{
+				$this->_rendu_sans_don('paypal', $avis['origine'], $avis['rendu']);
+			}
+		});
+	}
+
+	/**
+	 * HelloAsso : ce que la commande relue dit rendu, en tout. NULL : la commande entière. Une échéance contestée puis gardée
+	 * se retire d'elle-même : le montant se POSE, il ne s'ajoute pas.
+	 *
+	 * @throws \NF\NeoFrag\Erreur_SQL la base a refusé : que le service renvoie sa notification
+	 */
+	public function rendu_helloasso(string $numero, ?float $montant): void
+	{
+		$this->_ou_rien(function() use ($numero, $montant): void {
+			if ($don = $this->_don_a_rendre('helloasso', $numero))
+			{
+				$this->_poser_rendu($don, $montant ?? self::TOUT);
+			}
+			else
+			{
+				$this->_rendu_sans_don('helloasso', $numero, TRUE);
+			}
+		});
+	}
+
+	/** Une commande HelloAsso dont le don a déjà rendu quelque chose : la notification suivante peut dire qu'il recompte. */
+	public function helloasso_a_rendu(string $numero): bool
+	{
+		return !$this->db->from('nf_donations')->where('source', 'helloasso')->where('external_id', $numero)->where('status <>', 'deleted')->where('refunded_amount >', 0)->empty();
+	}
+
+	/**
+	 * En transaction, une lecture ou une écriture refusée lève, et le service représente : hors d'elle, le refus se lisait
+	 * « don inconnu », et le don rendu comptait encore.
+	 */
+	private function _ou_rien(\Closure $geste): void
+	{
 		$this->db->transaction();
 
 		try
 		{
-			$this->_marquer_rendu($source, $external_id, $rendu, $montant);
+			$geste();
 			$this->db->commit();
 		}
 		catch (\Throwable $e)
@@ -407,32 +499,53 @@ class Donations extends Model
 		}
 	}
 
-	private function _marquer_rendu(string $source, string $external_id, bool $rendu, ?float $montant): void
+	/** @return array<string, mixed>|null */
+	private function _don_a_rendre(string $source, string $numero): ?array
 	{
-		$don = $this->db->select('id', 'amount', 'status', 'provider_refund')->from('nf_donations')->where($source === 'paypal' ? 'paypal_txn_id' : 'external_id', $external_id)->where('source', $source)->for_update()->row();
+		return $this->db->select('id', 'amount', 'status', 'provider_refund')->from('nf_donations')->where($source === 'paypal' ? 'paypal_txn_id' : 'external_id', $numero)->where('source', $source)->for_update()->row() ?: NULL;
+	}
 
-		if (!$don)
+	/** Ce que PayPal a rendu d'un paiement, avis après avis, moins ce qu'il a finalement laissé. */
+	private function _rendu_au_registre(string $origine): float
+	{
+		return (float) $this->db->select('COALESCE(SUM(amount), 0)')->from('nf_donations_refunds')->where('source', 'paypal')->where('origin_id', $origine)->row();
+	}
+
+	/** PayPal prévient de tout ce que rend le compte, dons ou non : au cas où ce don n'aurait pas pu s'enregistrer. */
+	private function _rendu_sans_don(string $source, string $numero, bool $rendu): void
+	{
+		nf_journaliser_erreur('donations', 'paiement '.$source.' '.$numero.' '.($rendu ? 'remboursé' : 'finalement conservé').' : aucun don du site ne porte ce numéro');
+	}
+
+	/** @param array<string, mixed> $don */
+	private function _poser_rendu(array $don, float $montant): void
+	{
+		if ($don['status'] === 'deleted')
 		{
-			// PayPal prévient de tout ce que rend le compte, dons ou non : au cas où ce don n'aurait pas pu s'enregistrer.
-			nf_journaliser_erreur('donations', 'paiement '.$source.' '.$external_id.' '.($rendu ? 'remboursé' : 'finalement conservé').' : aucun don du site ne porte ce numéro');
-
 			return;
 		}
 
-		// L'association l'a mis elle-même à « Remboursé » : ce n'est pas au service de le rétablir.
-		if ($don['status'] !== ($rendu ? 'completed' : 'refunded') || (!$rendu && !$don['provider_refund']))
-		{
-			return;
-		}
+		$rendu = self::rendu_borne((float) $don['amount'], $montant);
+		$etat  = match (TRUE) {
+			$rendu['tout'] && $don['status'] === 'completed'                            => ['status' => 'refunded', 'provider_refund' => 1],
+			// L'association l'a mis elle-même à « Remboursé » : ce n'est pas au service de le rétablir.
+			!$rendu['tout'] && $don['status'] === 'refunded' && $don['provider_refund'] => ['status' => 'completed', 'provider_refund' => 0],
+			default                                                                     => [],
+		};
 
-		if ($rendu && $montant !== NULL && $montant < (float) $don['amount'] - 0.005)
-		{
-			nf_journaliser_erreur('donations', 'don '.$source.' '.$external_id.' remboursé en partie ('.$montant.') : son montant est à corriger dans l\'administration');
+		$this->db->where('id', (int) $don['id'])->update('nf_donations', ['refunded_amount' => $rendu['montant']] + $etat);
+	}
 
-			return;
-		}
+	/**
+	 * Ce qui est rendu d'un don : jamais moins que rien, jamais plus que lui. `tout` : il n'en reste pas un centime.
+	 *
+	 * @return array{montant: float, tout: bool}
+	 */
+	public static function rendu_borne(float $don, float $rendu): array
+	{
+		$montant = round(max(0.0, min($don, $rendu)), 2);
 
-		$this->db->where('id', (int) $don['id'])->update('nf_donations', ['status' => $rendu ? 'refunded' : 'completed', 'provider_refund' => $rendu]);
+		return ['montant' => $montant, 'tout' => $montant > 0 && $montant >= $don - 0.005];
 	}
 
 	/**

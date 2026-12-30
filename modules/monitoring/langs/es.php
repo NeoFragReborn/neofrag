@@ -316,4 +316,5 @@ return [
 	'd0953241' => 'Al archivo %s, que ha adaptado, le faltan protecciones: copie de %s las reglas %s',
 	'02861fcd' => 'No se ha podido guardar la versión anterior en %s: no se ha modificado nada.',
 	'97bdc25e' => 'Una copia antigua de un archivo, legible por su dirección, no se ha podido trasladar: bórrela o compruebe los permisos de escritura (%2$s)|%1$d copias antiguas de archivos, legibles por su dirección, no se han podido trasladar: bórrelas o compruebe los permisos de escritura (%2$s)',
+	'65e702ba' => 'Ya hay una actualización en curso. Espera a que termine y recarga la página.',
 ];

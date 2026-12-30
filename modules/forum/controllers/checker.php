@@ -9,6 +9,7 @@ namespace NF\Modules\Forum\Controllers;
 
 use NF\NeoFrag\Loadables\Controllers\Module_Checker;
 
+/** @method \NF\Modules\Forum\Models\Forum model(string $name = '') */
 class Checker extends Module_Checker
 {
 	public function _forum($forum_id, $title, $page = '')
@@ -43,20 +44,17 @@ class Checker extends Module_Checker
 				}
 				else
 				{
-					$announces = $messages = [];
+					$modele    = $this->model();
 					$prefixe   = max(0, (int) ($_GET['prefixe'] ?? 0));
+					$announces = $modele->get_topics($forum_id, $prefixe, TRUE);
+					$messages  = $this->module->pagination->fix_items_per_page($this->config->forum_topics_per_page)->get_tranche(
+						$modele->count_topics($forum_id, $prefixe, FALSE),
+						static fn (int $debut, int $nombre) => $modele->get_topics($forum_id, $prefixe, FALSE, $debut, $nombre),
+						$page
+					);
 
-					foreach ($this->model()->get_topics($forum_id, $prefixe) as $topic)
-					{
-						if ($topic['announce'])
-						{
-							$announces[] = $topic;
-						}
-						else
-						{
-							$messages[] = $topic;
-						}
-					}
+					// Après la lecture : les sujets se montrent tels que le membre les trouve en arrivant.
+					$modele->marquer_lu_si_tout_lu((int) $forum_id);
 
 					return [
 						$forum_id,
@@ -64,7 +62,7 @@ class Checker extends Module_Checker
 						$forum['category_id'],
 						$forum['subforums'] ? $this->model()->get_forums($forum_id) : [],
 						$announces,
-						$this->module->pagination->fix_items_per_page($this->config->forum_topics_per_page)->get_data($messages, $page),
+						$messages,
 						$prefixe
 					];
 				}
@@ -139,6 +137,37 @@ class Checker extends Module_Checker
 			{
 				nf_bon_titre($demande, $vrai, 'forum/topic/'.(int) $topic_id, (string) $page);
 
+				$messages   = $this->model()->get_fil((int) $topic_id);
+				$pagination = $this->module->pagination->fix_items_per_page($this->config->forum_messages_per_page);
+
+				// Un lien vers un message (Forum_Adresse) : la page où celui qui regarde le lit. Absent — effacé, masqué —, le
+				// sujet s'ouvre tel quel, et ses liens de pages ne le demandent plus.
+				if (is_string($_GET['message'] ?? NULL))
+				{
+					if (($vise = (int) $_GET['message']) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST'
+						&& $ou = \NF\Modules\Forum\Lib\Forum_Adresse::page($messages, $vise, (int) $pagination->get_items_per_page()))
+					{
+						$this->url->redirect_http(url('forum/topic/'.(int) $topic_id.'/'.url_title($vrai).($ou > 1 ? '/page/'.$ou : '').'#'.$vise));
+					}
+
+					unset($_GET['message']);
+				}
+
+				// La liste des sujets compte aussi les réponses que lui ne voit pas : sa page « 2 » peut ne pas exister ici.
+				$par_page = (int) $pagination->get_items_per_page();
+				$derniere = $par_page > 0 ? max(1, (int) ceil((count($messages) - 1) / $par_page)) : 1;
+
+				if (preg_match('#^page/(\d+)$#', (string) $page, $m) && (int) $m[1] > $derniere
+					&& (int) $m[1] <= (int) ceil((int) $this->db->select('count_messages')->from('nf_forum_topics')->where('topic_id', (int) $topic_id)->row() / max(1, $par_page)))
+				{
+					$this->url->redirect_http(url('forum/topic/'.(int) $topic_id.'/'.url_title($vrai).($derniere > 1 ? '/page/'.$derniere : '')));
+				}
+
+				$ouverture = array_shift($messages);
+
+				// Le fil dit tout sauf les textes : ceux de l'ouverture et de la page, seulement.
+				$montres = $this->model()->lire_messages((int) $topic_id, array_filter([$ouverture, ...$pagination->get_data($messages, $page)]));
+
 				return [
 					$topic_id,
 					$title,
@@ -146,12 +175,12 @@ class Checker extends Module_Checker
 					$topic['title'],
 					$topic['category_id'],
 					$topic['views'],
-					count(array_unique(array_map(function($a){ return $a['user_id']; }, $messages = $this->model()->get_messages($topic_id, $topic['forum_id'])))),
-					count($messages) - 1,
+					count(array_unique(array_column([$ouverture, ...$messages], 'user_id'))),
+					count($messages),
 					$topic['announce'],
 					$topic['locked'],
-					array_shift($messages),
-					$this->module->pagination->fix_items_per_page($this->config->forum_messages_per_page)->get_data($messages, $page),
+					array_shift($montres),
+					$montres,
 					(int) $topic['prefix_id'],
 					(int) $topic['solution_message_id'],
 					(int) $topic['topic_user_id']
@@ -282,7 +311,8 @@ class Checker extends Module_Checker
 		return $this->_subscribe($topic_id, $title);
 	}
 
-	public function _search()
+	/** Les résultats, par pages de 20 ; le compteur annonce le total, pas la page. */
+	public function _search($page = '')
 	{
 		// Settings : search publique ou réservée aux membres ?
 		if (!empty($this->config->forum_search_members_only) && !$this->user())
@@ -291,7 +321,27 @@ class Checker extends Module_Checker
 			return;
 		}
 
-		return [];
+		$modele = $this->model('forum');
+
+		if (!$modele instanceof \NF\Modules\Forum\Models\Forum)
+		{
+			return;
+		}
+
+		$lu      = static fn (string $champ): string => trim((string) ($_GET[$champ] ?? ''));
+		$filtres = [
+			'query'     => $lu('q'),
+			'forum_id'  => (int) $lu('forum') ?: NULL,
+			'author'    => $lu('author') ?: NULL,
+			'date_from' => $lu('from') ?: NULL,
+			'date_to'   => $lu('to') ?: NULL,
+			'sort'      => in_array($lu('sort'), ['relevance', 'date_desc', 'date_asc'], TRUE) ? $lu('sort') : 'relevance'
+		];
+
+		$trouves = $modele->search_fulltext(...array_values($filtres));
+		$lus     = $this->module->pagination->fix_items_per_page(20)->get_data($trouves, $page);
+
+		return [$filtres, $modele->messages_trouves($lus), count($trouves)];
 	}
 
 	public function _subscriptions($page = '')

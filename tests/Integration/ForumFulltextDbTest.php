@@ -172,6 +172,15 @@ final class ForumFulltextDbTest extends IntegrationTestCase
 		$this->assertSame([$a['message']], $this->chercher('+flibustier*'));
 	}
 
+	/** Le découpage d'InnoDB, sur lequel compte Forum_Search : l'apostrophe sépare. L'ancienne requête reste le témoin. */
+	public function test_l_apostrophe_separe_les_mots(): void
+	{
+		$a = $this->fixtures($this->jeton.' titre banal', "voici l'équipezorglub du site");
+
+		$this->assertSame([$a['message']], $this->chercher(\NF\Modules\Forum\Lib\Forum_Search::to_boolean_query("l'équipezorglub")));
+		$this->assertSame([], $this->chercher('+léquipezorglub*'), 'la requête d’avant ne trouvait rien');
+	}
+
 	public function test_un_terme_absent_ne_remonte_rien(): void
 	{
 		$this->fixtures($this->jeton.' titre banal', 'contenu avec le mot zorglub dedans');

@@ -30,7 +30,7 @@ class Forum extends Model
 						// Un message supprimé par la modération n'a plus de texte : il s'affichait en
 						// ligne vide, menant vers un message disparu.
 						->where('m.deleted_at', NULL)
-						->order_by('m.date DESC')
+						->order_by('m.date DESC', 'm.message_id DESC')
 						->limit(3)
 						->get());
 	}
@@ -39,20 +39,21 @@ class Forum extends Model
 	{
 		$forums = $this->_get_forum();
 
-		// Ni les messages d'un membre sous shadow ban (audit du 2026-10-09).
+		// Ni les sujets d'un membre sous shadow ban (audit du 2026-10-09).
 		if ($sans_masques = $this->moderation->condition_sans_masques('m.user_id'))
 		{
 			$this->db->where($sans_masques);
 		}
 
+		// Les derniers ouverts, présentés par leur premier message. Cherchés parmi tous les messages regroupés par sujet, ils les
+		// faisaient relire tous, et la base choisissait seule le message montré (audit du 2026-12-29).
 		return $this->_noms_externes($this->db->select('t.topic_id', 't.title', 'm.message_id', 'u.id as user_id', 'm.date', 'u.username', 'm.identity_id', 'up.avatar', 'up.sex', 't.count_messages')
-						->from('nf_forum_messages m')
-						->join('nf_forum_topics t',  'm.topic_id = t.topic_id')
+						->from('nf_forum_topics t')
+						->join('nf_forum_messages m', 'm.message_id = t.message_id', 'INNER')
 						->join('nf_user u',          'u.id       = m.user_id AND u.deleted = "0"')
 						->join('nf_user_profile up', 'up.id      = m.user_id')
 						->where('t.forum_id', $forums)
-						->group_by('t.topic_id')
-						->order_by('m.date DESC')
+						->order_by('m.date DESC', 't.topic_id DESC')
 						->limit(3)
 						->get());
 	}

@@ -12,6 +12,9 @@ use NF\NeoFrag\Loadables\Model;
 
 class Types extends Model
 {
+	/** @var array<int, array<string, mixed>>|null Les types que voit celui qui regarde, lus une fois par requête ; écrire un type les relit. */
+	private static ?array $_types = NULL;
+
 	public function check_type($type_id, $title)
 	{
 		$type = $this->lu()->where('t.type_id', $type_id)->row();
@@ -57,9 +60,7 @@ class Types extends Model
 
 	public function get_types()
 	{
-		static $types;
-
-		if ($types === NULL)
+		if (self::$_types === NULL)
 		{
 			$types = [];
 
@@ -70,9 +71,17 @@ class Types extends Model
 					$types[$type['type_id']] = $type;
 				}
 			}
+
+			self::$_types = $types;
 		}
 
-		return $types;
+		return self::$_types;
+	}
+
+	/** Oublie les types lus : un type ajouté, retiré, ou dont le droit de voir vient de changer, compte dès la lecture suivante. */
+	public function relire(): void
+	{
+		self::$_types = NULL;
 	}
 
 	public function get_types_list()
@@ -92,6 +101,7 @@ class Types extends Model
 		$this->ecrire_titre((int) $type_id, (string) $title);
 
 		$this->access->init('events', 'type', $type_id);
+		$this->relire();
 
 		return $type_id;
 	}
@@ -106,6 +116,7 @@ class Types extends Model
 					]);
 
 		$this->ecrire_titre((int) $type_id, (string) $title);
+		$this->relire();
 	}
 
 	/**
@@ -130,5 +141,6 @@ class Types extends Model
 
 		$this->db	->where('type_id', $type_id)
 					->delete('nf_events_types');
+		$this->relire();
 	}
 }

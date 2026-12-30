@@ -32,4 +32,6 @@ return [
 	'f0fd889d' => 'players',
 	'808ea154' => 'Player list',
 	'556c3635' => 'A local or private address (localhost, 127.0.0.1, 192.168…, 10…) is refused: the server must be reachable on the Internet.',
+	'86058508' => 'e.g. %s or %s',
+	'42493b44' => 'VAC secured',
 ];

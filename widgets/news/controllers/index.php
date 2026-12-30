@@ -15,16 +15,15 @@ class Index extends Controller_Widget
 	{
 		$this->css('news');
 
-		$news = array_filter($this->module('news')->model()->get_news(), function($a){
-			return $a['published'];
-		});
+		$modele = $this->module('news')->model();
+		$news   = $modele instanceof \NF\Modules\News\Models\News ? $modele->get_parues('', '', 3) : [];
 
 		if (!empty($news))
 		{
 			return $this->panel()
 						->heading($this->lang('Actualités récentes'))
 						->body($this->view('index', [
-							'news' => array_slice($news, 0, 3)
+							'news' => $news
 						]))
 						->footer('<a href="'.url('news').'">'.icon('far fa-arrow-alt-circle-right').' '.$this->lang('Voir toutes les actualités').'</a>', 'right');
 		}

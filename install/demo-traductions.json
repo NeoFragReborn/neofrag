@@ -1126,6 +1126,33 @@
         "description": "Scrims e análise de jogos.",
         "location": "Fenda do Invocador"
       }
+    },
+    "Ligue CS2 contre Skyline Gaming": {
+      "en": {
+        "title": "CS2 league vs Skyline Gaming",
+        "description": "Matchday three, best of three.",
+        "location": "Online"
+      },
+      "de": {
+        "title": "CS2-Liga gegen Skyline Gaming",
+        "description": "Dritter Spieltag, Best of Three.",
+        "location": "Online"
+      },
+      "es": {
+        "title": "Liga de CS2 contra Skyline Gaming",
+        "description": "Tercera jornada, al mejor de tres.",
+        "location": "En línea"
+      },
+      "it": {
+        "title": "Lega CS2 contro Skyline Gaming",
+        "description": "Terza giornata, al meglio delle tre.",
+        "location": "Online"
+      },
+      "pt": {
+        "title": "Liga CS2 contra Skyline Gaming",
+        "description": "Terceira jornada, à melhor de três.",
+        "location": "Online"
+      }
     }
   },
   "nf_downloads_categories_lang": {

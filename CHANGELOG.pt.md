@@ -13,6 +13,63 @@ Michaël BILCOT e Jérémy VALENTIN — um projeto de código aberto com licenç
 
 ---
 
+## [1.2.60] — 2026-12-30
+
+### Alterado
+
+- **Velocidade**: a página inicial, as notícias, o blogue, as equipas, os eventos, os membros e os tópicos do fórum abrem duas
+  a cinco vezes mais depressa num site bem preenchido. Cada linha de uma lista fazia as suas próprias perguntas à base de
+  dados; agora fazem-se todas em conjunto, e uma lista só lê a página mostrada. A página das equipas passa assim de 1857
+  consultas para 61, num site de teste com três mil membros.
+- **Listas em várias páginas**: o livro de visitas (vinte mensagens por página), os tickets (vinte e cinco) e a
+  reciclagem (cinquenta) liam-se de uma só vez.
+- **Listas mais curtas**: a apresentação da galeria mostra as últimas vinte fotografias, «Últimos doadores» os últimos
+  cinquenta, e uma sala pública os seus primeiros trinta participantes, e depois quantos mais.
+
+### Corrigido
+
+- **Candidatura de um visitante**: sem conta, perdia-se. Chega agora aos recrutadores, e o candidato recebe a decisão e
+  a resposta por e-mail. Uma oferta fica aberta até à noite do seu último dia, tal como uma publicidade.
+- **Fórum**: uma ligação para uma mensagem abre a página onde ela está, já não sempre a primeira; «Responder a esta
+  mensagem» liga a resposta a essa mensagem, e as respostas encadeadas voltam a ter avanço; um novo membro já não vê
+  todo o fórum como não lido, e um visitante já não vê essa indicação. Na administração, uma menção passa a lida, e as
+  listas vão até ao fim.
+- **Pesquisa**: um título, um pseudónimo com acentos ou «R&D» encontram-se, no site como nas listas da administração; as
+  palavras com apóstrofo são compreendidas no fórum e nas mensagens. Os resultados do fórum e das mensagens leem-se por
+  inteiro, página a página, com o seu número verdadeiro. A pesquisa do site respeita as mensagens eliminadas e a
+  definição que reserva a pesquisa do fórum aos membros.
+- **Jogos e eventos**: «Próximos jogos» mostra primeiro o mais próximo e nenhum já passado; um adversário sem país
+  mantém o seu nome; o número de rondas, e de votos de uma sondagem, está certo; um jogo disputado sem resultado fica
+  assinalado; a página de uma equipa conta os seus jogos disputados.
+- **Doações**: uma doação reembolsada em parte ainda contava por inteiro; conta pelo que resta. Para o Ko-fi, o
+  TipeeeStream ou uma doação introduzida à mão, o montante reembolsado indica-se na ficha da doação. Uma prestação de
+  adesão HelloAsso reembolsada ou contestada aparece em *Pagamentos a verificar*.
+- **Partilha**: «Copiar a ligação» não fazia nada; volta a copiar o endereço, mesmo num site sem HTTPS. O texto
+  preparado para o X e o WhatsApp mantém os acentos. Um aparelho com o seu próprio menu de partilha tem o seu botão.
+- **Telemóvel**: as páginas voltam a ampliar-se com dois dedos, e já não fazem zoom sozinhas no iPhone quando se toca
+  num campo. Por baixo de um comentário, as ações (responder, eliminar, denunciar) ficam visíveis, e as respostas têm
+  menos avanço.
+- **Newsletter**: o e-mail de confirmação pode ser pedido de novo, e a inscrição responde o mesmo quer o endereço seja
+  conhecido ou não.
+- **Conteúdos escritos numa só língua**: a reciclagem mostra-os e restaura-os; uma página edita-se e elimina-se a partir
+  de outra língua; uma notícia ou um artigo agendado é anunciado à hora da publicação; os widgets Galeria e Navegação
+  propõem-nos.
+- **Classificados**: um anúncio pendente ou recusado já não fica visível ao ser encerrado, e um recusado corrige-se
+  para ser apresentado de novo. Quando os anúncios são validados antes da publicação, um anúncio encerrado que se
+  edita volta à validação e depois é publicado de novo. A lista já não para nos sessenta anúncios.
+- **Listas cortadas sem o dizer**: multimédia, eventos passados do calendário, registo de auditoria, sanções e treze
+  listas da administração leem-se por inteiro, página a página. «Été» fica na letra E.
+- **Atualização do site**: a transferência tem dez minutos em vez de quinze segundos, e passa antes da cópia de
+  segurança; fechar o separador já não interrompe a instalação, e duas atualizações já não arrancam juntas. Isto vale
+  a partir da próxima atualização: para passar à 1.2.60, manter o separador aberto até ao fim. O número da versão
+  escreve-se agora em último lugar: uma visita durante a instalação já não faz saltar uma migração da base de dados.
+- **Janelas «Eliminar» e «Denunciar»**: dizem o que aconteceu quando a confirmação expirou, quando o servidor não
+  responde ou quando a demonstração recusa a ação.
+- **Bot Discord 0.3.3**: levantar um silêncio no site já não retira o castigo aplicado por um moderador do Discord; o
+  pormenor está no [registo do bot](https://github.com/NeoFragReborn/bot-discord/blob/main/CHANGELOG.md).
+- **Comprimento de uma palavra-passe**: conta-se nos caracteres escritos, acentos incluídos. E foram traduzidos textos
+  que tinham ficado em francês (partilha, widgets Discord, TeamSpeak, Steam e servidor de jogo).
+
 ## [1.2.59] — 2026-12-30
 
 ### Segurança

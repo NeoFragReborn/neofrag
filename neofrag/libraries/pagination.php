@@ -12,6 +12,10 @@ use NF\NeoFrag\Library;
 class Pagination extends Library
 {
 	private $_data;
+
+	/** Combien la liste entière a d'éléments, une fois compté. */
+	private ?int $_total = NULL;
+
 	private $_items_per_page = 10;
 	private $_page           = 1;
 	private $_overload       = TRUE;
@@ -83,6 +87,7 @@ class Pagination extends Library
 		}
 
 		$this->_data     = $data;
+		$this->_total    = NULL;
 		$this->_overload = FALSE;
 
 		$this(NULL, $page);
@@ -105,20 +110,52 @@ class Pagination extends Library
 		}
 	}
 
+	/**
+	 * La page demandée d'une liste que la BASE découpe : `$lire($debut, $nombre)` en rend les lignes (`$nombre` à 0 : toutes),
+	 * `$total` dit combien elle en compte. get_data() reçoit, elle, la liste entière : une grande table se lisait en entier pour
+	 * montrer dix lignes (audit du 2026-12-29).
+	 *
+	 * @param callable(int, int): mixed $lire
+	 * @return array<int, mixed>
+	 */
+	public function get_tranche(int $total, callable $lire, $page = ''): array
+	{
+		$this->_overload = FALSE;
+
+		$this(NULL, (string) $page);
+
+		$this->_total = $total;
+
+		$debut = $this->_items_per_page ? ($this->_page - 1) * $this->_items_per_page : 0;
+
+		// Une liste vide se dit vide à toute page ; au-delà de la fin d'une liste, la page n'existe pas.
+		if ($total && $debut >= $total)
+		{
+			$this->error();
+		}
+
+		return $this->_data = $total ? array_values((array) $lire($debut, $this->_items_per_page)) : [];
+	}
+
+	/**
+	 * La même chose à partir d'une requête prête, sans regroupement, bâtie sur `$this->db()` : elle se compte, puis se découpe.
+	 * Son tri doit être sans ambiguïté — une date, puis un numéro —, sinon une ligne passe d'une page à l'autre.
+	 *
+	 * @return array<int, mixed>
+	 */
+	public function get_requete(\NF\NeoFrag\Core\Db $db, $page = ''): array
+	{
+		return $this->get_tranche((int) (clone $db)->count(), static fn (int $debut, int $nombre) => ($nombre ? $db->limit($debut, $nombre) : $db)->get(FALSE), $page);
+	}
+
 	public function count($total = NULL)
 	{
-		static $count;
-
 		if ($total)
 		{
-			$count = $total;
-		}
-		else if ($count === NULL)
-		{
-			$count = $this->_data ? count($this->_data) : 0;
+			$this->_total = (int) $total;
 		}
 
-		return $count;
+		return $this->_total ??= $this->_data ? count($this->_data) : 0;
 	}
 
 	public function get_pagination($size = 'mini')

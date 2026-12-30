@@ -94,8 +94,8 @@ Dois caminhos para a aplicar.
 
 ### Com um clique a partir da Monitorização
 
-**Admin → Monitorização → Atualizar**. O site faz primeiro uma **cópia de segurança**, depois transfere o pacote de
-atualização, verifica a sua impressão, sobrepõe os ficheiros, aplica as migrações pendentes e recompila as folhas de
+**Admin → Monitorização → Atualizar**. O site transfere o pacote de atualização, verifica a sua
+impressão, faz uma **cópia de segurança**, depois sobrepõe os ficheiros, aplica as migrações pendentes e recompila as folhas de
 estilo.
 
 O botão só aceita a atualização certa, graças a quatro garantias:

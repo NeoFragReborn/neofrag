@@ -145,4 +145,5 @@ return [
 	'fe2c9eb3' => 'Nada foi guardado: a base de dados recusou a escrita.',
 	'9435be6c' => 'Nada foi eliminado: a base de dados recusou a escrita.',
 	'd6c758a8' => 'Este texto é demasiado longo: é preciso encurtá-lo.',
+	'27d75801' => 'e mais %d|e mais %d',
 ];

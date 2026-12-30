@@ -37,6 +37,7 @@ namespace NF\NeoFrag;
  *
  * @method string                           lang(string $key, mixed ...$args)
  * @method void                             debug(mixed ...$args)
+ * @method \NF\NeoFrag\Core\Db              db(mixed ...$args)
  * @method \NF\NeoFrag\Loadables\Model      model(string $name, mixed ...$args)
  * @method \NF\NeoFrag\Loadables\Model2     model2(string $name, mixed ...$args)
  * @method \NF\NeoFrag\Addons\Module        module(string $name)

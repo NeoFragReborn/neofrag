@@ -13,6 +13,65 @@ Michaël BILCOT und Jérémy VALENTIN — ein Open-Source-Projekt unter der Lize
 
 ---
 
+## [1.2.60] — 2026-12-30
+
+### Geändert
+
+- **Geschwindigkeit**: Startseite, News, Blog, Teams, Events, Mitglieder und Forenthemen öffnen sich auf einer gut
+  gefüllten Website zwei- bis fünfmal schneller. Jede Zeile einer Liste stellte der Datenbank ihre eigenen Fragen; sie
+  werden jetzt alle zusammen gestellt, und eine Liste liest nur noch die angezeigte Seite. Die Teamseite kommt so auf einer
+  Testwebsite mit dreitausend Mitgliedern von 1 857 Abfragen auf 61.
+- **Listen auf mehreren Seiten**: Gästebuch (zwanzig Nachrichten pro Seite), Tickets (fünfundzwanzig) und Papierkorb
+  (fünfzig) wurden bisher am Stück gelesen.
+- **Kürzere Listen**: Die Diashow der Galerie zeigt die letzten zwanzig Fotos, „Letzte Spender“ die letzten fünfzig, und ein
+  öffentlicher Raum seine ersten dreißig Teilnehmer, dann die Zahl der weiteren.
+
+### Behoben
+
+- **Bewerbung eines Besuchers**: Ohne Konto ging sie verloren. Sie erreicht jetzt die Verantwortlichen, und der Bewerber
+  erhält Entscheidung und Antwort per E-Mail. Ein Angebot bleibt bis zum Abend seines letzten Tages offen, ebenso eine
+  Werbung.
+- **Forum**: Ein Link zu einem Beitrag öffnet die Seite, auf der er steht, nicht mehr immer die erste; „Auf diese
+  Nachricht antworten“ hängt die Antwort an diesen Beitrag, und verschachtelte Antworten sind wieder eingerückt; ein
+  neues Mitglied sieht nicht mehr das ganze Forum als ungelesen, und ein Besucher sieht diesen Hinweis nicht mehr. In
+  der Verwaltung wird eine Erwähnung „gelesen“, und die Listen gehen bis zum Ende.
+- **Suche**: Ein Titel, ein Name mit Akzenten oder „R&D“ werden gefunden, auf der Seite wie in den Listen der
+  Verwaltung; Wörter mit Apostroph werden im Forum und in den Nachrichten verstanden. Die Ergebnisse von Forum und
+  Nachrichten lassen sich vollständig lesen, Seite für Seite, mit ihrer wahren Zahl. Die Suche der Seite beachtet
+  gelöschte Beiträge und die Einstellung, die die Forensuche den Mitgliedern vorbehält.
+- **Spiele und Termine**: „Bevorstehende Matches“ zeigt das nächste zuerst und kein vergangenes mehr; ein Gegner ohne
+  Land behält seinen Namen; die Zahl der Runden und der Stimmen einer Umfrage stimmt; ein gespieltes Spiel ohne
+  Ergebnis ist entsprechend gekennzeichnet; die Seite eines Teams zählt seine gespielten Spiele.
+- **Spenden**: Eine teilweise erstattete Spende zählte noch ganz; sie zählt jetzt mit dem, was bleibt. Bei Ko-fi,
+  TipeeeStream oder einer von Hand eingetragenen Spende wird der erstattete Betrag im Formular der Spende angegeben.
+  Eine erstattete oder angefochtene HelloAsso-Rate erscheint unter *Zu prüfende Zahlungen*.
+- **Teilen**: „Link kopieren“ tat nichts mehr; es kopiert die Adresse wieder, auch auf einer Seite ohne HTTPS. Der für X
+  und WhatsApp vorbereitete Text behält seine Akzente. Ein Gerät mit eigenem Teilen-Menü bekommt seine Schaltfläche.
+- **Telefon**: Seiten lassen sich wieder mit zwei Fingern vergrößern und zoomen auf dem iPhone nicht mehr von selbst,
+  wenn man ein Feld berührt. Unter einem Kommentar bleiben die Aktionen (antworten, löschen, melden) sichtbar, und
+  Antworten sind weniger eingerückt.
+- **Newsletter**: Die Bestätigungsmail lässt sich erneut anfordern, und die Anmeldung antwortet gleich, ob die Adresse
+  bekannt ist oder nicht.
+- **Inhalte in nur einer Sprache**: Der Papierkorb zeigt sie und stellt sie wieder her; eine Seite lässt sich aus
+  einer anderen Sprache bearbeiten und löschen; eine geplante News oder ein geplanter Artikel wird bei Erscheinen
+  angekündigt; die Widgets Galerie und Navigation bieten sie an.
+- **Kleinanzeigen**: Eine wartende oder abgelehnte Anzeige wird durch das Schließen nicht mehr sichtbar, und eine
+  abgelehnte lässt sich korrigieren und erneut einreichen. Werden Anzeigen vor dem Erscheinen geprüft, geht eine
+  geschlossene Anzeige, die man bearbeitet, wieder in die Prüfung und wird danach erneut veröffentlicht. Die Liste
+  endet nicht mehr bei sechzig Anzeigen.
+- **Stillschweigend gekürzte Listen**: Medien, vergangene Kalendertermine, Audit-Protokoll, Sanktionen und dreizehn
+  Listen der Verwaltung lassen sich vollständig lesen, Seite für Seite. „Été“ steht dort unter E.
+- **Aktualisierung der Seite**: Der Download hat zehn Minuten statt fünfzehn Sekunden und kommt vor der Sicherung; das
+  Schließen des Tabs unterbricht die Installation nicht mehr, und zwei Updates laufen nicht mehr zugleich. Das gilt ab
+  dem nächsten Update: Beim Wechsel auf 1.2.60 den Tab bis zum Ende offen lassen. Die Versionsnummer wird jetzt
+  zuletzt geschrieben: Ein Besuch während der Installation lässt keine Datenbankmigration mehr aus.
+- **Fenster „Löschen“ und „Melden“**: Sie sagen, was geschehen ist, wenn die Bestätigung abgelaufen ist, der Server
+  nicht antwortet oder die Demo die Aktion ablehnt.
+- **Discord-Bot 0.3.3**: Eine auf der Seite aufgehobene Stummschaltung entfernt nicht mehr den von einem
+  Discord-Moderator gesetzten Timeout; Einzelheiten stehen im [Änderungsprotokoll des Bots](https://github.com/NeoFragReborn/bot-discord/blob/main/CHANGELOG.md).
+- **Länge eines Passworts**: Sie zählt die getippten Zeichen, Akzente eingeschlossen. Und auf Französisch gebliebene
+  Texte sind übersetzt (Teilen, Widgets Discord, TeamSpeak, Steam und Spielserver).
+
 ## [1.2.59] — 2026-12-30
 
 ### Sicherheit

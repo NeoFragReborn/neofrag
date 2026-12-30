@@ -168,4 +168,6 @@ return [
 	'f30ac578' => 'Scritto per %s. Cambia la lingua dell\'amministrazione per tradurre questo appuntamento; le altre lingue mantengono il loro testo.',
 	'4e5e9cce' => 'Scritto per %s. Cambia la lingua dell\'amministrazione per tradurre questo tipo; le altre lingue mantengono il loro testo.',
 	'ed54616d' => 'Eliminazione non riuscita. Riprova tra un attimo.',
+	'e0546085' => 'Punteggio da inserire',
+	'1e7a94a4' => 'Inserisci prima l\'incontro: la squadra e l\'avversario.',
 ];

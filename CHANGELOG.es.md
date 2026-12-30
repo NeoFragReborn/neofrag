@@ -13,6 +13,65 @@ Michaël BILCOT y Jérémy VALENTIN — un proyecto de código abierto con licen
 
 ---
 
+## [1.2.60] — 2026-12-30
+
+### Cambiado
+
+- **Velocidad**: la portada, las noticias, el blog, los equipos, los eventos, los miembros y los temas del foro se abren de
+  dos a cinco veces más rápido en un sitio con mucho contenido. Cada línea de una lista hacía sus propias preguntas a la base
+  de datos; ahora se hacen todas juntas, y una lista solo lee la página que se muestra. La página de los equipos pasa así de
+  1857 consultas a 61, en un sitio de prueba con tres mil miembros.
+- **Listas en varias páginas**: el libro de visitas (veinte mensajes por página), los tickets (veinticinco) y la
+  papelera (cincuenta) se leían de una sola vez.
+- **Listas más cortas**: el pase de fotos de la galería muestra las veinte últimas, «Últimos donantes» los cincuenta últimos, y
+  una sala pública sus treinta primeros participantes, y después cuántos más hay.
+
+### Corregido
+
+- **Candidatura de un visitante**: sin cuenta, se perdía. Ahora llega a los reclutadores, y el candidato recibe la
+  decisión y la respuesta por correo. Una oferta sigue abierta hasta la noche de su último día, igual que un anuncio
+  publicitario.
+- **Foro**: un enlace a un mensaje abre la página donde está, ya no siempre la primera; «Responder a este mensaje» une
+  la respuesta a ese mensaje, y las respuestas anidadas vuelven a estar sangradas; un nuevo miembro ya no ve todo el
+  foro como no leído, y un visitante ya no ve esa indicación. En la administración, una mención pasa a leída, y las
+  listas llegan hasta el final.
+- **Búsqueda**: un título, un seudónimo con acentos o «R&D» se encuentran, en el sitio y en las listas de la
+  administración; las palabras con apóstrofo se entienden en el foro y en la mensajería. Los resultados del foro y de la
+  mensajería se leen enteros, página a página, con su número real. La búsqueda del sitio respeta los mensajes eliminados
+  y el ajuste que reserva la búsqueda del foro a los miembros.
+- **Partidos y eventos**: «Próximos partidos» muestra primero el más cercano y ninguno pasado; un rival sin país
+  conserva su nombre; el número de mangas, y de votos de una encuesta, es exacto; un partido jugado sin resultado queda
+  señalado; la página de un equipo cuenta sus partidos jugados.
+- **Donaciones**: una donación reembolsada en parte seguía contando entera; cuenta por lo que queda. Para Ko-fi,
+  TipeeeStream o una donación introducida a mano, el importe reembolsado se indica en la ficha de la donación. Un plazo
+  de afiliación HelloAsso reembolsado o disputado aparece en *Pagos por revisar*.
+- **Compartir**: «Copiar el enlace» no hacía nada; vuelve a copiar la dirección, incluso en un sitio sin HTTPS. El texto
+  preparado para X y WhatsApp conserva sus acentos. Un dispositivo con su propio menú para compartir tiene su botón.
+- **Teléfono**: las páginas se amplían de nuevo con dos dedos, y ya no hacen zoom solas en iPhone al tocar un campo.
+  Bajo un comentario, las acciones (responder, eliminar, reportar) siguen visibles, y las respuestas tienen menos
+  sangría.
+- **Boletín**: el correo de confirmación se puede pedir de nuevo, y la inscripción responde lo mismo tanto si la
+  dirección es conocida como si no.
+- **Contenidos escritos en un solo idioma**: la papelera los muestra y los restaura; una página se modifica y se elimina
+  desde otro idioma; una noticia o un artículo programado se anuncia a la hora de su publicación; los widgets Galería y
+  Navegación los proponen.
+- **Anuncios clasificados**: un anuncio pendiente o rechazado ya no se hace visible al cerrarlo, y uno rechazado se
+  corrige para presentarlo de nuevo. Cuando los anuncios se validan antes de publicarse, un anuncio cerrado que se
+  modifica vuelve a validación y después se publica de nuevo. La lista ya no se detiene en sesenta anuncios.
+- **Listas cortadas sin decirlo**: medios, eventos pasados del calendario, registro de auditoría, sanciones y trece
+  listas de la administración se leen enteras, página a página. «Été» se ordena en la letra E.
+- **Actualización del sitio**: la descarga dispone de diez minutos en vez de quince segundos, y pasa antes de la copia
+  de seguridad; cerrar la pestaña ya no interrumpe la instalación, y dos actualizaciones ya no se lanzan a la vez.
+  Esto vale a partir de la próxima actualización: para pasar a la 1.2.60, hay que dejar la pestaña abierta hasta el
+  final. El número de versión se escribe ahora en último lugar: una visita durante la instalación ya no hace que se
+  salte una migración de la base de datos.
+- **Ventanas «Eliminar» y «Reportar»**: dicen qué ha pasado cuando la confirmación ha caducado, cuando el servidor no
+  responde o cuando la demostración rechaza la acción.
+- **Bot de Discord 0.3.3**: levantar un silencio en el sitio ya no retira el aislamiento puesto por un moderador de
+  Discord; el detalle está en el [registro del bot](https://github.com/NeoFragReborn/bot-discord/blob/main/CHANGELOG.md).
+- **Longitud de una contraseña**: se cuenta sobre los caracteres tecleados, acentos incluidos. Y se han traducido textos
+  que seguían en francés (compartir, widgets Discord, TeamSpeak, Steam y servidor de juego).
+
 ## [1.2.59] — 2026-12-30
 
 ### Seguridad

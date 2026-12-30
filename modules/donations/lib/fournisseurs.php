@@ -51,14 +51,15 @@ class Fournisseurs
 	 *
 	 * @param array<string, mixed> $commande
 	 * @return array<string, mixed>|null avec `type` (`don` ou `adhesion`), `rendu` (tout a été remboursé ou contesté),
-	 *                                   `en_partie` (une échéance seulement), `conteste` et `date` (celle de la
-	 *                                   commande, 0 si elle manque)
+	 *                                   `rendu_montant` (ce que font les échéances rendues), `conteste` et `date`
+	 *                                   (celle de la commande, 0 si elle manque)
 	 */
 	public static function helloasso(array $commande): ?array
 	{
 		$id    = (string) ($commande['id'] ?? '');
 		$type  = ['Donation' => 'don', 'Membership' => 'adhesion'][$commande['formType'] ?? ''] ?? NULL;
 		$dans  = static fn (array $etats): array => array_filter((array) ($commande['payments'] ?? []), static fn ($p): bool => is_array($p) && in_array($p['state'] ?? '', $etats, TRUE));
+		$somme = static fn (array $paiements): int => array_sum(array_map(static fn (array $p): int => (int) ($p['amount'] ?? 0), $paiements));
 		$payes = $dans(['Authorized', 'Registered']);
 		// Rendue : de l'argent est revenu, et l'association n'en garde rien. Une échéance encore à venir ne change rien ; payée,
 		// elle s'annonce comme un paiement reçu, et la commande compte de nouveau.
@@ -71,11 +72,11 @@ class Fournisseurs
 
 		$payeur = (array) ($commande['payer'] ?? []);
 		$nom    = trim((string) ($payeur['firstName'] ?? '').' '.(string) ($payeur['lastName'] ?? ''));
-		$centimes = (int) ($commande['amount']['total'] ?? array_sum(array_map(static fn (array $p): int => (int) ($p['amount'] ?? 0), $payes)));
+		$centimes = (int) ($commande['amount']['total'] ?? $somme($payes));
 
 		$quand = strtotime((string) ($commande['date'] ?? $commande['meta']['createdAt'] ?? ''));
 
-		return ['type' => $type, 'rendu' => $rendu, 'en_partie' => !$rendu && $dans(self::HELLOASSO_RENDU), 'conteste' => (bool) $dans(['Contested']), 'date' => $quand ?: 0] + self::don($id, $nom, (string) ($payeur['email'] ?? ''), $centimes / 100, 'EUR', '', FALSE);
+		return ['type' => $type, 'rendu' => $rendu, 'rendu_montant' => round($somme($dans(self::HELLOASSO_RENDU)) / 100, 2), 'conteste' => (bool) $dans(['Contested']), 'date' => $quand ?: 0] + self::don($id, $nom, (string) ($payeur['email'] ?? ''), $centimes / 100, 'EUR', '', FALSE);
 	}
 
 	/** Les états d'un paiement HelloAsso que l'association a rendu, ou que la banque a repris. */
@@ -165,10 +166,11 @@ class Fournisseurs
 
 	/**
 	 * PayPal : un paiement rendu (`Refunded`), repris par la banque (`Reversed`), ou finalement laissé
-	 * (`Canceled_Reversal`). Il porte le numéro du paiement d'origine.
+	 * (`Canceled_Reversal`). Il porte le numéro du paiement d'origine, et le sien (`numero`) : plusieurs remboursements
+	 * d'un même don s'ajoutent, le même avis reçu deux fois ne compte qu'une.
 	 *
 	 * @param array<string, mixed> $post
-	 * @return array{origine: string, montant: float, rendu: bool}|null
+	 * @return array{origine: string, numero: string, montant: float, rendu: bool}|null `montant` : 0 quand l'avis ne le dit pas
 	 */
 	public static function paypal_rendu(array $post): ?array
 	{
@@ -180,7 +182,9 @@ class Fournisseurs
 			return NULL;
 		}
 
-		return ['origine' => mb_substr($id, 0, 50), 'montant' => round(abs((float) (is_scalar($post['mc_gross'] ?? 0) ? $post['mc_gross'] ?? 0 : 0)), 2), 'rendu' => $etat !== 'Canceled_Reversal'];
+		$numero = is_string($post['txn_id'] ?? NULL) && $post['txn_id'] !== '' ? $post['txn_id'] : $id.':'.$etat;
+
+		return ['origine' => mb_substr($id, 0, 50), 'numero' => mb_substr($numero, 0, 100), 'montant' => round(abs((float) (is_scalar($post['mc_gross'] ?? 0) ? $post['mc_gross'] ?? 0 : 0)), 2), 'rendu' => $etat !== 'Canceled_Reversal'];
 	}
 
 	/**

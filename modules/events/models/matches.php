@@ -25,45 +25,77 @@ class Matches extends Model
 		return $possibles ??= ($jeux = NeoFrag()->module('games')) && $jeux->is_enabled() && ($equipes = NeoFrag()->module('teams')) && $equipes->is_enabled();
 	}
 
+	/** @var array<int, array<string, mixed>|false> les matchs déjà lus ; FALSE : cet événement n'en est pas un */
+	private static array $_matchs = [];
+
 	public function get_match_info($event_id)
 	{
-		static $result = [];
-
 		if (!self::possibles())
 		{
 			return FALSE;
 		}
 
-		if (!isset($result[$event_id]))
+		$this->precharger([$event_id]);
+
+		return self::$_matchs[(int) $event_id];
+	}
+
+	/**
+	 * Lit d'un coup les matchs d'une liste d'événements : adversaire, manches, jeu et équipe en demandaient cinq requêtes chacun
+	 * (audit du 2026-12-29).
+	 *
+	 * @param array<mixed> $event_ids
+	 */
+	public function precharger(array $event_ids): void
+	{
+		if (!self::possibles() || !$event_ids = array_values(array_diff(array_unique(array_map('intval', $event_ids)), array_keys(self::$_matchs))))
 		{
-			if ($match = $this->db->from('nf_events_matches')->where('event_id', $event_id)->row())
-			{
-				$result[$event_id] = array_merge($match, [
-					'opponent' => $this->db->from('nf_events_matches_opponents')->where('opponent_id', $match['opponent_id'])->row(),
-					'scores'   => $this->get_global_scores($event_id),
-					'game'     => $this->db	->select('g.game_id', 'COALESCE(g.icon_id, g2.icon_id) as icon_id', 'gl.title', 'g.name')
-											->from('nf_teams t')
-											->join('nf_games g',       'g.game_id = t.game_id')
-											->join('nf_games g2',      'g.parent_id = g2.game_id')
-											->join_lang('nf_games_lang gl', 'game_id', 'g.game_id')
-											->join_lang('nf_games_lang gl2', 'game_id', 'g2.game_id')
-											->where('t.team_id', $match['team_id'])
-											->row(),
-					'team'     => $this->db	->select('t.team_id', 't.name', 'COALESCE(t.icon_id, g.icon_id) as icon_id', 'tl.title')
-											->from('nf_teams t')
-											->join_lang('nf_teams_lang tl', 'team_id', 't.team_id')
-											->join('nf_games g',       'g.game_id  = t.game_id')
-											->where('t.team_id', $match['team_id'])
-											->row()
-				]);
-			}
-			else
-			{
-				$result[$event_id] = FALSE;
-			}
+			return;
 		}
 
-		return $result[$event_id];
+		self::$_matchs += array_fill_keys($event_ids, FALSE);
+
+		if (!$matchs = (array) $this->db->from('nf_events_matches')->where('event_id', $event_ids)->get())
+		{
+			return;
+		}
+
+		$equipes     = array_values(array_unique(array_column($matchs, 'team_id')));
+		$adversaires = array_column((array) $this->db->from('nf_events_matches_opponents')->where('opponent_id', array_values(array_unique(array_column($matchs, 'opponent_id'))))->get(), NULL, 'opponent_id');
+		$manches     = [];
+
+		foreach ($this->db->select('event_id', 'score1', 'score2')->from('nf_events_matches_rounds')->where('event_id', array_column($matchs, 'event_id'))->get() as $manche)
+		{
+			$manches[(int) $manche['event_id']][] = $manche;
+		}
+
+		$jeux = array_column((array) $this->db	->select('t.team_id', 'g.game_id', 'COALESCE(g.icon_id, g2.icon_id) as icon_id', 'gl.title', 'g.name')
+												->from('nf_teams t')
+												->join('nf_games g',       'g.game_id = t.game_id')
+												->join('nf_games g2',      'g.parent_id = g2.game_id')
+												->join_lang('nf_games_lang gl', 'game_id', 'g.game_id')
+												->join_lang('nf_games_lang gl2', 'game_id', 'g2.game_id')
+												->where('t.team_id', $equipes)
+												->get(), NULL, 'team_id');
+
+		$noms = array_column((array) $this->db	->select('t.team_id', 't.name', 'COALESCE(t.icon_id, g.icon_id) as icon_id', 'tl.title')
+												->from('nf_teams t')
+												->join_lang('nf_teams_lang tl', 'team_id', 't.team_id')
+												->join('nf_games g',       'g.game_id  = t.game_id')
+												->where('t.team_id', $equipes)
+												->get(), NULL, 'team_id');
+
+		foreach ($matchs as $match)
+		{
+			$equipe = (int) $match['team_id'];
+
+			self::$_matchs[(int) $match['event_id']] = array_merge($match, [
+				'opponent' => $adversaires[(int) $match['opponent_id']] ?? [],
+				'scores'   => self::_scores($manches[(int) $match['event_id']] ?? []),
+				'game'     => array_diff_key($jeux[$equipe] ?? [], ['team_id' => 0]),
+				'team'     => $noms[$equipe] ?? []
+			]);
+		}
 	}
 
 	public function get_opponents_list()
@@ -131,31 +163,40 @@ class Matches extends Model
 	{
 		NeoFrag()->model2('file', $this->db->select('image_id')->from('nf_events_matches_opponents')->where('opponent_id', $opponent_id)->row())->delete();
 
+		// La base efface ses rencontres avec lui, pas leurs manches, qui ne tiennent qu'à l'événement : il restait un résultat
+		// sans adversaire.
+		$this->db	->where('m.opponent_id', $opponent_id)
+					->delete('r', 'nf_events_matches_rounds r INNER JOIN nf_events_matches m ON m.event_id = r.event_id');
+
 		$this->db	->where('opponent_id', $opponent_id)
 					->delete('nf_events_matches_opponents');
 	}
 
 	public function get_global_scores($event_id)
 	{
-		$scores = [];
+		return self::_scores((array) $this->db->select('score1', 'score2')->from('nf_events_matches_rounds')->where('event_id', $event_id)->get());
+	}
 
-		if ($rounds = $this->db->select('score1', 'score2')->from('nf_events_matches_rounds')->where('event_id', $event_id)->get())
+	/**
+	 * Le résultat d'un match d'après ses manches : le score de la seule jouée, sinon les manches gagnées de chaque côté.
+	 *
+	 * @param array<array<string, mixed>> $manches
+	 * @return list<mixed> vide tant qu'aucune n'est saisie
+	 */
+	private static function _scores(array $manches): array
+	{
+		if (count($manches) === 1)
 		{
-			if (count($rounds) == 1)
-			{
-				$scores = array_values($rounds[0]);
-			}
-			else
-			{
-				$scores = [0, 0];
+			return [$manches[0]['score1'], $manches[0]['score2']];
+		}
 
-				foreach ($rounds as $round)
-				{
-					if ($round['score1'] != $round['score2'])
-					{
-						$scores[(int)($round['score1'] < $round['score2'])]++;
-					}
-				}
+		$scores = $manches ? [0, 0] : [];
+
+		foreach ($manches as $manche)
+		{
+			if ($manche['score1'] != $manche['score2'])
+			{
+				$scores[(int) ($manche['score1'] < $manche['score2'])]++;
 			}
 		}
 

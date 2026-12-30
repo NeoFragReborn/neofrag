@@ -1137,7 +1137,13 @@ final class Installer
 	const MARKETPLACE_HOSTS       = ['neofrag-reborn.xyz', 'www.neofrag-reborn.xyz']; // origines autorisées (www toléré)
 	const MARKETPLACE_MAX_ZIP     = 10485760; // 10 Mo par zip
 	const MARKETPLACE_MAX_CATALOG = 2097152;  // 2 Mo pour le catalogue
-	const MARKETPLACE_TIMEOUT     = 15;       // secondes (connexion + transfert)
+	const MARKETPLACE_TIMEOUT     = 15;       // secondes : la connexion, et le transfert des petits fichiers (manifestes, signatures, catalogue)
+
+	// Une ARCHIVE a dix minutes : avec quinze secondes, le paquet du cœur (23 Mo) demandait 1,5 Mo/s, et la mise à jour
+	// échouait à chaque essai sur une connexion plus lente. Un transfert qui ne progresse plus s'arrête bien avant.
+	const TELECHARGEMENT_DELAI = 600;   // secondes, pour une archive entière
+	const DEBIT_MINIMAL        = 1024;  // octets par seconde : en dessous…
+	const DEBIT_PATIENCE       = 30;    // … pendant ce nombre de secondes, le transfert est tenu pour mort (cf. Network::stream())
 
 	// Mise a jour du coeur : MEME origine et MEME allow-list que le marketplace. C'est deliberement
 	// un seul jeu d'hotes autorises — une seconde allow-list serait une seconde chose a garder a jour,
@@ -1338,7 +1344,7 @@ final class Installer
 				{
 					throw new RuntimeException(self::lang('Écriture interrompue (disque plein ?).'));
 				}
-			}, $progress);
+			}, $progress, self::TELECHARGEMENT_DELAI);
 		}
 		catch (\Throwable $e)
 		{
@@ -1915,7 +1921,7 @@ final class Installer
 	{
 		[$type, $name] = self::validate_addon_meta($meta);
 
-		$zip_data = self::http_get(rtrim($base_url, '/').'/'.$meta['file'], self::MARKETPLACE_MAX_ZIP);
+		$zip_data = self::http_get(rtrim($base_url, '/').'/'.$meta['file'], self::MARKETPLACE_MAX_ZIP, delai: self::TELECHARGEMENT_DELAI);
 
 		// Intégrité : empreinte SHA-256 du zip == celle annoncée par le catalogue (rejet sinon).
 		if (!hash_equals(strtolower((string) $meta['sha256']), hash('sha256', $zip_data)))
@@ -1978,8 +1984,23 @@ final class Installer
 		return [$type, $name];
 	}
 
-	/** GET HTTPS strict : TLS vérifié, pas de redirection (anti-SSRF), timeout + taille bornés. */
-	private static function http_get(string $url, int $max_bytes, ?callable $sink = NULL, ?callable $progress = NULL): string
+	/**
+	 * Les durées d'un transfert : `$delai` secondes en tout, et l'abandon d'un transfert qui n'avance plus.
+	 *
+	 * @return array<int, int> pour curl_setopt_array()
+	 */
+	private static function reglages_de_duree(int $delai): array
+	{
+		return [
+			CURLOPT_CONNECTTIMEOUT  => self::MARKETPLACE_TIMEOUT,
+			CURLOPT_TIMEOUT         => $delai,
+			CURLOPT_LOW_SPEED_LIMIT => self::DEBIT_MINIMAL,
+			CURLOPT_LOW_SPEED_TIME  => self::DEBIT_PATIENCE,
+		];
+	}
+
+	/** GET HTTPS strict : TLS vérifié, pas de redirection (anti-SSRF), taille et durée (`$delai`, en secondes) bornées. */
+	private static function http_get(string $url, int $max_bytes, ?callable $sink = NULL, ?callable $progress = NULL, int $delai = self::MARKETPLACE_TIMEOUT): string
 	{
 		if (stripos($url, 'https://') !== 0)
 		{
@@ -1995,10 +2016,8 @@ final class Installer
 		$total   = 0;
 		$too_big = FALSE;
 		$ch      = curl_init($url);
-		curl_setopt_array($ch, [
+		curl_setopt_array($ch, self::reglages_de_duree($delai) + [
 			CURLOPT_FOLLOWLOCATION  => FALSE, // origine canonique imposée — pas de rebond (anti-SSRF)
-			CURLOPT_CONNECTTIMEOUT  => self::MARKETPLACE_TIMEOUT,
-			CURLOPT_TIMEOUT         => self::MARKETPLACE_TIMEOUT,
 			CURLOPT_SSL_VERIFYPEER  => TRUE,
 			CURLOPT_SSL_VERIFYHOST  => 2,
 			CURLOPT_PROTOCOLS       => CURLPROTO_HTTPS,
@@ -2045,6 +2064,11 @@ final class Installer
 		if ($too_big)
 		{
 			throw new RuntimeException(self::lang('Réponse trop volumineuse (> %d octets).', $max_bytes));
+		}
+		if ($ok === FALSE && curl_errno($ch) === CURLE_OPERATION_TIMEDOUT)
+		{
+			// Sinon, l'administrateur lisait le message anglais de curl.
+			throw new RuntimeException(self::lang('Le téléchargement est trop lent ou s’est arrêté en route. Réessaie un peu plus tard.'));
 		}
 		if ($ok === FALSE)
 		{

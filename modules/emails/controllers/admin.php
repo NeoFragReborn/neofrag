@@ -259,9 +259,8 @@ class Admin extends Controller_Module
 			.'document.querySelectorAll(".emails-ph").forEach(function(e){'
 				.'e.addEventListener("click", function(){'
 					.'var t = this.dataset.ph;'
-					.'if (navigator.clipboard) navigator.clipboard.writeText(t);'
-					.'this.classList.add("copied");'
-					.'setTimeout(()=>{ this.classList.remove("copied"); }, 800);'
+					// Verte une fois la copie faite, pas avant.
+					.'NF.copier(t).then(()=>{ this.classList.add("copied"); setTimeout(()=>{ this.classList.remove("copied"); }, 800); }, ()=>{});'
 				.'});'
 			.'});'
 			.'})();</script>';

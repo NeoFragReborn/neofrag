@@ -220,14 +220,18 @@ class Talks extends Model
 							.'AND p.archived_at IS NULL '
 							.'AND p.deleted_at IS NULL '
 							.'AND t.deleted_at IS NULL '
-							.'AND t.type IN ("direct", "group")'
+							.'AND t.type IN ("direct", "group") '
+							// Rien d'écrit depuis sa dernière lecture : rien à compter. Le dernier message se lit au bout de l'index ; compter
+							// relisait tous les messages de toutes ses conversations, deux fois par page (audit du 2026-12-29).
+							.'AND (p.last_read_at IS NULL OR (SELECT d.date FROM nf_talks_messages d WHERE d.talk_id = t.talk_id ORDER BY d.date DESC LIMIT 1) > p.last_read_at)'
 						.') sub')
 						->row(FALSE);
 
 		return is_array($row) ? (int)($row['total'] ?? 0) : (int)$row;
 	}
 
-	public function get_my_conversations($user_id)
+	/** `$comptes` à FALSE : sans le nombre de participants, pour un widget qui ne le montre pas. */
+	public function get_my_conversations($user_id, bool $comptes = TRUE)
 	{
 		$masques = ($condition = $this->moderation->condition_sans_masques('m.user_id')) ? ' AND '.$condition : '';
 
@@ -237,8 +241,8 @@ class Talks extends Model
 								't.created_at', 't.updated_at',
 								'p.role', 'p.last_read_at', 'p.notify_email',
 								'(SELECT COUNT(*) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL'.$masques.' AND (p.last_read_at IS NULL OR m.date > p.last_read_at)) as unread_count',
-								'(SELECT COUNT(*) FROM nf_talks_participants p2 WHERE p2.talk_id = t.talk_id AND p2.archived_at IS NULL AND p2.deleted_at IS NULL) as participants_count',
-								'(SELECT MAX(date) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL) as last_message_date'
+								($comptes ? '(SELECT COUNT(*) FROM nf_talks_participants p2 WHERE p2.talk_id = t.talk_id AND p2.archived_at IS NULL AND p2.deleted_at IS NULL)' : '0').' as participants_count',
+								'(SELECT m.date FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL ORDER BY m.date DESC LIMIT 1) as last_message_date'
 							)
 						->from('nf_talks t')
 						->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')
@@ -261,7 +265,7 @@ class Talks extends Model
 								't.talk_id', 'COALESCE(tl.name, t.name) AS name', 't.type', 't.audience', 'COALESCE(tl.description, t.description) AS description', 'p.archived_at',
 								'(SELECT COUNT(*) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL) as messages_count',
 								'(SELECT COUNT(*) FROM nf_talks_participants p2 WHERE p2.talk_id = t.talk_id AND p2.archived_at IS NULL AND p2.deleted_at IS NULL) as participants_count',
-								'(SELECT MAX(date) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL) as last_message_date'
+								'(SELECT m.date FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL ORDER BY m.date DESC LIMIT 1) as last_message_date'
 							)
 						->from('nf_talks t')
 						->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')
@@ -276,15 +280,21 @@ class Talks extends Model
 		return array_values(array_filter($conversations, fn (array $talk): bool => $this->ouverte_a($talk, (int) $user_id)));
 	}
 
-	public function get_public_channels($user_id = NULL, $is_admin = FALSE)
+	/** `$comptes` à FALSE : sans le nombre de participants ni de messages, pour un widget qui ne les montre pas. */
+	public function get_public_channels($user_id = NULL, $is_admin = FALSE, bool $comptes = TRUE)
 	{
 		// Tous les talks publics ouverts à l'audience 'all' + ceux 'staff' si user est admin.
 		// IMPORTANT : tout doit être en un seul select() — un 2ème appel écrase le 1er dans le builder NeoFrag.
 		$selects = [
-			't.talk_id', 'COALESCE(tl.name, t.name) AS name', 'COALESCE(tl.description, t.description) AS description', 't.creator_id', 't.created_at', 't.audience',
-			'(SELECT COUNT(*) FROM nf_talks_participants p2 WHERE p2.talk_id = t.talk_id AND p2.archived_at IS NULL AND p2.deleted_at IS NULL) as participants_count',
-			'(SELECT COUNT(*) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL) as messages_count'
+			't.talk_id', 'COALESCE(tl.name, t.name) AS name', 'COALESCE(tl.description, t.description) AS description', 't.creator_id', 't.created_at', 't.audience'
 		];
+
+		if ($comptes)
+		{
+			$selects[] = '(SELECT COUNT(*) FROM nf_talks_participants p2 WHERE p2.talk_id = t.talk_id AND p2.archived_at IS NULL AND p2.deleted_at IS NULL) as participants_count';
+			$selects[] = '(SELECT COUNT(*) FROM nf_talks_messages m WHERE m.talk_id = t.talk_id AND m.deleted_at IS NULL) as messages_count';
+		}
+
 		if ($user_id)
 		{
 			$selects[] = '(SELECT 1 FROM nf_talks_participants p WHERE p.talk_id = t.talk_id AND p.user_id = '.(int)$user_id.' AND p.deleted_at IS NULL) as is_joined';
@@ -421,15 +431,30 @@ class Talks extends Model
 		return $is_participant ? $talk : FALSE;
 	}
 
-	public function get_participants($talk_id, $include_archived = FALSE)
+	/** Combien get_participants() en rendrait. */
+	public function count_participants(int $talk_id): int
 	{
+		return (int) $this->db	->from('nf_talks_participants p')
+								->where('p.talk_id', $talk_id)
+								->where('p.archived_at', NULL)
+								->count();
+	}
+
+	/** `$nombre` : pas plus, les administrateurs de la conversation d'abord, les comptes supprimés en dernier ; 0, tous. */
+	public function get_participants($talk_id, $include_archived = FALSE, int $nombre = 0)
+	{
+		if ($nombre)
+		{
+			$this->db->limit($nombre);
+		}
+
 		$this->db	->select('p.user_id', 'p.role', 'p.joined_at', 'p.last_read_at', 'p.archived_at',
 							'u.username', 'up.avatar', 'up.sex')
 					->from('nf_talks_participants p')
 					->join('nf_user u',          'u.id = p.user_id AND u.deleted = "0"')
 					->join('nf_user_profile up', 'up.id = p.user_id')
 					->where('p.talk_id', (int)$talk_id)
-					->order_by('p.role DESC, u.username');
+					->order_by('p.role DESC', 'u.username IS NULL', 'u.username', 'p.user_id');
 
 		if (!$include_archived)
 		{
@@ -667,16 +692,15 @@ class Talks extends Model
 	// Search FT (Phase T4)
 	// =================================================================
 
-	public function search_messages($query, $user_id, $talk_id = NULL, $limit = 100)
+	/**
+	 * Tous les messages qui répondent, du plus au moins pertinent : leurs numéros seulement, la page n'en lit que les siens
+	 * (messages_trouves()). La recherche s'arrêtait à cent, et annonçait « 100 résultats » (2026-12-29).
+	 *
+	 * @return list<int>
+	 */
+	public function search_messages($query, $user_id, $talk_id = NULL): array
 	{
-		$query = trim((string)$query);
-		if ($query === '' || strlen($query) < 3)
-		{
-			return [];
-		}
-
-		// Boolean mode pour MATCH
-		$boolean = $this->_to_boolean_query($query);
+		$boolean = self::requete_booleenne((string)$query);
 		if ($boolean === '')
 		{
 			return [];
@@ -687,19 +711,11 @@ class Talks extends Model
 		{
 			return [];
 		}
-		$accessible_csv = implode(',', $accessible);
 
-		$this->db->select(	'm.message_id', 'm.talk_id', 'm.user_id',
-							'm.message', 'UNIX_TIMESTAMP(m.date) as date',
-							'COALESCE(tl.name, t.name) AS talk_name', 't.type',
-							'u.username',
-							'MATCH(m.message) AGAINST ('.$this->_quote($boolean).' IN BOOLEAN MODE) as relevance'
-						)
+		$this->db->select('m.message_id', 'MATCH(m.message) AGAINST ('.$this->_quote($boolean).' IN BOOLEAN MODE) as relevance')
 				 ->from('nf_talks_messages m')
 				 ->join('nf_talks t', 't.talk_id = m.talk_id')
-				 ->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')
-				 ->join('nf_user u',  'u.id = m.user_id', 'LEFT')
-				 ->where('m.talk_id IN ('.$accessible_csv.')')
+				 ->where('m.talk_id', $accessible)
 				 ->where('m.deleted_at', NULL)
 				 // Ni une conversation supprimée, que sa page ne montre plus (audit du 2026-11-02).
 				 ->where('t.deleted_at', NULL)
@@ -716,37 +732,69 @@ class Talks extends Model
 			$this->db->where('m.talk_id', (int)$talk_id);
 		}
 
-		return $this->db->order_by('relevance DESC')->limit((int)$limit)->get();
+		return array_map('intval', array_column($this->db->order_by('relevance DESC, m.message_id DESC')->get(), 'message_id'));
 	}
 
-	private function _to_boolean_query($query)
+	/**
+	 * Les messages d'une page de résultats, dans l'ordre donné. À n'appeler qu'avec ce que rend search_messages(), qui a
+	 * vérifié les droits.
+	 *
+	 * @param list<int> $message_ids
+	 * @return list<array<string, mixed>>
+	 */
+	public function messages_trouves(array $message_ids): array
 	{
-		$tokens = preg_split('/\s+/', $query);
-		$out = [];
-		foreach ($tokens as $tok)
+		if (!$message_ids)
 		{
-			$tok = trim($tok);
-			if ($tok === '') continue;
-			if ($tok[0] === '"' && substr($tok, -1) === '"')
+			return [];
+		}
+
+		$messages = $this->db->select(	'm.message_id', 'm.talk_id', 'm.user_id',
+										'm.message', 'UNIX_TIMESTAMP(m.date) as date',
+										'COALESCE(tl.name, t.name) AS talk_name', 't.type',
+										'u.username'
+									)
+							 ->from('nf_talks_messages m')
+							 ->join('nf_talks t', 't.talk_id = m.talk_id')
+							 ->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')
+							 ->join('nf_user u',  'u.id = m.user_id', 'LEFT')
+							 ->where('m.message_id', $message_ids)
+							 ->get();
+
+		$rang = array_flip($message_ids);
+		usort($messages, static fn (array $a, array $b): int => $rang[(int)$a['message_id']] <=> $rang[(int)$b['message_id']]);
+
+		return $messages;
+	}
+
+	/** La saisie en requête `IN BOOLEAN MODE` : la même que Forum_Search::to_boolean_query(), qui en dit les règles. */
+	public static function requete_booleenne(string $query): string
+	{
+		$out = [];
+
+		foreach (preg_split('/\s+/', $query, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $tok)
+		{
+			// Seuls restent lettres, chiffres et « _ » : ni guillemet ni antislash n'arrive dans la requête (audit du 2026-10-09).
+			$mots  = preg_split('/[^\p{L}\p{N}_]+/u', $tok, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+			$longs = array_values(array_filter($mots, static fn (string $mot): bool => mb_strlen($mot) >= 3));
+
+			if ($tok[0] === '-')
 			{
-				// Le mot entre guillemets, nettoyé comme les autres : il partait tel quel dans la requête SQL, d'où
-				// un membre sortait (antislash + apostrophe), comme dans la recherche du forum (audit du 2026-10-09).
-				if (($phrase = preg_replace('/[^\p{L}\p{N}_]/u', '', substr($tok, 1, -1))) !== '')
-				{
-					$out[] = '"'.$phrase.'"';
-				}
+				// « -aujourd'hui » écarte ce qui porte les DEUX morceaux, pas l'un ou l'autre.
+				$mots  = $longs ?: $mots;
+				$out[] = count($mots) > 1 ? '-(+'.implode(' +', $mots).')' : ($mots ? '-'.$mots[0] : '');
 			}
-			else if ($tok[0] === '-' && strlen($tok) > 1)
+			else if (strlen($tok) > 1 && $tok[0] === '"' && substr($tok, -1) === '"')
 			{
-				$out[] = '-'.preg_replace('/[^\p{L}\p{N}_]/u', '', substr($tok, 1));
+				$out[] = $longs ? '+'.implode(' +', $longs) : '';
 			}
 			else
 			{
-				$clean = preg_replace('/[^\p{L}\p{N}_]/u', '', $tok);
-				if (strlen($clean) >= 3) $out[] = '+'.$clean.'*';
+				$out[] = implode(' ', array_map(static fn (string $mot): string => '+'.$mot.'*', $longs));
 			}
 		}
-		return implode(' ', $out);
+
+		return implode(' ', array_filter($out, 'strlen'));
 	}
 
 	/** Une chaîne SQL échappée par la base elle-même : doubler l'apostrophe laissait « \' » refermer la chaîne. */

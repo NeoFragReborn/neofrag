@@ -696,4 +696,9 @@ return [
 	'fe2c9eb3' => 'Nichts wurde gespeichert: Die Datenbank hat den Schreibvorgang abgelehnt.',
 	'b9ec8bb8' => 'Es wurde nicht alles gespeichert: Die Datenbank hat einen Schreibvorgang abgelehnt. Prüfe deine Eingaben und versuche es erneut.',
 	'bdb91963' => 'Dieser Text ist zu lang: höchstens %d Zeichen.',
+	'3ffe430a' => 'Teilen',
+	'8b46372b' => 'Link kopieren',
+	'70e9081a' => 'Link kopiert',
+	'e4eb65c7' => 'Kopiere diese Adresse:',
+	'dc1ef83d' => 'Es wurde nichts gelöscht: Die Bestätigung war abgelaufen. Bestätige noch einmal.',
 ];

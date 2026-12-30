@@ -142,6 +142,7 @@ return [
 	'ebb1499b' => 'Extension curl absente.',
 	'24f223cf' => 'Réponse trop volumineuse (> %d octets).',
 	'1fbf7090' => 'échec réseau',
+	'5c90f4d5' => 'Le téléchargement est trop lent ou s’est arrêté en route. Réessaie un peu plus tard.',
 	'1260b4ec' => 'Archive illisible.',
 	'd30ec322' => 'Entrée d\'archive non sûre : %s',
 	'59251bc0' => 'Entrée hors de l\'addon : %s',

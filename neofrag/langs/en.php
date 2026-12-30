@@ -695,4 +695,9 @@ return [
 	'fe2c9eb3' => 'Nothing was saved: the database refused the write.',
 	'b9ec8bb8' => 'Not everything was saved: the database refused a write. Check what you entered, then try again.',
 	'bdb91963' => 'This text is too long: %d characters at most.',
+	'3ffe430a' => 'Share',
+	'8b46372b' => 'Copy link',
+	'70e9081a' => 'Link copied',
+	'e4eb65c7' => 'Copy this address:',
+	'dc1ef83d' => 'Nothing was deleted: the confirmation had expired. Confirm again.',
 ];

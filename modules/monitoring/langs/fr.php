@@ -314,4 +314,5 @@ return [
 	'd0953241' => 'Il manque des protections au fichier %s, que vous avez adapté : reprenez de %s les règles %s',
 	'02861fcd' => 'L’ancienne version n’a pas pu être gardée dans %s : rien n’a été modifié.',
 	'97bdc25e' => 'Une ancienne copie de fichier, lisible par son adresse, n’a pas pu être rangée : supprimez-la ou vérifiez les droits d’écriture (%2$s)|%1$d anciennes copies de fichiers, lisibles par leur adresse, n’ont pas pu être rangées : supprimez-les ou vérifiez les droits d’écriture (%2$s)',
+	'65e702ba' => 'Une mise à jour est déjà en cours. Attends qu’elle se termine, puis recharge la page.',
 ];

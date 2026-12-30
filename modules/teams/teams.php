@@ -154,14 +154,19 @@ class Teams extends Module
 										->join_lang('nf_teams_lang tl', 'team_id', 't.team_id')
 										->get();
 
-		$groups = [];
+		$groups = $joueurs = [];
+
+		foreach ((array) $this->db()->select('tu.team_id', 'tu.user_id')->from('nf_teams_users tu')->join('nf_user u', 'tu.user_id = u.id', 'INNER')->where('u.deleted', FALSE)->get(FALSE) as $joueur)
+		{
+			$joueurs[(int) $joueur['team_id']][] = (int) $joueur['user_id'];
+		}
 
 		foreach ($teams as $team)
 		{
 			$groups[$team['team_id']] = [
 				'name'  => $team['name'],
 				'title' => $team['title'],
-				'users' => $this->db()->select('u.id')->from('nf_teams_users tu')->join('nf_user u', 'tu.user_id = u.id', 'INNER')->where('tu.team_id', $team['team_id'])->where('u.deleted', FALSE)->get()
+				'users' => $joueurs[(int) $team['team_id']] ?? []
 			];
 		}
 

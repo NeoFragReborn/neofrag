@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Recruits\Controllers;
 
+use NF\Modules\Recruits\Lib\Offre;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Index extends Controller_Module
@@ -17,7 +18,7 @@ class Index extends Controller_Module
 
 		foreach ($recruits as $recruit)
 		{
-			if (($recruit['closed'] || ($recruit['candidacies_accepted'] >= $recruit['size']) || ($recruit['date_end'] && strtotime($recruit['date_end']) < time())) && !$this->config->recruits_hide_unavailable)
+			if (Offre::indisponible($recruit) && !$this->config->recruits_hide_unavailable)
 			{
 				$panels->append($this	->panel()
 										->heading($this->no_translate(nf_texte($recruit['title'])), $recruit['icon'] ?: 'fas fa-bullhorn') // titre saisi en base, échappé (audit du 2026-11-02)
@@ -78,7 +79,7 @@ class Index extends Controller_Module
 
 		$this->title($title);
 
-		if (($this->access('recruits', 'recruit_postulate', $recruit_id)) && (!$date_end || strtotime($date_end) > time()))
+		if (($this->access('recruits', 'recruit_postulate', $recruit_id)) && !Offre::expiree($date_end))
 		{
 			if ($candidacy = $this->model()->postulated($this->user->id, $recruit_id, $title))
 			{
@@ -181,7 +182,7 @@ class Index extends Controller_Module
 		}
 		else
 		{
-			if ($candidacies_accepted < $size && $closed == FALSE && (!$date_end || strtotime($date_end) > time()))
+			if ($candidacies_accepted < $size && $closed == FALSE && !Offre::expiree($date_end))
 			{
 				$custom_fields = $this->model()->get_fields($recruit_id);
 				$custom_rules  = [];
@@ -215,7 +216,7 @@ class Index extends Controller_Module
 							],
 							'date_of_birth' => [
 								'label' => $this->lang('Date de naissance'),
-								'value' => $this->user->date_of_birth,
+								'value' => $this->user() ? (string) $this->user->profile()->date_of_birth?->sql() : '', // sur le profil, pas sur le compte
 								'type'  => 'date',
 								'check' => function($value){
 									if ($value && strtotime($value) > strtotime(date('Y-m-d')))
@@ -254,7 +255,7 @@ class Index extends Controller_Module
 					}
 
 					$candidacy_id = $this->model()->send_candidacy(	$recruit_id,
-																	$this->user->id,
+																	(int) $this->user->id ?: NULL, // un visiteur n'a pas de compte : 0 est refusé par la base
 																	mb_substr((string) $this->user->username, 0, 60) ?: $post['pseudo'],
 																	$this->user->email    ?: $post['email'],
 																	$post['date_of_birth'],
@@ -271,7 +272,7 @@ class Index extends Controller_Module
 				}
 				else if ($candidacy_id)
 				{
-					if ($this->config->recruits_alert && $this->user->id)
+					if ($this->config->recruits_alert)
 					{
 						$users =  $this->db	->select('*')
 											->from('nf_user')
@@ -287,7 +288,7 @@ class Index extends Controller_Module
 							}
 						}
 
-						$this->_prevenir_les_decideurs(array_map(static fn (array $user): int => (int) $user['id'], $recipients), (int) $candidacy_id, $title);
+						$this->_prevenir_les_decideurs(array_map(static fn (array $user): int => (int) $user['id'], $recipients), (int) $candidacy_id, $title, nf_texte_brut($this->user->username ?: $post['pseudo']));
 					}
 
 					notify($this->lang('Candidature envoyée avec succès'));
@@ -338,7 +339,7 @@ class Index extends Controller_Module
 									]))
 					)
 					->append($this	->panel()
-									->heading('Ma candidature', 'fab fa-black-tie')
+									->heading($this->lang('Ma candidature'), 'fab fa-black-tie')
 									->body($this->view('candidacy', [
 										'candidacy_id'  => $candidacy_id,
 										'custom'        => $this->model()->get_candidacy_custom($candidacy_id),
@@ -368,16 +369,17 @@ class Index extends Controller_Module
 	/**
 	 * Une candidature vient d'arriver : ceux qui en décident reçoivent un message du candidat dans la messagerie, ou, s'il n'a
 	 * pas le droit d'y écrire (rôle, sanction) ou qu'elle est absente, un avis du site. Postuler ouvrait autant de
-	 * conversations privées que de décideurs à un membre qui ne pouvait pas en créer (2026-12-29).
+	 * conversations privées que de décideurs à un membre qui ne pouvait pas en créer (2026-12-29). Un visiteur n'a pas de
+	 * messagerie : toujours un avis du site.
 	 *
 	 * @param list<int> $decideurs
 	 */
-	private function _prevenir_les_decideurs(array $decideurs, int $candidacy_id, string $title): void
+	private function _prevenir_les_decideurs(array $decideurs, int $candidacy_id, string $title, string $nom): void
 	{
 		$candidat = (int) $this->user->id;
 		$adresse  = 'admin/recruits/candidacy/'.$candidacy_id.'/'.url_title($title);
 		$talks    = $this->module('talks');
-		$modele   = $talks instanceof \NF\NeoFrag\Addons\Module && $talks->is_enabled()
+		$modele   = $candidat && $talks instanceof \NF\NeoFrag\Addons\Module && $talks->is_enabled()
 			&& $this->access('talks', 'create_conversation') && !$this->moderation->is_blocked_for($candidat, 'talks.create_conversation')
 			? $talks->model('talks')
 			: NULL;
@@ -397,7 +399,7 @@ class Index extends Controller_Module
 
 					$envoye = $modele->send_message($talk_id, $candidat, nf_texte_depuis_html(
 						'<p>'.$this->lang('Message automatique.').'</p><p>'
-						.$this->lang('Une nouvelle candidature vient d\'être déposée par %s.', nf_texte($this->user->username)).'</p><p>'
+						.$this->lang('Une nouvelle candidature vient d\'être déposée par %s.', nf_texte($nom)).'</p><p>'
 						.$this->lang('Pour la visualiser, <a href="%s">cliquer ici</a>.', nf_texte(absolute_url($adresse))).'</p>'
 					));
 
@@ -408,7 +410,7 @@ class Index extends Controller_Module
 				}
 				else if (($notifications = $this->module('notifications')) instanceof \NF\Modules\Notifications\Notifications)
 				{
-					$notifications->push($decideur, 'recruits-candidacy', (string) $this->lang('Une nouvelle candidature vient d\'être déposée par %s.', $this->user->username), $adresse, $candidat);
+					$notifications->push($decideur, 'recruits-candidacy', (string) $this->lang('Une nouvelle candidature vient d\'être déposée par %s.', $nom), $adresse, $candidat ?: NULL);
 				}
 			}
 			catch (\Throwable $e)

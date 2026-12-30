@@ -30,7 +30,7 @@
 	</div>
 	<?php endif ?>
 
-	<form id="moderation-report-form">
+	<form id="moderation-report-form" data-limite="<?php echo (int) $this->config->nf_moderation_report_rate_limit_per_hour ?: 5 ?>">
 		<input type="hidden" name="target_type" value="<?php echo nf_texte($target_type) ?>" />
 		<input type="hidden" name="target_id" value="<?php echo nf_texte($target_id) ?>" />
 		<input type="hidden" name="url" value="<?php echo nf_texte($url) ?>" />
@@ -85,54 +85,3 @@
 	<button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?php echo $this->lang('Annuler') ?></button>
 	<button type="button" class="btn btn-primary" id="moderation-report-submit"><?php echo \icon('fas fa-flag').' '.$this->lang('Envoyer le signalement') ?></button>
 </div>
-
-<script<?php echo nf_nonce_attr() ?>>
-(function(){
-	var $form = document.getElementById('moderation-report-form');
-	var $btn = document.getElementById('moderation-report-submit');
-	var $result = document.getElementById('moderation-report-result');
-	if (!$btn || !$form) return;
-
-	$btn.addEventListener('click', function(){
-		var fd = new FormData($form);
-		if (!fd.get('reason')) {
-			$result.style.display = 'block';
-			$result.innerHTML = '<div class="alert alert-warning"><?php echo addslashes($this->lang('Choisis une raison.')) ?></div>';
-			return;
-		}
-		$btn.disabled = true;
-		$btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <?php echo addslashes($this->lang('Envoi…')) ?>';
-
-		fetch('<?php echo \url('ajax/moderation/report') ?>', { method: 'POST', body: fd, credentials: 'same-origin' })
-			.then(function(r){ return r.json(); })
-			.then(function(data){
-				$result.style.display = 'block';
-				if (data.ok && data.duplicate) {
-					$result.innerHTML = '<div class="alert alert-info"><i class="fas fa-info-circle"></i> <?php echo addslashes($this->lang('Tu as déjà signalé ce contenu : un modérateur va l’examiner.')) ?></div>';
-					setTimeout(function(){ document.querySelectorAll('.modal.show').forEach(function(m){ bootstrap.Modal.getOrCreateInstance(m).hide(); }); }, 2500);
-				} else if (data.ok) {
-					$result.innerHTML = '<div class="alert alert-success"><i class="fas fa-check"></i> <?php echo addslashes($this->lang('Signalement envoyé. Un modérateur va l\'examiner.')) ?></div>';
-					setTimeout(function(){ document.querySelectorAll('.modal.show').forEach(function(m){ bootstrap.Modal.getOrCreateInstance(m).hide(); }); }, 1500);
-				} else if (data.error === 'rate_limit_or_dup') {
-					$result.innerHTML = '<div class="alert alert-warning"><?php echo addslashes($this->lang('Limite atteinte : tu peux signaler %d contenus par heure.', (int) $this->config->nf_moderation_report_rate_limit_per_hour ?: 5)) ?></div>';
-					$btn.disabled = false;
-					$btn.innerHTML = '<i class="fas fa-flag"></i> <?php echo addslashes($this->lang('Envoyer le signalement')) ?>';
-				} else if (data.error === 'context_required') {
-					$result.innerHTML = '<div class="alert alert-warning"><?php echo addslashes($this->lang('Contexte requis : décris où trouver le contenu (15 caractères minimum).')) ?></div>';
-					$btn.disabled = false;
-					$btn.innerHTML = '<i class="fas fa-flag"></i> <?php echo addslashes($this->lang('Envoyer le signalement')) ?>';
-				} else {
-					$result.innerHTML = '<div class="alert alert-danger"><?php echo addslashes($this->lang('Erreur lors de l\'envoi.')) ?></div>';
-					$btn.disabled = false;
-					$btn.innerHTML = '<i class="fas fa-flag"></i> <?php echo addslashes($this->lang('Envoyer le signalement')) ?>';
-				}
-			})
-			.catch(function(){
-				$result.style.display = 'block';
-				$result.innerHTML = '<div class="alert alert-danger"><?php echo addslashes($this->lang('Erreur réseau.')) ?></div>';
-				$btn.disabled = false;
-				$btn.innerHTML = '<i class="fas fa-flag"></i> <?php echo addslashes($this->lang('Envoyer le signalement')) ?>';
-			});
-	});
-})();
-</script>

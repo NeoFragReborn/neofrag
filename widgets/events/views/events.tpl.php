@@ -21,7 +21,7 @@
 					<?php echo $this->module('events')->model('matches')->display_scores($match['scores'], $color) ?>
 					<span class="<?php echo $color ?>"><?php echo $match['scores'][0] ?>:<?php echo $match['scores'][1] ?></span>
 				<?php else: ?>
-					<i><?php echo $this->lang('À jouer') ?></i>
+					<i><?php echo strtotime($event['date_end'] ?: $event['date']) >= time() ? $this->lang('À jouer') : $this->lang('Score à venir') ?></i>
 				<?php endif ?>
 			</div>
 		<?php else: ?>

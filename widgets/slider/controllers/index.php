@@ -18,7 +18,7 @@ class Index extends Controller_Widget
 
 		// Le titre et la légende viennent de la table des traductions (m22, 2026-10-13) : la langue de la page, sinon
 		// le français, sinon la première écrite. Jointure GAUCHE : une vue sans aucune traduction garde son image.
-		if ($this->db->tables() && in_array('nf_slider_slides', $this->db->tables()))
+		if ($this->db->table_exists('nf_slider_slides'))
 		{
 			$slides = $this->db	->select('s.image_url', 'l.title', 'l.caption', 's.link', 's.active')
 								->from('nf_slider_slides s')

@@ -106,4 +106,7 @@ return [
 	'582b5add' => 'A payment needs checking',
 	'e87132c0' => 'Dispute won: the days taken back are to be returned',
 	'32277a5c' => 'In Stripe, create a webhook on <code>%s</code> for the events <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>charge.refunded</code>, <code>charge.dispute.created</code> and <code>charge.dispute.closed</code>, and paste its signing secret here.',
+	'13bad532' => 'An instalment was refunded or disputed',
+	'b837f6be' => 'A membership instalment was refunded or disputed: please check it.',
+	'f90877b9' => 'of which %s refunded',
 ];

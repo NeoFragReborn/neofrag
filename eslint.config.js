@@ -82,7 +82,6 @@ module.exports = [
                  * déclarer ici est ce qui permet à `no-undef` de rester une règle utile — sans
                  * elles, quarante signalements légitimes noieraient les vrais.
                  */
-                confirm_deletion: 'readonly',   // js/delete.js
                 form:             'readonly',   // js/form.js
                 modal:            'readonly',   // js/modal.js
                 NeoFrag:          'readonly',

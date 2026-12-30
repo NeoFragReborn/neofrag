@@ -131,6 +131,7 @@ class Admin extends Controller_Module
 			$raison  = match (TRUE) {
 				$p['status'] === 'refunded' => $this->lang('Remboursé'),
 				$p['status'] === 'disputed' => $this->lang('Contesté par le payeur'),
+				$p['status'] === 'partial'  => $this->lang('Une échéance a été remboursée ou contestée'),
 				$p['reason'] === 'units'    => $this->lang('Payé, mais le lot ne contenait rien'),
 				$p['reason'] === 'won'      => $this->lang('Contestation gagnée : les jours retirés sont à rendre'),
 				$p['reason'] === 'site'     => $this->lang('Payé sous une ancienne adresse du site'),
@@ -154,7 +155,8 @@ class Admin extends Controller_Module
 			$corps .= '<tr>'
 				.'<td>'.nf_date($p['created_at']).'<br><small class="text-muted">'.nf_texte($this->_origine((string) $p['source'])).' <code>'.nf_texte($p['event_id']).'</code></small></td>'
 				.'<td>'.$raison.($p['username'] ? '<br><small class="text-muted">'.nf_texte($p['username']).'</small>' : '').'</td>'
-				.'<td>'.$contenu.($p['amount_cents'] !== NULL ? '<br><small class="text-muted">'.number_format((int) $p['amount_cents'] / 100, 2).' '.nf_texte(strtoupper((string) $p['currency'])).'</small>' : '').'</td>'
+				.'<td>'.$contenu.($p['amount_cents'] !== NULL ? '<br><small class="text-muted">'.number_format((int) $p['amount_cents'] / 100, 2).' '.nf_texte(strtoupper((string) $p['currency'])).'</small>' : '')
+					.($p['status'] === 'partial' && (int) $p['refunded_cents'] > 0 ? '<br><small class="text-danger">'.$this->lang('dont %s remboursés', number_format((int) $p['refunded_cents'] / 100, 2).' '.nf_texte(strtoupper((string) $p['currency']))).'</small>' : '').'</td>'
 				.'<td class="text-end">'.$geste.' <a class="btn btn-sm btn-outline-secondary mt-1" href="'.$this->csrf_url('admin/payments/review/close/'.$id).'">'.$this->lang('Classer').'</a></td>'
 				.'</tr>';
 		}

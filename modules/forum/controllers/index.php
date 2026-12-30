@@ -252,10 +252,18 @@ class Index extends Controller_Module
 			}
 		}
 
+		$solution_ici = $solution !== NULL;
+
 		// La solution peut être sur une autre page que celle affichée : on va la chercher.
 		if ($solution_id && !$solution)
 		{
 			$solution = $this->db->select('message_id', 'user_id', 'message')->from('nf_forum_messages')->where('message_id', (int) $solution_id)->where('deleted_at', NULL)->row() ?: NULL;
+
+			// Celle d'un auteur sous shadow ban ne se cite pas à qui ne la voit pas dans le fil.
+			if ($solution && in_array((int) $solution['user_id'], $this->moderation->auteurs_masques(), TRUE))
+			{
+				$solution = NULL;
+			}
 		}
 
 		$this	->title($title)
@@ -265,7 +273,11 @@ class Index extends Controller_Module
 
 		$last_message_read = NULL;
 
-		$is_last_page = $nb_messages <= $this->module->pagination->get_items_per_page() || $this->module->pagination->get_page() == ceil($nb_messages / $this->module->pagination->get_items_per_page());
+		// La dernière page porte le formulaire de réponse.
+		$par_page      = (int) $this->module->pagination->get_items_per_page();
+		$derniere_page = $par_page > 0 ? max(1, (int) ceil($nb_messages / $par_page)) : 1;
+		$is_last_page  = $derniere_page === 1 || (int) $this->module->pagination->get_page() === $derniere_page;
+		$page_reponse  = 'forum/topic/'.$topic_id.'/'.url_title($title).($derniere_page > 1 ? '/page/'.$derniere_page : '');
 
 		if ($this->user())
 		{
@@ -304,9 +316,18 @@ class Index extends Controller_Module
 
 				if ($is_last_page)
 				{
-					$this->model()->get_topics($forum_id);
+					$this->_modele_forum()->marquer_lu_si_tout_lu((int) $forum_id);
 				}
 			}
+
+			// Le membre voit ces messages : les mentions qui le citent sont lues. À chaque ouverture, même du sujet déjà lu : une
+			// modification peut l'avoir cité depuis. Un message supprimé ne montre rien.
+			$vus = array_filter([$topic, ...$messages], static fn (array $m): bool => $m['message'] !== NULL);
+			$this->_modele_forum()->mentions_vues((int) $this->user->id, array_column($vus, 'message_id'));
+
+			// Pour l'affichage seulement, la vue et la lecture étant comptées plus haut : ce qui précède son inscription n'est
+			// pas « non lu » pour un membre.
+			$last_message_read = max((int) $last_message_read, $this->_modele_forum()->inscrit_le());
 		}
 
 		$gauche = '<a class="btn btn-light" href="'.url($this->url->back() ?: 'forum/'.$forum_id.'/'.url_title($forum_title)).'">'.$this->lang('Retour').'</a>';
@@ -319,14 +340,7 @@ class Index extends Controller_Module
 
 		if (!$is_locked && $this->access('forum', 'category_write', $category_id))
 		{
-			$page = '';
-
-			if ($nb_messages > $this->module->pagination->get_items_per_page() && $this->module->pagination->get_page() != ($last_page = ceil($nb_messages / $this->module->pagination->get_items_per_page())))
-			{
-				$page = url('forum/topic/'.$topic_id.'/'.url_title($title).'/page/'.$last_page);
-			}
-
-			$droite .= '<a class="btn btn-primary" href="'.$page.'#reply">'.$this->lang('Répondre').'</a>';
+			$droite .= '<a class="btn btn-primary" href="'.($is_last_page ? '' : url($page_reponse)).'#reply">'.$this->lang('Répondre').'</a>';
 		}
 
 		if (($this->user() && $topic['user_id'] == $this->user->id) || $this->access('forum', 'category_delete', $category_id))
@@ -370,6 +384,11 @@ class Index extends Controller_Module
 			$droite .= '<a class="btn btn-light" href="'.url('admin/forum/topic/merge/'.$topic_id.'/'.url_title($title)).'" data-bs-toggle="tooltip" title="'.$this->lang('Fusionner avec un autre sujet').'">'.icon('fas fa-compress-arrows-alt').'</a>';
 		}
 
+		if ($this->module instanceof \NF\Modules\Forum\Forum)
+		{
+			$this->module->precharger_fil([$topic, ...$messages]);
+		}
+
 		$panels = $this->array;
 
 		if ($is_locked)
@@ -388,7 +407,8 @@ class Index extends Controller_Module
 									'last_message_read' => $last_message_read,
 									'is_subscribed'     => $this->user() ? $this->model()->is_subscribed($topic_id, $this->user->id) : FALSE,
 									'prefixe'           => $prefixes[(int) $prefix_id] ?? NULL,
-									'solution'          => $solution
+									'solution'          => $solution,
+									'solution_ici'      => $solution_ici
 								])), FALSE));
 
 		$actions = $this->panel()
@@ -404,6 +424,8 @@ class Index extends Controller_Module
 										'category_id'       => $category_id,
 										'topic_id'          => $topic_id,
 										'title'             => $title,
+										'ouverture_id'      => (int) $topic['message_id'],
+										'page_reponse'      => $page_reponse,
 										'nb_users'          => $nb_users,
 										'nb_messages'       => $nb_messages,
 										'messages'          => $messages,
@@ -417,13 +439,17 @@ class Index extends Controller_Module
 
 		$panels->append($actions);
 
-		if ($is_last_page && $this->access('forum', 'category_write', $category_id) && !$is_locked
+		// Le sujet a pu gagner une page pendant que la réponse s'écrivait : envoyée depuis l'ancienne dernière page, elle se
+		// perdait sans un mot.
+		$repondre = ($is_last_page || ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') && $this->access('forum', 'category_write', $category_id) && !$is_locked;
+
+		if ($repondre
 			&& ($bloque = $this->moderation->is_blocked_for((int) $this->user->id, 'forum.message_post')))
 		{
 			// Une sanction qui ferme le forum : à la place du formulaire de réponse, ce qu'elle interdit et jusqu'à quand.
 			$panels->append($this->moderation->panneau($bloque, (string) $this->lang('Répondre au sujet'), 'far fa-file-alt'));
 		}
-		else if ($is_last_page && $this->access('forum', 'category_write', $category_id) && !$is_locked)
+		else if ($repondre)
 		{
 			$fichiers = !$this->moderation->is_blocked_for((int) $this->user->id, 'forum.message_attach');
 
@@ -470,14 +496,7 @@ class Index extends Controller_Module
 
 					//notify('success', $this->lang('Réponse ajoutée avec succès'));
 
-					$page = '';
-
-					if (++$nb_messages > $this->module->pagination->get_items_per_page())
-					{
-						$page = '/page/'.ceil($nb_messages / $this->module->pagination->get_items_per_page());
-					}
-
-					redirect('forum/topic/'.$topic_id.'/'.url_title($title).$page.'#'.$message_id);
+					redirect(\NF\Modules\Forum\Lib\Forum_Adresse::message((int) $topic_id, (string) $title, (int) $message_id));
 				}
 			}
 
@@ -492,9 +511,10 @@ class Index extends Controller_Module
 			$panels->append($this	->panel()
 									->heading('<a name="reply"></a>'.$this->lang('Répondre au sujet'), 'far fa-file-alt')
 									->body($this->view('new', [
-										'form_id'  => $this->form()->token(),
-										'post'     => $refus ? $post : NULL,
-										'fichiers' => $fichiers
+										'form_id'   => $this->form()->token(),
+										'post'      => $refus ? $post : NULL,
+										'fichiers'  => $fichiers,
+										'repond_a'  => (int) ($_GET['reply_to'] ?? 0)
 									]), FALSE));
 		}
 
@@ -526,45 +546,21 @@ class Index extends Controller_Module
 		redirect('forum/topic/'.$topic_id.'/'.url_title($title));
 	}
 
-	public function _search()
+	/** Les résultats de la page demandée, et leur total (le checker). */
+	public function _search($filtres, $results, $total)
 	{
-		$query     = trim((string)($_GET['q']      ?? ''));
-		$forum_id  = !empty($_GET['forum'])  ? (int)$_GET['forum']           : NULL;
-		$author    = !empty($_GET['author']) ? trim((string)$_GET['author']) : NULL;
-		$date_from = !empty($_GET['from'])   ? trim((string)$_GET['from'])   : NULL;
-		$date_to   = !empty($_GET['to'])     ? trim((string)$_GET['to'])     : NULL;
-		$sort      = in_array($_GET['sort'] ?? '', ['relevance', 'date_desc', 'date_asc']) ? $_GET['sort'] : 'relevance';
-
 		$this	->title($this->lang('Recherche dans le forum'))
 				->breadcrumb($this->lang('Forum'), 'forum')
 				->breadcrumb($this->lang('Recherche'));
 
-		$results = [];
-		$too_short = FALSE;
-
-		if ($query !== '')
-		{
-			if (strlen($query) < 3)
-			{
-				$too_short = TRUE;
-			}
-			else
-			{
-				$results = $this->model()->search_fulltext($query, $forum_id, $author, $date_from, $date_to, $sort);
-			}
-		}
-
-		return $this->view('search/forum', [
-			'query'     => $query,
-			'forum_id'  => $forum_id,
-			'author'    => $author,
-			'date_from' => $date_from,
-			'date_to'   => $date_to,
-			'sort'      => $sort,
+		return $this->view('search/forum', $filtres + [
 			'results'   => $results,
-			'too_short' => $too_short,
+			'total'     => $total,
+			// Les mots cherchés, coupés comme la recherche les coupe : « l'équipe » marque « équipe ».
+			'mots'      => array_filter(preg_split('/[^\p{L}\p{N}_]+/u', $filtres['query']) ?: [], static fn (string $mot): bool => mb_strlen($mot) >= 3),
+			'too_short' => $filtres['query'] !== '' && mb_strlen($filtres['query']) < 3,
 			'forums'    => $this->model()->get_categories_list()
-		]);
+		]).$this->module->pagination->get_pagination();
 	}
 
 	public function _subscriptions($subscriptions)
@@ -760,7 +756,8 @@ class Index extends Controller_Module
 
 			//notify('success', $this->lang('Message modifié avec succès'));
 
-			redirect('forum/topic/'.$topic_id.'/'.url_title($is_topic ? $post['title'] : $title));
+			// Retour au message modifié, où qu'il soit dans le sujet.
+			redirect($is_topic ? 'forum/topic/'.$topic_id.'/'.url_title($post['title']) : \NF\Modules\Forum\Lib\Forum_Adresse::message((int) $topic_id, (string) $title, (int) $message_id));
 		}
 		else if ($refus)
 		{
@@ -851,15 +848,7 @@ class Index extends Controller_Module
 			}
 			else
 			{
-				$nb_messages = $this->db()->from('nf_forum_messages')->where('topic_id', $topic_id)->count() - 1;
-
-				$page = '';
-
-				if ($nb_messages > $this->config->forum_messages_per_page)
-				{
-					$page = '/page/'.ceil($nb_messages / $this->config->forum_messages_per_page);
-				}
-
+				// Retour au message qui précédait, sur sa page à lui : c'était toujours la dernière du sujet.
 				$last_message_id = $this->db()	->select('message_id')
 												->from('nf_forum_messages')
 												->where('topic_id',     $topic_id)
@@ -867,7 +856,7 @@ class Index extends Controller_Module
 												->order_by('message_id DESC')
 												->row();
 
-				redirect('forum/topic/'.$topic_id.'/'.url_title($title).$page.'#'.$last_message_id);
+				redirect(\NF\Modules\Forum\Lib\Forum_Adresse::message((int) $topic_id, (string) $title, (int) $last_message_id));
 			}
 
 			return 'OK';
@@ -946,7 +935,7 @@ class Index extends Controller_Module
 			notify($nouvelle ? $this->lang('Réponse marquée comme solution.') : $this->lang('Solution retirée.'));
 		}
 
-		redirect($adresse.'#'.(int) $message['message_id']);
+		redirect(\NF\Modules\Forum\Lib\Forum_Adresse::message((int) $message['topic_id'], (string) $message['title'], (int) $message['message_id']));
 	}
 
 	/** Les pastilles de préfixes au-dessus des listes d'un forum : « Tous », puis chaque préfixe. */

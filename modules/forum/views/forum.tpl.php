@@ -28,7 +28,7 @@
 			</td>
 			<td>
 				<?php if ($topic['count_messages']): ?>
-				<div><a href="<?php echo url('forum/topic/'.$topic['topic_id'].'/'.url_title($topic['title']).($topic['count_messages'] > $this->config->forum_messages_per_page ? '/page/'.ceil($topic['count_messages'] / $this->config->forum_messages_per_page) : '').'#'.$topic['last_message_id']) ?>"><?php echo icon('far fa-comment').' '.nf_texte(strip_tags(str_replace('<br />', ' ', bbcode($topic['message']))), 35) ?></a></div>
+				<div><a href="<?php echo url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int) $topic['topic_id'], (string) $topic['title'], (int) $topic['last_message_id'])) ?>"><?php echo icon('far fa-comment').' '.nf_texte(strip_tags(str_replace('<br />', ' ', bbcode($topic['message']))), 35) ?></a></div>
 				<div><small><?php echo icon('fas fa-user').' '.($topic['last_user_id'] ? $this->user->link($topic['last_user_id'], $topic['last_username']) : $this->output->module()->auteur_sans_compte($topic['last_identity_name'] ?? NULL)).' '.icon('far fa-clock').' '.time_span($topic['last_message_date']) ?></small></div>
 				<?php else: ?>
 					<?php echo $this->lang('Pas de réponse') ?>

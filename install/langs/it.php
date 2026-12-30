@@ -142,6 +142,7 @@ return [
 	'ebb1499b' => 'Estensione curl assente.',
 	'24f223cf' => 'Risposta troppo grande (> %d byte).',
 	'1fbf7090' => 'errore di rete',
+	'5c90f4d5' => 'Il download è troppo lento o si è interrotto lungo il percorso. Riprova un po’ più tardi.',
 	'1260b4ec' => 'Archivio illeggibile.',
 	'd30ec322' => 'Voce d\'archivio non sicura: %s',
 	'59251bc0' => 'Voce esterna all\'addon: %s',

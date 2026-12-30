@@ -61,7 +61,8 @@ switched on — and then reads in five tabs: *Overview* (alerts, site health, st
 *Files* (the installation compared with the published release). The page comes back to the tab you were on;
 an address like `admin/monitoring#diagnostic` opens the right one.
 
-Every update through the button first takes a full **backup** of the site, database included. The site
+Every update through the button takes a full **backup** of the site, database included, once the package is downloaded and
+checked and before any file is written. The site
 always keeps the **five most recent**; the others remove themselves after **thirty days**, and never more than
 **ten** remain. Download the one you want to keep longer.
 
@@ -180,12 +181,14 @@ not consent to it —; Ko-fi and TipeeeStream donors who chose to, do. The total
 made in the campaign's currency, and shows next to it what came in another one. To try
 without real money: the *sandbox* boxes for HelloAsso and PayPal.
 
-A donation **refunded** in full on HelloAsso or PayPal no longer counts. A donation deleted here does not come back, even
+A donation **refunded** on HelloAsso or PayPal only counts for what is left of it; Ko-fi and TipeeeStream tell the site
+nothing about it: enter the refunded amount in the donation's form, as for a donation entered by hand. A donation deleted here does not come back, even
 if the service sends it again. Only HelloAsso orders placed since the service was linked count. A membership paid with an
 address that belongs to no member waits in *Monetization → Payments*, **“Payments to check”** card, where the
 administration picks the member. The same card shows Stripe payments that were refunded or disputed — the site takes
 nothing back on its own. The button that removes the days takes off what is left of the period this payment covered: a
-period already over removes nothing, and the member's other payments are untouched.
+period already over removes nothing, and the member's other payments are untouched. A refunded or disputed HelloAsso membership
+instalment shows up there too, with its amount.
 
 ## Essential settings
 

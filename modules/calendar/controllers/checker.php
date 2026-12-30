@@ -17,17 +17,17 @@ class Checker extends Module_Checker
 		return [$events];
 	}
 
-	public function _past()
+	public function _past($page = '')
 	{
-		$events = NeoFrag()->db	->select('e.*', 'u.username', 'u.id AS user_id')
+		$events = $this->db()	->select('e.*', 'u.username', 'u.id AS user_id')
 								->from('nf_calendar_events e')
 								->join('nf_user u', 'e.user_id = u.id', 'LEFT')
 								->where('e.published', '1')
 								->where('e.start_at <', date('Y-m-d 00:00:00'))
-								->order_by('e.start_at DESC')
-								->limit(50)
-								->get();
-		return [$events];
+								->order_by('e.start_at DESC', 'e.id DESC');
+
+		// Par pages : seuls les cinquante derniers se lisaient, sans le dire.
+		return [$this->module->pagination->fix_items_per_page(25)->get_requete($events, $page)];
 	}
 
 	public function _event($event_id, $title)

@@ -147,15 +147,15 @@ document.addEventListener('DOMContentLoaded', function () {
 	etape(function () {
 		scriptsCharges = [];
 
-		return modal.exec(function (d) { return d; })({ js: ['/src/js/help.js'] }).then(function () {
-			NFTest.verifie('un script nouveau est chargé', ['/src/js/help.js'], scriptsCharges);
+		return modal.exec(function (d) { return d; })({ js: ['/src/js/table2.js'] }).then(function () {
+			NFTest.verifie('un script nouveau est chargé', ['/src/js/table2.js'], scriptsCharges);
 		});
 	});
 
 	etape(function () {
 		scriptsCharges = [];
 
-		return modal.exec(function (d) { return d; })({ js: ['/src/js/help.js'] }).then(function () {
+		return modal.exec(function (d) { return d; })({ js: ['/src/js/table2.js'] }).then(function () {
 			NFTest.verifie('le même script n\'est pas rechargé à la réponse suivante',
 				0, scriptsCharges.length);
 		});

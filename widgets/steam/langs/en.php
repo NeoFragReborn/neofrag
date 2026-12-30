@@ -23,4 +23,5 @@ return [
 	'126e0dff' => 'in game',
 	'2383808d' => 'View group',
 	'a0b50860' => 'Shows the number of members, online presence and activity of a Steam group.',
+	'86058508' => 'e.g. %s or %s',
 ];

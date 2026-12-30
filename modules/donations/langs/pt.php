@@ -112,4 +112,10 @@ return [
 	'a3c8bf58' => 'Uma doação feita num destes serviços regista-se sozinha na campanha escolhida, uma única vez. Os doadores não aparecem publicamente, exceto os do Ko-fi e do TipeeeStream que o quiseram; o total conta todas as doações na moeda da campanha e mostra as outras ao lado.',
 	'4c10c061' => 'Para que as suas doações se registem sozinhas, define no PayPal o endereço de notificação (IPN) %s e preenche também o e-mail PayPal acima.',
 	'91c66ef4' => 'Um montante acima de zero.',
+	'e9edd714' => 'Montante reembolsado',
+	'32f3a463' => 'Reembolsado em parte',
+	'd0b8526f' => '%s reembolsados',
+	'54014997' => 'Um montante reembolsado entre zero e o montante do donativo.',
+	'642cc1a2' => '%s já reembolsados pelo serviço: o site desconta-os sozinho. Mantém aqui o montante do donativo original.',
+	'c182f378' => 'O reembolso já está descontado: mantém o montante do donativo original.',
 ];

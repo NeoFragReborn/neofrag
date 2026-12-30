@@ -29,8 +29,8 @@ class Index extends Controller_Widget
 		// Mes conversations et les salons à rejoindre, par le modèle de la messagerie : le widget refaisait ces requêtes à sa
 		// manière, et comptait le salon de l'équipe et les messages d'un membre masqué (2026-12-29).
 		$modele        = $this->_messagerie();
-		$conversations = $modele ? $modele->get_my_conversations((int) $this->user->id) : [];
-		$publics       = $modele ? $modele->get_public_channels((int) $this->user->id, (bool) $this->access->effective_admin()) : [];
+		$conversations = $modele ? $modele->get_my_conversations((int) $this->user->id, FALSE) : [];
+		$publics       = $modele ? $modele->get_public_channels((int) $this->user->id, (bool) $this->access->effective_admin(), FALSE) : [];
 
 		$nb_conversations = count($conversations);
 		$total_unread     = (int) array_sum(array_column($conversations, 'unread_count'));

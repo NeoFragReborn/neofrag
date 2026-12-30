@@ -269,7 +269,8 @@ funcionalidad): una sanción de **todo el sitio** sigue a la cuenta de Discord v
 
 Una advertencia, una restricción, un shadow ban (debe seguir invisible) y la sanción de un solo módulo (el foro, los
 salones…) nunca pasan. Una sanción que espera su validación pasa cuando se valida. Levantada en el sitio, se levanta en
-Discord — el bot solo retira lo que puso (su motivo lleva «NeoFrag #número») o lo que venía de Discord. Vuelve a leer las
+Discord — el bot solo retira lo que puso (su motivo lleva «NeoFrag #número») o lo que venía de Discord. Un aislamiento se
+reconoce por su vencimiento: el que puso un moderador se queda, y si otro silencio del sitio sigue vigente, toma el suyo. Vuelve a leer las
 sanciones en curso al arrancar, y luego cada diez minutos: un vencimiento pasado mientras estaba parado se recupera.
 
 **De Discord al sitio** (*Comunicar al sitio las sanciones impuestas en Discord*, apagado por defecto): un baneo o una

@@ -31,4 +31,6 @@ return [
 	'2ba17245' => 'Counter-Strike 1.6, Half-Life 1, Day of Defeat, TFC, Ricochet… (vieux moteur Half-Life)',
 	'e93156de' => 'Affiche le statut, le nombre de joueurs, la carte et un bouton "Rejoindre" pour un serveur de jeu (Minecraft Java, Minecraft Bedrock, Source / GoldSource — CS2, GMod, ARMA, Rust, etc.).',
 	'556c3635' => 'Une adresse locale ou privée (localhost, 127.0.0.1, 192.168…, 10…) est refusée : le serveur doit être joignable sur Internet.',
+	'86058508' => 'ex. : %s ou %s',
+	'42493b44' => 'Protégé par VAC',
 ];

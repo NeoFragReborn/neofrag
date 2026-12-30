@@ -1,3 +1,4 @@
+<?php $total ??= 0; $mots ??= []; ?>
 <div class="card mb-3">
 	<div class="card-body">
 		<form method="get" action="<?php echo url('talks/search') ?>" class="nf-form-inline">
@@ -21,7 +22,7 @@
 	<?php else: ?>
 		<div class="card">
 			<div class="card-header">
-				<h6 class="m-0"><?php echo \icon('fas fa-search').' '.$this->lang('%d résultat|%d résultats', count($results), count($results)) ?></h6>
+				<h6 class="m-0"><?php echo \icon('fas fa-search').' '.$this->lang('%d résultat|%d résultats', $total, $total) ?></h6>
 			</div>
 			<div class="card-body">
 				<?php foreach ($results as $r): ?>
@@ -33,7 +34,7 @@
 								· <?php echo \time_span($r['date']) ?>
 							</small>
 						</div>
-						<div class="small text-muted"><?php echo highlight(nf_texte($r['message'], 200), preg_split('/\s+/', $query)) ?></div>
+						<div class="small text-muted"><?php echo highlight(nf_texte($r['message']), $mots, 200) ?></div>
 					</div>
 				<?php endforeach ?>
 			</div>

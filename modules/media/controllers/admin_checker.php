@@ -5,8 +5,6 @@ use NF\NeoFrag\Loadables\Controllers\Module_Checker;
 
 class Admin_Checker extends Module_Checker
 {
-	const SEARCH_CAP = 500;
-
 	public function index($page = '')
 	{
 		$filters = [
@@ -21,14 +19,13 @@ class Admin_Checker extends Module_Checker
 			'pdf'   => 'application/pdf'
 		];
 
-		$db = NeoFrag()->db	->select('m.*', 'u.username', 'UNIX_TIMESTAMP(m.created_at) AS ts')
+		$db = NeoFrag()->db	->select('m.id', 'm.filename', 'm.original_name', 'm.mime_type', 'm.size_bytes', 'm.width', 'm.height', 'm.title', 'u.username', 'UNIX_TIMESTAMP(m.created_at) AS ts')
 							->from('nf_media m')
 							->join('nf_user u', 'm.user_id = u.id', 'LEFT');
 
 		if ($filters['q'] !== '')
 		{
-			$like = '%'.$filters['q'].'%';
-			$db->where('m.original_name LIKE', $like, 'OR', 'm.title LIKE', $like);
+			$db->where(...nf_recherche($filters['q'], ['m.original_name', 'm.title']));
 		}
 
 		if ($filters['type'] !== '')
@@ -36,14 +33,13 @@ class Admin_Checker extends Module_Checker
 			$db->where('m.mime_type LIKE', $type_like[$filters['type']]);
 		}
 
-		$medias = $db->order_by('m.created_at DESC')->limit(self::SEARCH_CAP)->get();
+		$medias = $db->order_by('m.created_at DESC')->get();
 
 		// Stats globales (toute la bibliothèque), indépendantes du filtre courant.
 		$total_size  = (int)NeoFrag()->db->select('SUM(size_bytes)')->from('nf_media')->row();
 		$total_count = (int)NeoFrag()->db->select('COUNT(*)')->from('nf_media')->row();
 
 		$filters['matched'] = count($medias);
-		$filters['capped']  = $filters['matched'] >= self::SEARCH_CAP;
 		$filters['active']  = $filters['q'] !== '' || $filters['type'] !== '';
 
 		$filters['sort_cols'] = [

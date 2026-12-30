@@ -76,7 +76,7 @@ class Index extends Controller_Widget
 		}
 
 		// Migration MP → Talks unifié : on liste les talks privés de type direct/group
-		$conversations = $this->module('talks')->model()->get_my_conversations($this->user->id);
+		$conversations = $this->module('talks')->model()->get_my_conversations($this->user->id, FALSE);
 
 		// Filtre uniquement direct + group (pas les salons publics dans le widget MP)
 		$private = array_values(array_filter($conversations, function($c){

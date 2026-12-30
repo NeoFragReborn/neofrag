@@ -109,6 +109,20 @@ final class HelpersStringTest extends TestCase
     }
 
     // ── highlight() : l'extrait des résultats de recherche ────────────────────────────────
+
+    /** Coupé après ses balises, l'extrait finissait au milieu d'un `<br />` et avalait la suite de la page (2026-12-30). */
+    public function test_highlight_ne_coupe_ni_une_balise_ni_une_entite(): void
+    {
+        for ($n = 0; $n < 60; $n++) {
+            $sortie = highlight('soirée '.str_repeat('é', $n)." & R&D\n".str_repeat('mot ', 12)."\n".str_repeat('x', 40), ['soirée', 'amp', 'mot'], 80);
+            $reste  = str_replace(['<mark>', '</mark>', '<br />'], '', $sortie);
+
+            $this->assertDoesNotMatchRegularExpression('/[<>]/', $reste, "décalage {$n}");
+            $this->assertDoesNotMatchRegularExpression('/&(?!#?\w+;)/', $reste, "décalage {$n}");
+            $this->assertTrue(mb_check_encoding($sortie, 'UTF-8'));
+            $this->assertStringStartsWith('<mark>soirée</mark>', $sortie);
+        }
+    }
     //
     // Cette fonction rendait une page 404 au visiteur. `substr($texte, strpos($texte, '<mark>'))`
     // lève une TypeError en PHP 8 dès que `strpos` rend FALSE, le dispatcher l'attrape et sert une
@@ -227,6 +241,25 @@ final class HelpersStringTest extends TestCase
         $this->assertSame(['Zo&eacute;', 'Zoé'], nf_ecritures('Zo&eacute;'));
         $this->assertSame(['Ada'], nf_ecritures('Ada'));
         $this->assertSame(['a &lt;b&gt;'], nf_ecritures('a <b>'), 'une balise ne revient jamais en clair');
+    }
+
+    public function test_nf_recherche_looks_for_every_way_a_word_is_stored(): void
+    {
+        $this->assertSame(['t LIKE', '%&eacute;t&eacute;%', 'OR', 't LIKE', '%été%'], nf_recherche('été', ['t']));
+        $this->assertSame(['t LIKE', '%R&amp;D%', 'OR', 't LIKE', '%R&D%'], nf_recherche('R&D', ['t']));
+        // Jamais d'opérateur à la fin : un « OR » de trop élargirait le filtre suivant.
+        $this->assertSame(['a LIKE', '%mot%', 'OR', 'b LIKE', '%mot%'], nf_recherche('mot', ['a', 'b']));
+        $this->assertSame(['a NOT LIKE', '%mot%', 'AND', 'b NOT LIKE', '%mot%'], nf_recherche('mot', ['a', 'b'], TRUE));
+        $this->assertSame(['t LIKE', '%100\\%\\_\\\\%'], nf_recherche('100%_\\', ['t']), 'les jokers de la base se cherchent comme des signes');
+    }
+
+    public function test_nf_contient_ignores_case_accents_and_encoding(): void
+    {
+        $this->assertTrue(nf_contient('&Eacute;t&eacute; indien', 'été'));
+        $this->assertTrue(nf_contient('ÉTÉ indien', 'ete'));
+        $this->assertTrue(nf_contient('R&amp;D', 'r&d'));
+        $this->assertFalse(nf_contient('&agrave; la une', 'grave'), 'le nom d’une entité n’est pas un mot du texte');
+        $this->assertTrue(nf_contient(NULL, ''));
     }
 
     public function test_nf_texte_brut_decodes_for_plain_text_readers(): void

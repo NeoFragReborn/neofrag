@@ -30,7 +30,7 @@ class Calendar extends Module
 			'depends'     => ['neofrag' => '0.2.0'],
 			'routes'      => [
 				''                              => 'index',
-				'past'                          => '_past',
+				'past{page}'                    => '_past',
 				'ical'                          => '_ical',
 				'{id}/{url_title}'              => '_event',
 				'admin{pages}'                  => 'index',

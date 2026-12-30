@@ -28,4 +28,5 @@ return [
 	'fd283f69' => 'Calendario',
 	'1f88c31b' => 'Opciones',
 	'2cecf817' => 'Tipo',
+	'f666d6cb' => 'Resultado pendiente',
 ];

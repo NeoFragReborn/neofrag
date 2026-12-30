@@ -65,7 +65,8 @@ class Admin_Checker extends Module_Checker
 
 		if ($gallery = $this->model()->check_gallery($gallery_id, $title, 'default'))
 		{
-			return [$gallery['gallery_id'], $gallery['title']];
+			// Écrit dans une autre langue seulement, il se nomme par son adresse.
+			return [$gallery['gallery_id'], $gallery['title'] ?: $gallery['name']];
 		}
 	}
 

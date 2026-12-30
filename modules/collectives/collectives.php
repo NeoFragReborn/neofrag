@@ -82,7 +82,15 @@ class Collectives extends Module
 	 */
 	public function groups()
 	{
-		$groupes = [];
+		$groupes = $membres = [];
+
+		foreach ((array) $this->db()	->select('m.collective_id', 'm.user_id')
+										->from('nf_collectives_members m')
+										->join('nf_user u', 'u.id = m.user_id AND u.deleted = "0"', 'INNER')
+										->get(FALSE) as $m)
+		{
+			$membres[(int) $m['collective_id']][] = (int) $m['user_id'];
+		}
 
 		foreach ((array) NeoFrag()->db->select('collective_id', 'name')->from('nf_collectives')->order_by('name')->get() as $c)
 		{
@@ -92,11 +100,7 @@ class Collectives extends Module
 				'icon'   => 'fas fa-people-group',
 				// Un collectif est privé : son badge ne se montre pas sur le profil public.
 				'hidden' => TRUE,
-				'users'  => array_map('intval', array_column((array) $this->db()	->select('m.user_id')
-																					->from('nf_collectives_members m')
-																					->join('nf_user u', 'u.id = m.user_id AND u.deleted = "0"', 'INNER')
-																					->where('m.collective_id', (int) $c['collective_id'])
-																					->get(FALSE), 'user_id'))
+				'users'  => $membres[(int) $c['collective_id']] ?? []
 			];
 		}
 

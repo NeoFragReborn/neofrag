@@ -112,4 +112,10 @@ return [
 	'a3c8bf58' => 'Una donazione fatta su uno di questi servizi si registra da sola nella campagna scelta, una volta sola. I donatori non vi appaiono pubblicamente, tranne quelli di Ko-fi e TipeeeStream che l\'hanno voluto; il totale conta tutte le donazioni nella valuta della campagna e mostra le altre accanto.',
 	'4c10c061' => 'Perché le sue donazioni si registrino da sole, imposta in PayPal l\'indirizzo di notifica (IPN) %s e compila anche l\'e-mail PayPal qui sopra.',
 	'91c66ef4' => 'Un importo superiore a zero.',
+	'e9edd714' => 'Importo rimborsato',
+	'32f3a463' => 'Rimborsato in parte',
+	'd0b8526f' => '%s rimborsati',
+	'54014997' => 'Un importo rimborsato tra zero e l\'importo della donazione.',
+	'642cc1a2' => '%s già rimborsati dal servizio: il sito li detrae da solo. Lascia qui l\'importo della donazione originale.',
+	'c182f378' => 'Il rimborso è già detratto: lascia l\'importo della donazione originale.',
 ];

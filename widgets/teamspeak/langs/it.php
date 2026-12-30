@@ -38,4 +38,5 @@ return [
 	'ddb5f763' => 'Cancella il valore salvato',
 	'556c3635' => 'Un indirizzo locale o privato (localhost, 127.0.0.1, 192.168…, 10…) viene rifiutato: il server deve essere raggiungibile da Internet.',
 	'18db32e2' => 'Indirizzo rifiutato: non porta a un server pubblico.',
+	'58ed0afc' => 'es. %s',
 ];

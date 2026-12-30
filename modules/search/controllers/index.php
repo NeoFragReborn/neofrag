@@ -71,10 +71,7 @@ class Index extends Controller_Module
 
 			if ($keywords)
 			{
-				$queries = [
-					[$not_keywords, 'NOT LIKE', 'AND'],
-					[$keywords,     'LIKE',     'OR']
-				];
+				$pagination = $this->module->pagination->fix_items_per_page(10);
 
 				foreach (NeoFrag()->model2('addon')->get('module') as $module)
 				{
@@ -85,31 +82,49 @@ class Index extends Controller_Module
 						continue;
 					}
 
-					if (($search_controller = @$module->controller('search')) && ($columns = $search_controller->search()))
-					{
-						foreach ($queries as $query)
+					// La base compte, puis rend les seuls résultats montrés : « volume » lisait en entier les vingt mille messages
+					// trouvés pour en montrer trois (audit du 2026-12-29).
+					$trouve = $this->db->standalone(function ($db) use ($module, $keywords, $not_keywords, $module_name, $page, $pagination) {
+						if (!($search_controller = @$module->controller('search')) || !($columns = $search_controller->search()))
 						{
-							if ($query[0])
+							return NULL;
+						}
+
+						// Aucun des mots exclus, ET l'un des mots cherchés.
+						foreach ([[$not_keywords, TRUE], [$keywords, FALSE]] as [$mots, $exclure])
+						{
+							$conditions = [];
+
+							foreach ($mots as $mot)
 							{
-								$args = [];
+								$conditions = [...$conditions, ...($conditions ? [$exclure ? 'AND' : 'OR'] : []), ...nf_recherche($mot, $columns, $exclure)];
+							}
 
-								foreach ($query[0] as $keyword)
-								{
-									foreach ($columns as $col)
-									{
-										array_push($args, $col.' '.$query[1],  '%'.addcslashes($keyword, '%_').'%', $query[2]);
-									}
-								}
-
-								call_user_func_array([$this->db, 'where'], $args);
+							if ($conditions)
+							{
+								$db->where(...$conditions);
 							}
 						}
 
-						if ($c = count($result = $this->db->get()))
+						$total   = (int) (clone $db)->count();
+						$montres = [];
+
+						if ($total && !$module_name)
 						{
-							$results[] = [$module, $search_controller, $result, $c];
-							$count += $c;
+							$montres = $db->limit(3)->get(FALSE);
 						}
+						else if ($total && url_title($module->info()->name) == $module_name)
+						{
+							$montres = $pagination->get_tranche($total, static fn (int $debut, int $nombre) => ($nombre ? $db->limit($debut, $nombre) : $db)->get(FALSE), $page);
+						}
+
+						return $total ? [$module, $search_controller, $montres, $total] : NULL;
+					});
+
+					if ($trouve)
+					{
+						$results[] = $trouve;
+						$count += $trouve[3];
 					}
 				}
 			}
@@ -129,7 +144,7 @@ class Index extends Controller_Module
 
 					if (($name = url_title($result[0]->info()->name)) == $module_name)
 					{
-						foreach ($this->module->pagination->fix_items_per_page(10)->get_data($result[2], $page) as $data)
+						foreach ($result[2] as $data)
 						{
 							$content[] = call_user_func_array([$result[1], 'detail'], [$data, $keywords]);
 						}
@@ -138,7 +153,7 @@ class Index extends Controller_Module
 					}
 					else if (!$module_name)
 					{
-						foreach (array_slice($result[2], 0, 3) as $data)
+						foreach ($result[2] as $data)
 						{
 							$content[] = call_user_func_array([$result[1], 'index'], [$data, $keywords]);
 						}
@@ -160,7 +175,7 @@ class Index extends Controller_Module
 
 					if ($details)
 					{
-						$panels->append($this->module->pagination->panel());
+						$panels->append($pagination->panel());
 					}
 				}
 

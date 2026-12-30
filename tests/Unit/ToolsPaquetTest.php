@@ -89,6 +89,16 @@ final class ToolsPaquetTest extends TestCase
         }
     }
 
+    /** `index.php` porte le numéro de version : posé avant les migrations, une visite notait la base à jour sans elles. */
+    public function test_index_php_se_pose_en_dernier(): void
+    {
+        $entries = ['index.php' => 'a', 'modules/x/index.php' => 'b', 'modules/payments/install/migrations/m.up.sql' => 'c'];
+
+        $this->assertSame(['modules/x/index.php', 'modules/payments/install/migrations/m.up.sql', 'index.php'], array_keys(nf_paquet_ordre($entries)));
+        $this->assertSame(['n/b.php' => '2', 'n/index.php' => '1'], nf_paquet_ordre(['n/index.php' => '1', 'n/b.php' => '2'], 'n/'));
+        $this->assertSame(['b.php' => '2'], nf_paquet_ordre(['b.php' => '2']));
+    }
+
     /**
      * `vendor/` n'est pas dans git : ce qu'une bibliothèque abandonne se lit dans les paquets publiés, et dans ce qu'ils
      * retiraient déjà (un site peut sauter des versions). Rien d'autre : ni un addon, ni la version en cours.

@@ -44,10 +44,21 @@ class Gallery extends Model
 		$visibles = $this->albums_visibles();
 
 		$this->db	->select('g.*', 'gl.title', 'gl.description', 'g.image_id as image', 'COUNT(DISTINCT gi.image_id) as images')
-					->from('nf_gallery g')
-					->join('nf_gallery_lang gl',            'g.gallery_id  = gl.gallery_id')
-					->join('nf_gallery_images gi',          'g.gallery_id  = gi.gallery_id')
-					->where('gl.lang', $this->config->lang->info()->name)
+					->from('nf_gallery g');
+
+		// Le réglage du widget propose tous les albums, avec leur meilleur titre : l'album choisi, pas traduit dans la langue
+		// de l'administration, manquait à la liste, et le widget changeait d'album à l'enregistrement. Côté public, la
+		// liste reste dans la langue demandée, comme celle du module.
+		if ($this->url->admin)
+		{
+			$this->db->join_lang('nf_gallery_lang gl', 'gallery_id', 'g.gallery_id');
+		}
+		else
+		{
+			$this->db->join('nf_gallery_lang gl', 'g.gallery_id = gl.gallery_id')->where('gl.lang', $this->config->lang->info()->name);
+		}
+
+		$this->db	->join('nf_gallery_images gi',          'g.gallery_id  = gi.gallery_id')
 					->where('g.gallery_id', $visibles)
 					->group_by('g.gallery_id')
 					->order_by('g.gallery_id DESC');
@@ -62,18 +73,24 @@ class Gallery extends Model
 
 	public function get_random_image($gallery_id = FALSE)
 	{
-		$visibles = $this->albums_visibles();
+		$albums = $this->albums_visibles();
 
-		$this->db	->from('nf_gallery_images')
-					->where('gallery_id', $visibles)
-					->order_by('RAND()');
-
-		if (!empty($gallery_id) || ($gallery_id > 0))
+		if (!empty($gallery_id))
 		{
-			$this->db->where('gallery_id', $gallery_id);
+			$albums = array_values(array_intersect($albums, [(int) $gallery_id]));
 		}
 
-		return $this->db->row();
+		// Un rang tiré au sort, puis la photo de ce rang : `ORDER BY RAND()` lisait et triait toutes les photos du site.
+		$nombre = $albums ? (int) $this->db->from('nf_gallery_images')->where('gallery_id', $albums)->count() : 0;
+
+		if (!$nombre)
+		{
+			return [];
+		}
+
+		$image_id = $this->db->select('image_id')->from('nf_gallery_images')->where('gallery_id', $albums)->order_by('image_id')->limit(random_int(0, $nombre - 1), 1)->get();
+
+		return $image_id ? $this->db->from('nf_gallery_images')->where('image_id', (int) $image_id[0])->row() : [];
 	}
 
 	public function get_images($gallery_id)
@@ -83,9 +100,11 @@ class Gallery extends Model
 			return [];
 		}
 
+		// Le diaporama d'un album : ses vingt dernières photos. Il les chargeait toutes, en grand, l'une derrière l'autre.
 		return $this->db->from('nf_gallery_images')
 						->where('gallery_id', $gallery_id)
-						->order_by('date DESC')
+						->order_by('date DESC', 'image_id DESC')
+						->limit(20)
 						->get();
 	}
 

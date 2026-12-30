@@ -104,7 +104,7 @@ class Admin_Checker extends Module_Checker
 			return;
 		}
 
-		$messages = $this->model()->get_trashed_messages(200);
+		$messages = $this->model()->get_trashed_messages();
 		return [$this->module->pagination->fix_items_per_page(50)->get_data($messages, $page)];
 	}
 
@@ -116,7 +116,7 @@ class Admin_Checker extends Module_Checker
 			return;
 		}
 
-		$attachments = $this->model()->get_all_attachments(500);
+		$attachments = $this->model()->get_all_attachments();
 		return [$this->module->pagination->fix_items_per_page(50)->get_data($attachments, $page)];
 	}
 
@@ -127,7 +127,7 @@ class Admin_Checker extends Module_Checker
 			$this->error->unauthorized();
 			return;
 		}
-		$subs = $this->model()->get_all_subscriptions(500);
+		$subs = $this->model()->get_all_subscriptions();
 		return [$this->module->pagination->fix_items_per_page(50)->get_data($subs, $page)];
 	}
 
@@ -144,7 +144,7 @@ class Admin_Checker extends Module_Checker
 			'user'   => isset($_GET['user']) ? trim((string)$_GET['user']) : ''
 		];
 
-		$mentions = $this->model()->get_all_mentions(500, $filters);
+		$mentions = $this->model()->get_all_mentions($filters);
 		return [$this->module->pagination->fix_items_per_page(50)->get_data($mentions, $page), $filters];
 	}
 

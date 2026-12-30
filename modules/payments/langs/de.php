@@ -106,4 +106,7 @@ return [
 	'582b5add' => 'Eine Zahlung ist zu prüfen',
 	'e87132c0' => 'Einspruch gewonnen: Die abgezogenen Tage sind zurückzugeben',
 	'32277a5c' => 'Erstelle in Stripe einen Webhook auf <code>%s</code> für die Ereignisse <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>charge.refunded</code>, <code>charge.dispute.created</code> und <code>charge.dispute.closed</code> und füge hier sein Signaturgeheimnis ein.',
+	'13bad532' => 'Eine Rate wurde erstattet oder angefochten',
+	'b837f6be' => 'Eine Rate eines Mitgliedsbeitrags wurde erstattet oder angefochten: Sie ist zu prüfen.',
+	'f90877b9' => 'davon %s erstattet',
 ];

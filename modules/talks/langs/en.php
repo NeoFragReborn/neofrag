@@ -147,4 +147,5 @@ return [
 	'fe2c9eb3' => 'Nothing was saved: the database refused the write.',
 	'9435be6c' => 'Nothing was deleted: the database refused the write.',
 	'd6c758a8' => 'This text is too long: it must be shortened.',
+	'27d75801' => 'and %d other|and %d others',
 ];

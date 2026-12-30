@@ -662,9 +662,10 @@ function seed_gaming(mysqli $db, array $users): array
     ins($db, 'nf_events_types_lang', ['type_id' => $type_entrain, 'lang' => 'fr', 'title' => 'Entraînement']);
 
     $events = [
-        [$type_tournoi, 'Tournoi régional CS2', 'En ligne', 'Qualifications ouvertes à tous les niveaux.', 5],
-        [$type_tournoi, 'Coupe Valorant communautaire', 'Discord', 'Format double élimination, BO3.', 12],
-        [$type_entrain, 'Entraînement hebdo LoL', 'Faille de l\'invocateur', 'Scrims et review de games.', -2],
+        [$type_tournoi, 'Tournoi régional CS2', 'En ligne', 'Qualifications ouvertes à tous les niveaux.', -12],
+        [$type_tournoi, 'Coupe Valorant communautaire', 'Discord', 'Format double élimination, BO3.', -5],
+        [$type_entrain, 'Entraînement hebdo LoL', 'Faille de l\'invocateur', 'Scrims et review de games.', 2],
+        [$type_tournoi, 'Ligue CS2 contre Skyline Gaming', 'En ligne', 'Troisième journée, en BO3.', 5],
     ];
     $event_ids = [];
     foreach ($events as [$type, $title, $loc, $desc, $offset_days]) {
@@ -756,6 +757,7 @@ function seed_events_extras(mysqli $db, array $users, array $gaming): void
         ['Tournoi régional CS2',         'Équipe principale CS2', 'Counter-Strike 2',  0, [[13, 9], [11, 13], [13, 7]]],
         ['Coupe Valorant communautaire', 'Roster Valorant',       'Valorant',          1, [[13, 11], [9, 13]]],
         ['Entraînement hebdo LoL',       'Équipe LoL',            'League of Legends', 2, []],
+        ['Ligue CS2 contre Skyline Gaming', 'Équipe principale CS2', 'Counter-Strike 2', 3, []],
     ];
     $matchs = $manches = 0;
     foreach ($rencontres as [$event, $equipe, $jeu, $i_adv, $scores]) {
@@ -1471,7 +1473,7 @@ function seed_activite(mysqli $db, array $users): void
     $notifs = [
         ['comment', 'ShadowFox a commenté « Notre équipe CS2 se qualifie »', 'news', 1],
         ['forum_reply', 'NovaStrike a répondu dans « Vos réglages CS2 »', 'forum', 1],
-        ['event', 'Rappel : Tournoi régional CS2 dans 5 jours', 'events', 0],
+        ['event', 'Rappel : Ligue CS2 contre Skyline Gaming dans 5 jours', 'events', 0],
         ['reaction', 'LunaByte a réagi à ton message', 'forum', 0],
     ];
     foreach ($notifs as $k => [$type, $titre, $url, $lu]) {

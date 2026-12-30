@@ -32,4 +32,6 @@ return [
 	'f0fd889d' => 'giocatori',
 	'808ea154' => 'Elenco giocatori',
 	'556c3635' => 'Un indirizzo locale o privato (localhost, 127.0.0.1, 192.168…, 10…) viene rifiutato: il server deve essere raggiungibile da Internet.',
+	'86058508' => 'es. %s o %s',
+	'42493b44' => 'Protetto da VAC',
 ];

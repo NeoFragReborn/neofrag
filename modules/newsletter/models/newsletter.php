@@ -51,12 +51,15 @@ class Newsletter extends Model
 		return $cles;
 	}
 
-	/** Une adresse saisie, nettoyée (minuscules, sans blancs autour) — NULL si ce n'en est pas une. */
+	/** La place de `email` dans `nf_newsletter_subscribers` et `nf_newsletter_queue` : au-delà, la base refuserait l'adresse. */
+	const LONGUEUR_ADRESSE = 150;
+
+	/** Une adresse saisie, nettoyée (minuscules, sans blancs autour) — NULL si ce n'en est pas une, ou si elle ne tient pas en base. */
 	public static function adresse($saisie): ?string
 	{
 		$email = strtolower(trim(is_string($saisie) ? $saisie : ''));
 
-		return ($email !== '' && strlen($email) <= 254 && filter_var($email, FILTER_VALIDATE_EMAIL) !== FALSE) ? $email : NULL;
+		return ($email !== '' && strlen($email) <= self::LONGUEUR_ADRESSE && filter_var($email, FILTER_VALIDATE_EMAIL) !== FALSE) ? $email : NULL;
 	}
 
 	/**
@@ -64,8 +67,8 @@ class Newsletter extends Model
 	 * `newsletter` et pour le widget, qui ne disaient pas la même chose.
 	 *
 	 * @return array{statut: string, email: string, jeton: string}  statut : `invalide` (pas une adresse),
-	 *   `inscrit` (déjà confirmée), `en_attente` (déjà demandée, pas confirmée), `nouveau` (ligne créée), `erreur`
-	 *   (la base n'a rien enregistré)
+	 *   `inscrit` (déjà confirmée), `en_attente` (déjà demandée, pas confirmée : son jeton, à renvoyer), `nouveau`
+	 *   (ligne créée), `erreur` (la base n'a rien enregistré)
 	 */
 	public function inscrire($saisie, $user_id = NULL): array
 	{
@@ -74,9 +77,9 @@ class Newsletter extends Model
 			return ['statut' => 'invalide', 'email' => '', 'jeton' => ''];
 		}
 
-		if (($statut = $this->_statut($email)) !== NULL)
+		if (($existante = $this->_existante($email, $user_id)) !== NULL)
 		{
-			return ['statut' => $statut, 'email' => $email, 'jeton' => ''];
+			return $existante;
 		}
 
 		$jeton = bin2hex(random_bytes(32));
@@ -89,21 +92,45 @@ class Newsletter extends Model
 			'user_id' => $user_id ? (int) $user_id : NULL
 		])))
 		{
-			return ['statut' => $this->_statut($email) ?? 'erreur', 'email' => $email, 'jeton' => ''];
+			return $this->_existante($email, $user_id) ?? ['statut' => 'erreur', 'email' => $email, 'jeton' => ''];
 		}
 
 		return ['statut' => 'nouveau', 'email' => $email, 'jeton' => $jeton];
 	}
 
-	/** Où en est cette adresse : `inscrit`, `en_attente`, ou NULL si elle n'est pas dans la liste. */
-	private function _statut(string $email): ?string
+	/**
+	 * L'inscription qui existe déjà pour cette adresse, ou NULL. En attente, elle rend son jeton : le courriel de
+	 * confirmation repart avec le MÊME lien, pour qu'un premier courriel en retard reste bon. Perdu, ce courriel bloquait
+	 * l'adresse jusqu'à la purge des trente jours, dont le délai repart de la dernière demande.
+	 *
+	 * @return array{statut: string, email: string, jeton: string}|null
+	 */
+	private function _existante(string $email, $user_id): ?array
 	{
-		$existant = $this->db	->select('id', 'confirmed')
-								->from('nf_newsletter_subscribers')
-								->where('email', $email)
-								->row();
+		$ligne = $this->db	->select('id', 'confirmed', 'token', 'user_id')
+							->from('nf_newsletter_subscribers')
+							->where('email', $email)
+							->row();
 
-		return $existant ? ($existant['confirmed'] ? 'inscrit' : 'en_attente') : NULL;
+		if (!$ligne)
+		{
+			return NULL;
+		}
+
+		if ($ligne['confirmed'])
+		{
+			return ['statut' => 'inscrit', 'email' => $email, 'jeton' => ''];
+		}
+
+		// Elle garde le compte qu'elle avait : un autre membre qui saisit la même adresse ne la prend pas à son nom.
+		$this->db	->where('id', (int) $ligne['id'])
+					->where('confirmed', 0)
+					->update('nf_newsletter_subscribers', array_merge(
+						['created_at' => date('Y-m-d H:i:s')],
+						$user_id && !$ligne['user_id'] ? ['user_id' => (int) $user_id] : []
+					));
+
+		return ['statut' => 'en_attente', 'email' => $email, 'jeton' => (string) $ligne['token']];
 	}
 
 	/** Retire une inscription que le courriel de confirmation n'a pas atteinte : l'adresse pourra réessayer. */
@@ -300,21 +327,16 @@ class Newsletter extends Model
 	// Snapshot des abonnés confirmés dans la file de la campagne (au moment où elle démarre).
 	protected function _build_queue($campaign_id)
 	{
-		$total = 0;
-
 		$c       = $this->db->select('segment', 'segment_group_id')->from('nf_newsletter_campaigns')->where('id', $campaign_id)->row(FALSE);
 		$segment = $c['segment'] ?? 'all';
 		$group   = $c['segment_group_id'] ?? NULL;
 
-		foreach ($this->_apply_segment($this->db->select('s.email', 's.token')->from('nf_newsletter_subscribers s')->where('s.confirmed', 1), $segment, $group)->get(FALSE) as $sub)
-		{
-			$this->db->insert('nf_newsletter_queue', [
-				'campaign_id' => $campaign_id,
-				'email'       => $sub['email'],
-				'token'       => $sub['token'],
-			]);
+		$abonnes = $this->_apply_segment($this->db->select('s.email', 's.token')->from('nf_newsletter_subscribers s')->where('s.confirmed', 1), $segment, $group)->get(FALSE);
+		$total   = count($abonnes);
 
-			$total++;
+		foreach (array_chunk($abonnes, 500) as $lot)
+		{
+			$this->db->insert('nf_newsletter_queue', array_map(static fn (array $a): array => ['campaign_id' => $campaign_id, 'email' => $a['email'], 'token' => $a['token']], $lot));
 		}
 
 		$this->db->where('id', $campaign_id)->update('nf_newsletter_campaigns', ['recipients_total' => $total]);

@@ -9,16 +9,27 @@ namespace NF\Modules\News\Controllers;
 
 use NF\NeoFrag\Loadables\Controllers\Module_Checker;
 
+/** @method ($name is 'categories' ? \NF\Modules\News\Models\Categories : \NF\Modules\News\Models\News) model(string $name = '') */
 class Checker extends Module_Checker
 {
 	public function index($page = '')
 	{
-		return [$this->module->pagination->fix_items_per_page($this->config->news_per_page)->get_data($this->model()->get_news(), $page)];
+		return [$this->_page('', '', $page)];
+	}
+
+	/** Une page de la liste : la base n'en lit que celle-là. */
+	private function _page(string $filtre, $valeur, $page): array
+	{
+		return $this->module->pagination->fix_items_per_page($this->config->news_per_page)->get_tranche(
+			$this->model()->count_news($filtre, $valeur),
+			fn (int $debut, int $nombre) => $this->model()->get_news($filtre, $valeur, $debut, $nombre),
+			$page
+		);
 	}
 
 	public function _tag($tag, $page = '')
 	{
-		return [$tag, $this->module->pagination->fix_items_per_page($this->config->news_per_page)->get_data($this->model()->get_news('tag', $tag), $page)];
+		return [$tag, $this->_page('tag', $tag, $page)];
 	}
 
 	public function _category($category_id, $name, $page = '')
@@ -31,7 +42,7 @@ class Checker extends Module_Checker
 		{
 			nf_bon_titre((string) $name, $vrai, 'news/category/'.(int) $category_id, (string) $page);
 
-			return [$category['title'], $this->module->pagination->fix_items_per_page($this->config->news_per_page)->get_data($this->model()->get_news('category', $category_id), $page), (int)$category_id];
+			return [$category['title'], $this->_page('category', $category_id, $page), (int)$category_id];
 		}
 	}
 

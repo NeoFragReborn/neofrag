@@ -384,6 +384,9 @@ class User extends Module
 	 */
 	public static function mot_de_passe_refuse(string $mot_de_passe, string $pseudo = ''): ?string
 	{
+		// Le formulaire remet la saisie codée : c'est le mot de passe tapé qui se mesure, pas son écriture codée.
+		[$mot_de_passe, $pseudo] = [nf_texte_brut($mot_de_passe), nf_texte_brut($pseudo)];
+
 		if (mb_strlen($mot_de_passe) < self::MOT_DE_PASSE_MIN)
 		{
 			return 'court';
@@ -416,7 +419,17 @@ class User extends Module
 	 */
 	public function menu_espace(): array
 	{
+		static $menus = [];
+
 		$user = NeoFrag()->user;
+
+		// Gardé pour la page, qui le montre jusqu'à trois fois (cadre de l'espace, barre du haut, widget) : chaque module y
+		// recomptait ce qui attend le membre (audit du 2026-12-29).
+		if (isset($menus[$cle = (int) $user->id.' '.(is_object($this->config->lang) ? $this->config->lang->info()->name : '')]))
+		{
+			return $menus[$cle];
+		}
+
 		$menu = [
 			'espace' => [
 				['url' => 'user', 'titre' => (string) $this->lang('Mon espace'), 'icone' => 'fas fa-house-user', 'compact' => TRUE],
@@ -453,7 +466,7 @@ class User extends Module
 
 		usort($menu['modules'], fn ($a, $b) => (int) $a['ordre'] <=> (int) $b['ordre']);
 
-		return $menu;
+		return $menus[$cle] = $menu;
 	}
 
 	/**

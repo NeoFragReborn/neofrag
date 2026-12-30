@@ -696,4 +696,9 @@ return [
 	'fe2c9eb3' => 'Nada foi guardado: a base de dados recusou a escrita.',
 	'b9ec8bb8' => 'Nem tudo foi guardado: a base de dados recusou uma escrita. Verifica o que escreveste e tenta de novo.',
 	'bdb91963' => 'Este texto é demasiado longo: %d caracteres no máximo.',
+	'3ffe430a' => 'Partilhar',
+	'8b46372b' => 'Copiar a ligação',
+	'70e9081a' => 'Ligação copiada',
+	'e4eb65c7' => 'Copia este endereço:',
+	'dc1ef83d' => 'Nada foi eliminado: a confirmação tinha expirado. Confirma novamente.',
 ];

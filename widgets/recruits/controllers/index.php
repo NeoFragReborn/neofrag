@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Widgets\Recruits\Controllers;
 
+use NF\Modules\Recruits\Lib\Offre;
 use NF\NeoFrag\Loadables\Controllers\Widget as Controller_Widget;
 
 class Index extends Controller_Widget
@@ -23,7 +24,7 @@ class Index extends Controller_Widget
 		}
 
 		$recruits = $this->config->recruits_hide_unavailable
-			? array_slice(array_values(array_filter((array) $modele->get_recruits(), static fn ($r): bool => !self::indisponible($r))), 0, 5)
+			? array_slice(array_values(array_filter((array) $modele->get_ouvertes(), static fn ($r): bool => !Offre::indisponible($r))), 0, 5)
 			: $modele->get_last_recruits();
 
 		if (!empty($recruits))
@@ -43,19 +44,6 @@ class Index extends Controller_Widget
 		}
 	}
 
-	/**
-	 * Une offre qu'on ne peut plus pourvoir : close, complète, ou passée sa date limite. Même
-	 * condition que le module (Recruits\Controllers\Checker::index).
-	 *
-	 * @param array<string, mixed> $recruit
-	 */
-	public static function indisponible(array $recruit, ?int $maintenant = NULL): bool
-	{
-		return !empty($recruit['closed'])
-			|| (int) $recruit['candidacies_accepted'] >= (int) $recruit['size']
-			|| (!empty($recruit['date_end']) && strtotime((string) $recruit['date_end']) < ($maintenant ?? time()));
-	}
-
 	public function recruit($settings = [])
 	{
 		// Sans réglages — posé par un thème, ou d'une disposition ancienne —, le checker refuse de
@@ -64,7 +52,7 @@ class Index extends Controller_Widget
 
 		if (!empty($recruit))
 		{
-			if (!$recruit['closed'] && ($recruit['candidacies_accepted'] < $recruit['size']) && (!$recruit['date_end'] || strtotime($recruit['date_end']) > time()))
+			if (!Offre::indisponible($recruit))
 			{
 				return $this->panel()
 							->heading('Recrutement')

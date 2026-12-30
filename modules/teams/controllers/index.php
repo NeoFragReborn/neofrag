@@ -8,6 +8,8 @@ declare(strict_types=1);
  * _check_team_recruits() sort AVANT toute requete si le module n'est pas la
  * (`module('recruits')` + `table_exists`). Le controle etait a l'origine place APRES la requete,
  * ce qui ne protegeait rien : corrige le 2026-09-15.
+ *
+ * couplage(events): les matchs joués par l'équipe ; sans le module, _evenements() rend NULL et rien ne se montre.
  */
 
 namespace NF\Modules\Teams\Controllers;
@@ -19,9 +21,13 @@ class Index extends Controller_Module
 	public function index()
 	{
 		$panels = $this->array;
+		$teams  = $this->model()->get_teams();
+		$joues  = $this->config->teams_display_matches ? $this->_evenements()?->resultats_par_equipe(array_map('intval', array_column($teams, 'team_id'))) : NULL;
 
-		foreach ($this->model()->get_teams() as $team)
+		foreach ($teams as $team)
 		{
+			$recrute = $this->_team_recruits_link($team['team_id']);
+
 			$panel = $this	->panel()
 							->body($this->view('index', [
 								'team_id'    => $team['team_id'],
@@ -32,9 +38,9 @@ class Index extends Controller_Module
 								'game_title' => $team['game_title'],
 								'image_id'   => $team['image_id'],
 								'players'    => $this->model()->get_players($team['team_id']),
-								'events'     => $this->_get_team_events($team['team_id'])
+								'matchs'     => $joues[$team['team_id']] ?? 0
 							]), FALSE)
-							->footer_if($this->_check_team_recruits($team['team_id']), '<div class="text-center">'.$this->_team_recruits_link($team['team_id']).'</div>');
+							->footer_if($recrute, '<div class="text-center">'.$recrute.'</div>');
 
 			$panels->append($panel);
 		}
@@ -55,10 +61,11 @@ class Index extends Controller_Module
 		$this	->title($title)
 				->breadcrumb($title);
 
-		$team_events = NULL;
-		$matches     = '';
+		$recrute = $this->_team_recruits_link($team_id);
+		$joues   = $this->config->teams_display_matches ? (int) $this->_evenements()?->count_events('resultats', (int) $team_id) : 0;
+		$matches = '';
 
-		if ($this->config->teams_display_matches && ($team_events = $this->_get_team_events($team_id)))
+		if ($joues)
 		{
 			$matches = $this->table()
 							->add_columns([
@@ -86,14 +93,10 @@ class Index extends Controller_Module
 								[
 									'title'   => $this->lang('Adversaire'),
 									'content' => function($data){
-										if ($data['match']['opponent']['country'])
-										{
-											$opponent = '<img src="'.url('images/flags/'.$data['match']['opponent']['country'].'.png').'" data-bs-toggle="tooltip" title="'.country_name($data['match']['opponent']['country']).'" style="margin-right: 8px;" alt="" />';
-										}
+										$opponent = $data['match']['opponent'];
+										$drapeau  = $opponent['country'] ? '<img src="'.url('images/flags/'.$opponent['country'].'.png').'" data-bs-toggle="tooltip" title="'.country_name($opponent['country']).'" style="margin-right: 8px;" alt="" />' : '';
 
-										$opponent .= $data['match']['opponent']['title'];
-
-										return $opponent;
+										return $drapeau.$opponent['title'];
 									},
 									'class'   => 'align-middle'
 								],
@@ -112,7 +115,7 @@ class Index extends Controller_Module
 									'class'   => 'text-center align-middle'
 								]
 							])
-							->data(array_slice($team_events, 0, 10))
+							->data($this->_derniers_resultats((int) $team_id))
 							->no_data($this->lang('Aucun match disputé...'))
 							->display();
 		}
@@ -128,41 +131,51 @@ class Index extends Controller_Module
 									'image_id'    => $image_id,
 									'game'        => $game,
 									'description' => bbcode($description),
-									'players'     => $this->model()->get_players($team_id)
+									'players'     => $this->model()->get_players($team_id),
+									'matchs'      => $joues
 								]), FALSE)
-								->footer_if($this->_check_team_recruits($team_id), '<div class="text-center">'.$this->_team_recruits_link($team_id).'</div>')
+								->footer_if($recrute, '<div class="text-center">'.$recrute.'</div>')
 					)
-					->append_if(!empty($team_events), function() use ($team_events, $matches, $team_id, $name){
+					->append_if($joues > 0, function() use ($joues, $matches, $team_id, $name){
 						return $this->panel()
 									->heading($this->lang('Derniers résultats'), 'fas fa-crosshairs')
 									->body($matches)
-									->footer_if(count($team_events) > 10, '<a href="'.url('events/team/'.$team_id.'/'.url_title($name)).'">'.icon('far fa-arrow-alt-circle-right').' '.$this->lang('Voir tous les matchs de cette équipe').'</a>', 'right');
+									->footer_if($joues > 10, '<a href="'.url('events/team/'.$team_id.'/'.url_title($name)).'">'.icon('far fa-arrow-alt-circle-right').' '.$this->lang('Voir tous les matchs de cette équipe').'</a>', 'right');
 					})
 					->append($this->panel_back('teams'));
 	}
 
-	public function _get_team_events($team_id)
+	/** Sans le module Événements, pas de matchs. */
+	private function _evenements(): ?\NF\Modules\Events\Models\Events
 	{
-		// Sans le module Événements, pas de matchs : la boucle parcourait NULL et écrivait un avertissement
-		// au journal à chaque page d'équipe (relevé le 2026-10-04).
-		if (!$this->module('events'))
+		$modele = ($module = $this->module('events')) ? $module->model() : NULL;
+
+		return $modele instanceof \NF\Modules\Events\Models\Events ? $modele : NULL;
+	}
+
+	/**
+	 * Les dix derniers matchs joués par l'équipe, avec leur détail : il demandait cinq requêtes par match, et se lisait pour tous,
+	 * sur la page de chaque équipe comme dans leur liste, qui n'en montre que le nombre (audit du 2026-12-29).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function _derniers_resultats(int $team_id): array
+	{
+		$matchs = [];
+
+		$events = (array) $this->_evenements()?->get_events('resultats', $team_id, 0, 10);
+
+		if ($events && ($modele = $this->module('events')->model('matches')) instanceof \NF\Modules\Events\Models\Matches)
 		{
-			return NULL;
+			$modele->precharger(array_column($events, 'event_id'));
 		}
 
-		$events = $this->module('events')->model()->get_events('team', $team_id);
-
-		$team_matches = [];
-		foreach (is_array($events) ? $events : [] as $key => $event)
+		foreach ($events as $event)
 		{
-			if ($event['nb_rounds'] > 0)
-			{
-				$team_matches[$key] = $event;
-				$team_matches[$key]['match'] = $this->module('events')->model('matches')->get_match_info($event['event_id']);
-			}
+			$matchs[] = ['match' => $this->module('events')->model('matches')->get_match_info($event['event_id'])] + $event;
 		}
 
-		return $team_matches ?: NULL;
+		return $matchs;
 	}
 
 	public function _check_team_recruits($team_id)
@@ -189,7 +202,7 @@ class Index extends Controller_Module
 		{
 			foreach ($recruits as $recruit)
 			{
-				if ($recruit['closed'] || ($recruit['candidacies_accepted'] >= $recruit['size']) || ($recruit['date_end'] && strtotime($recruit['date_end']) < time()))
+				if (\NF\Modules\Recruits\Lib\Offre::indisponible($recruit))
 				{
 					continue;
 				}

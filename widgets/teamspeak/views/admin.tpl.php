@@ -16,7 +16,7 @@
 		<div class="nf-field row">
 			<label for="settings-ts-host" class="col-12 col-lg-4 col-form-label"><i class="fas fa-server"></i> <?php echo $this->lang('Adresse du serveur') ?></label>
 			<div class="col-12 col-lg-7">
-				<input type="text" class="form-control" name="settings[host]" id="settings-ts-host" value="<?php echo nf_texte($host) ?>" placeholder="ex: ts.example.com" autocomplete="off" />
+				<input type="text" class="form-control" name="settings[host]" id="settings-ts-host" value="<?php echo nf_texte($host) ?>" placeholder="<?php echo $this->lang('ex. : %s', 'ts.example.com') ?>" autocomplete="off" />
 				<small class="form-text text-muted"><?php echo $this->lang('Une adresse locale ou privée (localhost, 127.0.0.1, 192.168…, 10…) est refusée : le serveur doit être joignable sur Internet.') ?></small>
 			</div>
 		</div>

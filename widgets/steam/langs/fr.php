@@ -23,4 +23,5 @@ return [
 	'e2a147a0' => 'Oui',
 	'9a821260' => 'Afficher la description',
 	'a0b50860' => 'Affiche le nombre de membres, la présence en ligne et l\'activité d\'un groupe Steam.',
+	'86058508' => 'ex. : %s ou %s',
 ];

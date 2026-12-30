@@ -16,90 +16,124 @@ namespace NF\Modules\Forum\Models;
  */
 trait Forum_Fulltext
 {
+	/**
+	 * Tous les messages qui répondent, dans l'ordre demandé : leurs numéros seulement, la page n'en lit que les siens
+	 * (messages_trouves()). La recherche s'arrêtait à deux cents, et annonçait « 200 résultats » (2026-12-30).
+	 *
+	 * @return list<int>
+	 */
 	public function search_fulltext($query, $forum_id = NULL, $author = NULL, $date_from = NULL, $date_to = NULL, $sort = 'relevance')
 	{
 		$query = trim((string)$query);
-		if ($query === '' || strlen($query) < 3)
+		if (mb_strlen($query) < 3)
 		{
 			return [];
 		}
 
 		// Le droit de lecture ET la réserve VIP (Forum::categories_lisibles()).
-		$accessible_categories = $this->categories_lisibles();
+		$forums = $this->forums_lisibles();
 
-		if (empty($accessible_categories))
+		if ($forum_id)
 		{
-			return [];
+			$forums = array_intersect($forums, [(int) $forum_id]);
 		}
 
 		// MATCH AGAINST en mode boolean (supporte les opérateurs +/-/")
 		$boolean = $this->_to_boolean_query($query);
 
-		$relevance_select = 'MATCH(m.message) AGAINST ('.$this->_quote($boolean).' IN BOOLEAN MODE) + IFNULL(MATCH(t.title) AGAINST ('.$this->_quote($boolean).' IN BOOLEAN MODE), 0) AS relevance';
-
-		$this->db	->select(	'm.message_id',
-								'm.message',
-								'UNIX_TIMESTAMP(m.date) as date',
-								't.topic_id',
-								't.title as topic_title',
-								't.count_messages',
-								'f.forum_id',
-								$this->titre_forum('f').' AS forum_title',
-								'u.id as user_id',
-								'u.username',
-								$relevance_select
-							)
-					->from('nf_forum_messages m')
-					->join('nf_forum_topics   t',  'm.topic_id = t.topic_id')
-					->join('nf_forum          f',  't.forum_id = f.forum_id')
-					->join('nf_forum          f2', 'f.parent_id = f2.forum_id AND f.is_subforum = "1"')
-					->join('nf_user           u',  'm.user_id = u.id AND u.deleted = "0"')
-					->where('IFNULL(f2.parent_id, f.parent_id)', $accessible_categories)
-					->where('(MATCH(m.message) AGAINST ('.$this->_quote($boolean).' IN BOOLEAN MODE) > 0 OR MATCH(t.title) AGAINST ('.$this->_quote($boolean).' IN BOOLEAN MODE) > 0)');
-
-		if ($forum_id)
+		if (!$forums || $boolean === '')
 		{
-			$this->db->where('t.forum_id', (int)$forum_id);
+			return [];
 		}
 
-		if ($author)
-		{
-			$this->db->where('u.username', (string)$author);
-		}
+		// Hors de la corbeille, et sans les messages d'un membre sous shadow ban (audit du 2026-10-09).
+		$filtres = ['t.forum_id IN ('.implode(', ', $forums).')', 'm.deleted_at IS NULL'];
 
-		if ($date_from)
-		{
-			$this->db->where('m.date >=', date('Y-m-d H:i:s', strtotime($date_from)));
-		}
-
-		if ($date_to)
-		{
-			$this->db->where('m.date <=', date('Y-m-d H:i:s', strtotime($date_to)));
-		}
-
-		// Exclure les messages soft-deleted
-		$this->db->where('m.deleted_at', NULL);
-
-		// Ni ceux d'un membre sous shadow ban (audit du 2026-10-09).
 		if ($sans_masques = $this->moderation->condition_sans_masques('m.user_id'))
 		{
-			$this->db->where($sans_masques);
+			$filtres[] = $sans_masques;
 		}
+
+		// Un pseudo inconnu ne trouve rien.
+		if ($author)
+		{
+			$filtres[] = 'm.user_id = '.(int) \NF\Modules\User\User::membre_par_pseudo((string) $author);
+		}
+
+		// Une date illisible dans l'adresse ne filtre rien : elle faisait tomber la page.
+		if ($date_from && ($depuis = strtotime((string)$date_from)) !== FALSE)
+		{
+			$filtres[] = 'm.date >= "'.date('Y-m-d H:i:s', $depuis).'"';
+		}
+
+		if ($date_to && ($jusque = strtotime((string)$date_to)) !== FALSE)
+		{
+			// Une date sans heure vaut jusqu'au soir : minuit écartait tout le jour demandé.
+			$filtres[] = 'm.date < "'.date('Y-m-d H:i:s', preg_match('/\d:\d/', (string) $date_to) ? $jusque + 1 : (int) strtotime('+1 day', $jusque)).'"';
+		}
+
+		// Les messages qui répondent, et ceux des sujets dont le titre répond : chacun part de son index. Réunis par un OU dans une
+		// seule requête, aucun des deux ne servait, et chaque recherche relisait tous les messages du forum (audit du 2026-12-29).
+		$moitie = fn (string $colonne): string => 'SELECT m.message_id, m.date, MATCH('.$colonne.') AGAINST ('.$this->_quote($boolean).' IN BOOLEAN MODE) AS pertinence'
+			.' FROM nf_forum_messages m INNER JOIN nf_forum_topics t ON t.topic_id = m.topic_id'
+			.' WHERE MATCH('.$colonne.') AGAINST ('.$this->_quote($boolean).' IN BOOLEAN MODE) AND '.implode(' AND ', $filtres);
+
+		$this->db	->select('x.message_id', 'SUM(x.pertinence) AS relevance')
+					->from('('.$moitie('m.message').' UNION ALL '.$moitie('t.title').') x')
+					->group_by('x.message_id');
 
 		if ($sort === 'date_desc')
 		{
-			$this->db->order_by('m.date DESC');
+			$this->db->order_by('MAX(x.date) DESC', 'x.message_id DESC');
 		}
 		else if ($sort === 'date_asc')
 		{
-			$this->db->order_by('m.date ASC');
+			$this->db->order_by('MAX(x.date) ASC', 'x.message_id ASC');
 		}
 		else
 		{
-			$this->db->order_by('relevance DESC');
+			$this->db->order_by('relevance DESC', 'x.message_id DESC');
 		}
 
-		return $this->db->limit(200)->get();
+		return array_map('intval', array_column($this->db->get(), 'message_id'));
+	}
+
+	/**
+	 * Les messages d'une page de résultats, dans l'ordre donné. À n'appeler qu'avec ce que rend search_fulltext(), qui a
+	 * vérifié les droits.
+	 *
+	 * @param list<int> $message_ids
+	 * @return list<array<string, mixed>>
+	 */
+	public function messages_trouves(array $message_ids): array
+	{
+		if (!$message_ids)
+		{
+			return [];
+		}
+
+		$messages = $this->db	->select(	'm.message_id',
+											'm.message',
+											'UNIX_TIMESTAMP(m.date) as date',
+											't.topic_id',
+											't.title as topic_title',
+											't.count_messages',
+											'f.forum_id',
+											$this->titre_forum('f').' AS forum_title',
+											'u.id as user_id',
+											'u.username'
+										)
+								->from('nf_forum_messages m')
+								->join('nf_forum_topics   t',  'm.topic_id = t.topic_id')
+								->join('nf_forum          f',  't.forum_id = f.forum_id')
+								->join('nf_user           u',  'm.user_id = u.id AND u.deleted = "0"')
+								->where('m.message_id', $message_ids)
+								->get();
+
+		$rang = array_flip($message_ids);
+		usort($messages, static fn (array $a, array $b): int => $rang[(int) $a['message_id']] <=> $rang[(int) $b['message_id']]);
+
+		return $messages;
 	}
 
 	private function _to_boolean_query($query)

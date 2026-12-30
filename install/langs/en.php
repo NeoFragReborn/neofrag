@@ -142,6 +142,7 @@ return [
 	'ebb1499b' => 'curl extension missing.',
 	'24f223cf' => 'Response too large (> %d bytes).',
 	'1fbf7090' => 'network failure',
+	'5c90f4d5' => 'The download is too slow or stopped along the way. Try again a little later.',
 	'1260b4ec' => 'Unreadable archive.',
 	'd30ec322' => 'Unsafe archive entry: %s',
 	'59251bc0' => 'Entry outside the addon: %s',

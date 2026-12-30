@@ -352,7 +352,9 @@ class Index extends Controller_Module
 		$this->_talks()->mark_read($talk_id, $this->user->id);
 
 		$messages     = $this->_talks()->get_paginated_messages($talk_id, 50);
-		$participants = $this->_talks()->get_participants($talk_id);
+		// Ouvrir un salon public y inscrit : sa page montrait tous les membres du site, un par un (audit du 2026-12-29).
+		$participants = $this->_talks()->get_participants($talk_id, FALSE, $talk['type'] === 'public' ? 30 : 0);
+		$autres       = $talk['type'] === 'public' ? max(0, $this->_talks()->count_participants((int) $talk_id) - count($participants)) : 0;
 
 		// Récupérer attachments groupés par message_id
 		$msg_ids = array_map(function($m){ return (int)$m['message_id']; }, $messages);
@@ -391,6 +393,7 @@ class Index extends Controller_Module
 			'attachments_map' => $attachments_map,
 			'supprimables'    => $supprimables,
 			'participants'    => $participants,
+			'autres'          => $autres,
 			'peut_ecrire'     => $this->_talks()->peut_ecrire($talk),
 			'user_id'         => $this->user->id,
 			'actions'         => $actions,
@@ -660,22 +663,12 @@ class Index extends Controller_Module
 		]);
 	}
 
-	public function _search()
+	/** Les résultats de la page demandée, et leur total (le checker). */
+	public function _search($query, $talk_id, $results, $total)
 	{
-		$query    = trim((string)($_GET['q'] ?? ''));
-		$talk_id  = !empty($_GET['talk_id']) ? (int)$_GET['talk_id'] : NULL;
-
 		$this	->title($this->lang('Recherche dans les conversations'))
 				->breadcrumb($this->lang('Mes conversations'), 'talks')
 				->breadcrumb($this->lang('Recherche'));
-
-		$results   = [];
-		$too_short = FALSE;
-		if ($query !== '')
-		{
-			if (strlen($query) < 3) $too_short = TRUE;
-			else $results = $this->_talks()->search_messages($query, $this->user->id, $talk_id);
-		}
 
 		// Liste de mes conversations pour le filtre
 		$my_convs = $this->_talks()->get_my_conversations($this->user->id);
@@ -684,9 +677,12 @@ class Index extends Controller_Module
 			'query'     => $query,
 			'talk_id'   => $talk_id,
 			'results'   => $results,
-			'too_short' => $too_short,
+			'total'     => $total,
+			// Les mots cherchés, coupés comme la recherche les coupe : « l'équipe » marque « équipe ».
+			'mots'      => array_filter(preg_split('/[^\p{L}\p{N}_]+/u', $query) ?: [], static fn (string $mot): bool => mb_strlen($mot) >= 3),
+			'too_short' => $query !== '' && mb_strlen($query) < 3,
 			'my_convs'  => $my_convs
-		]);
+		]).$this->module->pagination->get_pagination();
 	}
 
 	/** Le modèle de la messagerie. */

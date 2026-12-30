@@ -54,7 +54,8 @@ $rules = [
 		'value'       => $this->form()->value('date_end'),
 		'type'        => 'date',
 		'check'       => function($value){
-			if ($value && strtotime($value) < strtotime(date('Y-m-d')))
+			// Gardée telle quelle, une date déjà passée reste admise : sinon une offre expirée ne se corrige ni ne se ferme plus.
+			if ($value && strtotime($value) < strtotime(date('Y-m-d')) && strtotime($value) !== strtotime((string) $this->form()->value('date_end')))
 			{
 				return $this->lang('Vraiment ?! 2.1 Gigowatt !');
 			}

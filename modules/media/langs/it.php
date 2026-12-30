@@ -13,7 +13,7 @@ return [
 	'4b35d176' => '%s: troppo grande (%s > %s)',
 	'51831b9f' => 'Nessuna immagine nella libreria per ora.',
 	'56ec6b91' => 'Seleziona uno o più file',
-	'64123f92' => 'Dimensione massima: %s per file. Tipi consentiti: immagini (JPG, PNG, GIF, WebP, SVG), PDF, video (MP4, WebM), audio (MP3, OGG), ZIP, TXT, MD, JSON.',
+	'3c9426ae' => 'Dimensione massima: %s per file. Tipi consentiti: immagini (JPG, PNG, GIF, WebP), PDF, video (MP4, WebM), audio (MP3, OGG), ZIP, TXT, MD, JSON.',
 	'67069212' => '%s: errore di upload (codice %d)',
 	'6714727e' => 'Libreria media',
 	'678634f5' => 'Nessun file. Clicca su <strong>Carica file</strong> per iniziare.',

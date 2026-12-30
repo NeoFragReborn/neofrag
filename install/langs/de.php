@@ -142,6 +142,7 @@ return [
 	'ebb1499b' => 'curl-Erweiterung fehlt.',
 	'24f223cf' => 'Antwort zu groß (> %d Bytes).',
 	'1fbf7090' => 'Netzwerkfehler',
+	'5c90f4d5' => 'Der Download ist zu langsam oder wurde unterwegs abgebrochen. Versuche es etwas später erneut.',
 	'1260b4ec' => 'Archiv nicht lesbar.',
 	'd30ec322' => 'Unsicherer Archiveintrag: %s',
 	'59251bc0' => 'Eintrag außerhalb des Addons: %s',

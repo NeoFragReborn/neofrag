@@ -97,8 +97,8 @@ Deux chemins pour l'appliquer.
 
 ### En un clic depuis le Monitoring
 
-**Admin → Monitoring → Mettre à jour**. Le site prend d'abord une **sauvegarde**, puis télécharge le paquet
-de mise à jour, vérifie son empreinte, superpose les fichiers, applique les migrations en attente et
+**Admin → Monitoring → Mettre à jour**. Le site télécharge le paquet de mise à jour, vérifie son
+empreinte, prend une **sauvegarde**, puis superpose les fichiers, applique les migrations en attente et
 recompile les feuilles de style.
 
 Le bouton n'accepte que la bonne mise à jour, par quatre garanties :

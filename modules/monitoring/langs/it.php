@@ -316,4 +316,5 @@ return [
 	'd0953241' => 'Al file %s, che avete adattato, mancano delle protezioni: riprendete da %s le regole %s',
 	'02861fcd' => 'Non è stato possibile conservare la versione precedente in %s: nulla è stato modificato.',
 	'97bdc25e' => 'Una vecchia copia di un file, leggibile dal suo indirizzo, non è stata spostata: eliminatela o verificate i permessi di scrittura (%2$s)|%1$d vecchie copie di file, leggibili dal loro indirizzo, non sono state spostate: eliminatele o verificate i permessi di scrittura (%2$s)',
+	'65e702ba' => 'Un aggiornamento è già in corso. Attendi che finisca, poi ricarica la pagina.',
 ];

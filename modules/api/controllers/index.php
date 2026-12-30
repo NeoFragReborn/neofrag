@@ -379,8 +379,7 @@ class Index extends Controller_Module
 			'deleted'    => $supprime,
 			'html'       => $supprime ? NULL : $html,
 			'text'       => $supprime ? NULL : trim(html_entity_decode(strip_tags(str_replace(['<br />', '<br>', '</p>'], "\n", $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
-			// Pas d'adresse propre à un message : le forum y mène par l'ancre de sa page de sujet.
-			'url'        => absolute_url('forum/topic/'.(int) $message['topic_id'].'/'.url_title((string) $message['title'])).'#'.(int) $message['message_id'],
+			'url'        => absolute_url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int) $message['topic_id'], (string) $message['title'], (int) $message['message_id'])),
 		];
 	}
 
@@ -599,6 +598,7 @@ class Index extends Controller_Module
 
 		$membres = [];
 		$coeur   = $this->_groupes_coeur();
+		$coeur();   // tous les groupes d'un coup : demandés membre par membre, ils liraient chaque compte à part
 
 		foreach ((array) $this->db	->select('a.key', 'u.id', 'u.username')
 									->from('nf_user_auth a')
@@ -885,14 +885,29 @@ class Index extends Controller_Module
 	 */
 	private function _discord_sanctions(): array
 	{
+		return [
+			'sanctions' => $this->_sanctions_reliees(\NF\NeoFrag\Libraries\Moderation::SANCTIONS_DISCORD, fn () => $this->db->where('revoked_at', NULL)),
+			// Les muets levés avant leur terme, sur les vingt-huit jours que dure au plus une exclusion : une levée que Discord a
+			// refusée se perdait au redémarrage du bot, qui les repasse une fois.
+			'levees'    => $this->_sanctions_reliees(['mute'], fn () => $this->db->where('revoked_at >', date('Y-m-d H:i:s', time() - 28 * 86400))),
+		];
+	}
+
+	/**
+	 * @param list<string> $types
+	 * @return list<array<string, mixed>> celles de tout le site, effectives et non échues, des membres reliés à Discord
+	 */
+	private function _sanctions_reliees(array $types, \Closure $filtre): array
+	{
 		$moderation = $this->moderation;
 		$sanctions  = [];
+
+		$filtre();
 
 		foreach ($this->db	->select('id', 'user_id', 'type', 'expires_at', 'origine')
 							->from('nf_sanctions')
 							->where('scope', 'global')
-							->where('type', \NF\NeoFrag\Libraries\Moderation::SANCTIONS_DISCORD)
-							->where('revoked_at', NULL)
+							->where('type', $types)
 							->where('expires_at', NULL, 'OR', 'expires_at >', date('Y-m-d H:i:s'))
 							->where('requires_approval', 0, 'OR', 'approved_at !=', NULL)
 							->get(FALSE) as $s)
@@ -910,7 +925,7 @@ class Index extends Controller_Module
 			}
 		}
 
-		return ['sanctions' => $sanctions];
+		return $sanctions;
 	}
 
 	/**

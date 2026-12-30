@@ -46,6 +46,7 @@ CREATE TABLE `nf_user` (
   KEY `email` (`email`),
   KEY `language` (`language`),
   KEY `deleted` (`deleted`),
+  KEY `idx_inscription` (`registration_date`),
   CONSTRAINT `nf_user_ibfk_1` FOREIGN KEY (`language`) REFERENCES `nf_addon` (`id`) ON DELETE SET NULL ON UPDATE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -334,8 +335,8 @@ CREATE TABLE `nf_comment` (
   PRIMARY KEY (`id`),
   KEY `parent_id` (`parent_id`),
   KEY `user_id` (`user_id`),
-  KEY `module` (`module`),
-  KEY `idx_comment_deleted` (`deleted_at`),
+  KEY `idx_date` (`deleted_at`,`date`),
+  KEY `idx_element` (`module`,`module_id`,`deleted_at`),
   CONSTRAINT `nf_comment_ibfk_1` FOREIGN KEY (`parent_id`) REFERENCES `nf_comment` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `nf_comment_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `nf_user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -802,6 +803,8 @@ CREATE TABLE `nf_session` (
   `data` mediumtext NOT NULL,
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`),
+  KEY `idx_activite` (`last_activity`,`user_id`),
+  KEY `idx_peremption` (`remember`,`last_activity`),
   CONSTRAINT `nf_session_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `nf_user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -817,6 +820,7 @@ CREATE TABLE `nf_session_history` (
   `date` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`),
+  KEY `idx_date` (`date`),
   CONSTRAINT `nf_session_history_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `nf_user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1131,7 +1135,9 @@ INSERT INTO `nf_migrations` (`id`, `name`, `batch`, `applied_at`) VALUES
 -- Cf. migrations/2026_11_02_totp_anti_rejeu.
 ('74', '2026_11_02_totp_anti_rejeu', '62', '2026-11-02 00:00:00'),
 -- Cf. migrations/2026_12_29_droits_de_la_messagerie.
-('75', '2026_12_29_droits_de_la_messagerie', '63', '2026-12-29 00:00:00');
+('75', '2026_12_29_droits_de_la_messagerie', '63', '2026-12-29 00:00:00'),
+-- Cf. migrations/2026_12_30_index_de_vitesse.
+('76', '2026_12_30_index_de_vitesse', '64', '2026-12-30 00:00:00');
 
 
 SET FOREIGN_KEY_CHECKS = 1;

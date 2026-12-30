@@ -5,6 +5,7 @@ namespace NF\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use NF\Modules\Donations\Lib\Fournisseurs;
+use NF\Modules\Donations\Models\Donations;
 
 /**
  * Les dons reliés à des services extérieurs (m16) : ce que Ko-fi, HelloAsso, TipeeeStream et PayPal envoient, lu et
@@ -150,10 +151,13 @@ final class DonsReliesTest extends TestCase
 
 		self::assertIsArray($don);
 		self::assertTrue($don['rendu']);
+		self::assertSame(25.0, $don['rendu_montant']);
 
 		$mensualites = Fournisseurs::helloasso(['payments' => [['amount' => 500, 'state' => 'Refunded'], ['amount' => 2000, 'state' => 'Authorized']]] + self::HELLOASSO);
 		self::assertIsArray($mensualites);
 		self::assertFalse($mensualites['rendu'], 'une échéance rendue sur plusieurs n’annule pas la commande');
+		self::assertSame(5.0, $mensualites['rendu_montant'], 'seule l’échéance rendue se retire du don');
+		self::assertSame(0.0, Fournisseurs::helloasso(self::HELLOASSO)['rendu_montant'] ?? NULL);
 
 		$rendu = ['eventType' => 'Payment', 'data' => ['id' => 1, 'state' => 'Refunded', 'order' => ['id' => 12578]]];
 		self::assertSame('12578', Fournisseurs::helloasso_numero($rendu), 'le numéro de la COMMANDE, pas du paiement');
@@ -190,10 +194,18 @@ final class DonsReliesTest extends TestCase
 
 	public function test_paypal_un_paiement_rendu(): void
 	{
-		self::assertSame(['origine' => 'X1', 'montant' => 5.0, 'rendu' => TRUE], Fournisseurs::paypal_rendu(['payment_status' => 'Refunded', 'txn_id' => 'R1', 'parent_txn_id' => 'X1', 'mc_gross' => '-5.00']));
+		self::assertSame(['origine' => 'X1', 'numero' => 'R1', 'montant' => 5.0, 'rendu' => TRUE], Fournisseurs::paypal_rendu(['payment_status' => 'Refunded', 'txn_id' => 'R1', 'parent_txn_id' => 'X1', 'mc_gross' => '-5.00']));
 		self::assertFalse(Fournisseurs::paypal_rendu(['payment_status' => 'Canceled_Reversal', 'parent_txn_id' => 'X1'])['rendu'] ?? NULL);
 		self::assertNull(Fournisseurs::paypal_rendu(['payment_status' => 'Completed', 'txn_id' => 'X1']));
 		self::assertNull(Fournisseurs::paypal_rendu(['payment_status' => 'Refunded']));
+	}
+
+	public function test_ce_qui_est_rendu_d_un_don_reste_entre_rien_et_lui(): void
+	{
+		self::assertSame(['montant' => 4.0, 'tout' => FALSE], Donations::rendu_borne(10.0, 4.0));
+		self::assertSame(['montant' => 10.0, 'tout' => TRUE], Donations::rendu_borne(10.0, 12.0));
+		self::assertSame(['montant' => 0.3, 'tout' => TRUE], Donations::rendu_borne(0.3, 0.1 + 0.2), 'les centimes flottants');
+		self::assertSame(['montant' => 0.0, 'tout' => FALSE], Donations::rendu_borne(10.0, -3.0));
 	}
 
 	public function test_paypal_dans_son_encodage(): void

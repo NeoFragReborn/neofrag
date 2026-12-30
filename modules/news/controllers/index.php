@@ -18,6 +18,11 @@ class Index extends Controller_Module
 
 		$panels = $this->array;
 
+		if (($comments = $this->module('comments')) instanceof \NF\Modules\Comments\Comments && $comments->is_enabled())
+		{
+			$comments->precharger('news', array_column($news, 'news_id'));
+		}
+
 		foreach ($news as $news)
 		{
 			$news['introduction'] = bbcode($news['introduction']);

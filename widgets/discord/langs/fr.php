@@ -40,4 +40,5 @@ return [
 	'662aacc8' => 'Activez <strong>Activer le widget du serveur</strong>',
 	'ea4f31d7' => 'Iframe',
 	'c0e8f575' => 'widget officiel Discord, plus lourd, look fixe',
+	'58ed0afc' => 'ex. : %s',
 ];

@@ -100,9 +100,16 @@ class Moderation extends Model
 
 		if (!empty($filter['active_only']))
 		{
-			// "active" = non-revoked + (permanent OR not expired). Le OR raw n'étant pas supporté
-			// par le builder, on limite ici à "non-revoked" et on filtre les expirées en PHP.
-			$this->db->where('s.revoked_at', NULL);
+			// Ni levée ni expirée, dit à la base : filtrées après la coupe à cinquante, les expirées cachaient des sanctions encore
+			// en cours, et le bouton « Suivant » avec (2026-12-30).
+			$this->db	->where('s.revoked_at', NULL)
+						->where("(s.expires_at IS NULL OR s.expires_at > '".date('Y-m-d H:i:s')."')");
+
+			// En attente de validation, elle ne s'applique pas encore : le tableau de bord ne la compte pas non plus.
+			if (empty($filter['pending_approval']))
+			{
+				$this->db->where('(s.requires_approval = 0 OR s.approved_at IS NOT NULL)');
+			}
 		}
 		if (!empty($filter['type']))
 		{
@@ -119,20 +126,9 @@ class Moderation extends Model
 						->where('s.revoked_at', NULL);
 		}
 
-		$rows = $this->db->order_by('s.created_at DESC')
+		return $this->db->order_by('s.created_at DESC', 's.id DESC')
 						->limit($page * $per_page, $per_page)
 						->get();
-
-		// Filtre PHP "active_only" : exclure expirées
-		if (!empty($filter['active_only']))
-		{
-			$now_ts = time();
-			$rows = array_values(array_filter($rows, function($r) use ($now_ts){
-				return empty($r['expires_at']) || strtotime($r['expires_at']) > $now_ts;
-			}));
-		}
-
-		return $rows;
 	}
 
 	public function get_sanction(int $id): ?array

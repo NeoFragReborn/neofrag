@@ -191,9 +191,12 @@ function nf_demo_ecriture_permise(?string $module = NULL): bool
  * n'est alors conclu). Un site sans table de suivi — antérieur au runner — n'est pas touché :
  * rejouer tout l'historique sur une base qui l'a déjà reçu casserait plus qu'il ne répare.
  *
+ * `$attente` : combien de secondes attendre cette autre requête. Une visite n'attend pas ; la mise à jour, elle, attend,
+ * sinon elle se disait finie pendant qu'une visite appliquait encore les migrations, ou échouait à les appliquer.
+ *
  * @return string[]|null
  */
-function nf_migrations_du_code(string $root): ?array
+function nf_migrations_du_code(string $root, int $attente = 0): ?array
 {
 	require_once $root.'/neofrag/installer.php';
 
@@ -215,7 +218,7 @@ function nf_migrations_du_code(string $root): ?array
 
 		// Deux visiteurs arrivent en même temps sur un site qui vient de changer de code : un seul
 		// applique, l'autre passe son tour sans attendre.
-		$verrou = $db->query("SELECT GET_LOCK('nf_migrations', 0)");
+		$verrou = $db->query("SELECT GET_LOCK('nf_migrations', ".$attente.')');
 
 		if (!$verrou instanceof \mysqli_result || (int) ($verrou->fetch_row()[0] ?? 0) !== 1)
 		{

@@ -51,4 +51,27 @@ final class NewsletterFreinTest extends TestCase
 		self::assertLessThan(strpos($corps[0], '->inscrire('), strpos($corps[0], '$frein->hit('));
 		self::assertSame(2, substr_count($controleur, '$this->_inscrire('), 'la page et le widget passent par lui');
 	}
+
+	/** La base garde 150 caractères : une adresse plus longue est refusée d'emblée, au lieu d'un « n'a pas pu partir ». */
+	public function test_une_adresse_trop_longue_pour_la_base_est_refusee(): void
+	{
+		$domaine = '@'.str_repeat('b', 60).'.'.str_repeat('c', 40).'.example';
+		$juste   = str_repeat('a', Newsletter::LONGUEUR_ADRESSE - strlen($domaine)).$domaine;
+
+		self::assertSame($juste, Newsletter::adresse(strtoupper($juste)));
+		self::assertNull(Newsletter::adresse('a'.$juste));
+
+		$schema = (string) file_get_contents(__DIR__.'/../../modules/newsletter/install/install.sql');
+		self::assertSame(2, substr_count($schema, '`email` varchar('.Newsletter::LONGUEUR_ADRESSE.')'), 'la limite est celle des deux tables');
+	}
+
+	/** Une adresse nouvelle, en attente ou inscrite reçoit la même réponse : le formulaire ne dit pas qui est abonné. */
+	public function test_une_seule_reponse_quel_que_soit_l_etat_de_l_adresse(): void
+	{
+		$controleur = (string) file_get_contents(__DIR__.'/../../modules/newsletter/controllers/index.php');
+
+		self::assertSame(1, preg_match('/private function _inscrire\(.*?\n\t\}/s', $controleur, $corps));
+		self::assertSame(1, preg_match_all('/notify\([^\n]+(?<!\'danger\')\);/', $corps[0]), 'une seule réponse hors des refus');
+		self::assertStringNotContainsString("=== 'inscrit'", $corps[0]);
+	}
 }

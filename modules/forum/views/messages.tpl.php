@@ -1,4 +1,12 @@
-<?php $title = $title ?? ''; $solution_id = $solution_id ?? 0; ?>
+<?php
+	$title       = $title ?? '';
+	$topic_id    = $topic_id ?? 0;
+	$messages    = $messages ?? [];
+	$solution_id = $solution_id ?? 0;
+	// Les messages de cette page, l'ouverture comprise : un lien vers eux est une simple ancre.
+	$ici         = array_map('intval', array_column($messages, 'message_id'));
+	$ici[]       = (int) ($ouverture_id ?? 0);
+?>
 <script<?php echo nf_nonce_attr() ?>>(function(){
 	function init(){
 		if (typeof bootstrap === "undefined" || !bootstrap.Popover) { setTimeout(init, 100); return; }
@@ -6,7 +14,16 @@
 			new bootstrap.Popover(el, { container: "body" });
 		});
 	}
-	if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", init); } else { init(); }
+	// Une adresse d'avant le 2026-12-30 (une notification, un courriel, un signalement) dit le message sans sa page : le site
+	// sait où il est. Une seule fois : un message disparu laisse la page telle quelle.
+	function viser(){
+		var vise = location.hash.slice(1);
+		if (/^\d+$/.test(vise) && !document.getElementsByName(vise).length && !/[?&]message=/.test(location.search)) {
+			location.replace(location.pathname + "?message=" + vise + "#" + vise);
+		}
+	}
+	function pret(){ viser(); init(); }
+	if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", pret); } else { pret(); }
 })();</script>
 <div class="forum-thread" data-forum-view="messages">
 	<div class="forum-thread-header">
@@ -28,7 +45,7 @@
 					<a href="<?php echo url('forum/solution/'.(int) $message['message_id'].'/'.url_title($title)).'?_='.urlencode((string) ($jeton ?? '')) ?>" class="btn btn-sm <?php echo $est_solution ? 'btn-success' : 'btn-light' ?>" data-bs-toggle="tooltip" title="<?php echo $est_solution ? $this->lang('Retirer la solution') : $this->lang('Marquer comme solution') ?>"><?php echo icon('fas fa-check') ?></a>
 				<?php endif ?>
 				<?php if ($this->user() && empty($is_locked)): ?>
-					<a href="<?php echo url('forum/topic/'.$topic_id.'/'.url_title($title)).'?reply_to='.(int)$message['message_id'].'#reply' ?>" class="btn btn-sm btn-light" data-bs-toggle="tooltip" title="<?php echo $this->lang('Répondre à ce message') ?>"><?php echo icon('fas fa-reply') ?></a>
+					<a href="<?php echo url(($page_reponse ?? 'forum/topic/'.$topic_id.'/'.url_title($title)).'?reply_to='.(int)$message['message_id'].'#reply') ?>" class="btn btn-sm btn-light" data-bs-toggle="tooltip" title="<?php echo $this->lang('Répondre à ce message') ?>"><?php echo icon('fas fa-reply') ?></a>
 				<?php endif ?>
 				<?php
 				// Supprimer a son propre droit : le bouton suivait celui de modifier (2026-12-29).
@@ -46,10 +63,11 @@
 				<?php if ($peut['category_delete']): ?>
 					<a href="<?php echo url('forum/message/delete/'.$message['message_id'].'/'.url_title($title)) ?>" class="btn btn-sm btn-primary delete" data-bs-toggle="tooltip" title="<?php echo $this->lang('Supprimer') ?>"><?php echo icon('fas fa-times') ?></a>
 				<?php endif ?>
-				<?php if (($mod = $this->module('moderation'))): echo $mod->report_button('forum_message', (int)$message['message_id'], url('forum/topic/'.$topic_id.'/'.url_title($title)).'#'.(int)$message['message_id'], NULL, (int)$message['user_id']); endif ?>
+				<?php if (($mod = $this->module('moderation'))): echo $mod->report_button('forum_message', (int)$message['message_id'], url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int)$topic_id, (string)$title, (int)$message['message_id'])), NULL, (int)$message['user_id']); endif ?>
 				</div>
 				<?php if ($est_solution): ?><span class="forum-solution-marque"><?php echo icon('fas fa-check-circle').' '.$this->lang('Solution') ?></span> <?php endif ?>
-				<a name="<?php echo $message['message_id'] ?>"></a><?php echo icon('far fa-clock').' '.time_span($message['date']).' '.($last_message_read && $message['date'] <= $last_message_read ? icon('far fa-comment').' '.$this->lang('Message lu') : icon('fas fa-comment').' '.$this->lang('Message non lu')) ?>
+				<a name="<?php echo $message['message_id'] ?>"></a><?php echo icon('far fa-clock').' '.time_span($message['date']) ?>
+				<?php if ($this->user()) /* un visiteur n'a rien de lu ni de non lu */ echo $last_message_read && $message['date'] <= $last_message_read ? icon('far fa-comment').' '.$this->lang('Message lu') : icon('fas fa-comment').' '.$this->lang('Message non lu') ?>
 				<hr />
 				<?php
 					// Phase B — bandeau "En réponse à" si parent_id défini
@@ -57,7 +75,7 @@
 						$excerpt = trim((string)($message['parent_excerpt'] ?? ''));
 						if ($excerpt === '') $excerpt = '…';
 				?>
-				<a class="forum-reply-to" href="#<?php echo (int)$message['parent_id'] ?>">
+				<a class="forum-reply-to" href="<?php echo in_array((int)$message['parent_id'], $ici, TRUE) ? '#'.(int)$message['parent_id'] : url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int)$topic_id, (string)$title, (int)$message['parent_id'])) ?>">
 					<?php echo icon('fas fa-reply') ?>
 					<?php echo $this->lang('En réponse à') ?>
 					<span class="forum-reply-to-author">@<?php echo nf_texte($message['parent_username']) ?></span> ·

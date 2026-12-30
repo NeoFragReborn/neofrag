@@ -41,4 +41,5 @@ return [
 	'f930d5d6' => 'Unirse al servidor',
 	'5b00c662' => 'miembros en línea',
 	'2aa68b91' => 'miembro en línea',
+	'58ed0afc' => 'p. ej. %s',
 ];

@@ -55,6 +55,9 @@ class Access extends Core
 	 */
 	private $_user_roles_cache = [];
 
+	/** @var array<int, bool> Les comptes administrateurs déjà lus pendant cette requête. */
+	private static array $_admins = [];
+
 	/**
 	 * Cache : null|bool — résultat de admin() pour le user courant
 	 */
@@ -261,6 +264,69 @@ class Access extends Core
 	}
 
 	/**
+	 * Lit d'un coup ce que can() demanderait pour chacun de ces membres : son drapeau d'administrateur, ses rôles, ceux de ses
+	 * groupes. La règle ne change pas, seulement le nombre de requêtes : quatre en tout, au lieu de trois ou quatre par membre.
+	 *
+	 * @param array<int|string> $membres leurs numéros
+	 */
+	public function precharger(array $membres): void
+	{
+		$membres = array_filter(array_unique(array_map('intval', $membres)), fn (int $id): bool => $id && !isset($this->_user_roles_cache[(string) $id]));
+
+		foreach (array_chunk($membres, 500) as $lot)
+		{
+			$roles = $groupes = array_fill_keys($lot, []);
+
+			foreach ($this->db()->standalone(static fn (Db $db) => $db->select('id', 'admin')->from('nf_user')->where('id', $lot)->get(FALSE)) as $u)
+			{
+				self::$_admins[(int) $u['id']] = (string) $u['admin'] === '1';
+			}
+
+			foreach ($this->db()->standalone(static fn (Db $db) => $db->select('user_id', 'role_id')->from('nf_users_roles')->where('user_id', $lot)->get(FALSE)) as $r)
+			{
+				$roles[(int) $r['user_id']][] = (int) $r['role_id'];
+			}
+
+			foreach ($this->db()->standalone(static fn (Db $db) => $db->select('user_id', 'group_id')->from('nf_users_groups')->where('user_id', $lot)->get(FALSE)) as $g)
+			{
+				$groupes[(int) $g['user_id']][] = (int) $g['group_id'];
+			}
+
+			$des_groupes = [];
+
+			if ($ids = array_values(array_unique(array_merge(...array_values($groupes)))))
+			{
+				foreach ($this->db()->standalone(static fn (Db $db) => $db->select('group_id', 'role_id')->from('nf_groups_roles')->where('group_id', $ids)->get(FALSE)) as $gr)
+				{
+					$des_groupes[(int) $gr['group_id']][] = (int) $gr['role_id'];
+				}
+			}
+
+			foreach ($lot as $id)
+			{
+				$this->_user_roles_cache[(string) $id] = $this->_roles_du_membre($id, array_merge($roles[$id], ...array_map(static fn (int $g): array => $des_groupes[$g] ?? [], $groupes[$id])));
+			}
+		}
+	}
+
+	/**
+	 * Les rôles effectifs d'un membre, à partir de ceux qu'il a en propre et par ses groupes.
+	 *
+	 * @param int[] $roles
+	 * @return int[]
+	 */
+	private function _roles_du_membre(int $user_id, array $roles): array
+	{
+		// Si user.admin=1 → toujours inclure super_admin role en plus du bypass
+		if ($this->_user_is_admin_flag($user_id) && isset($this->_role_id_by_name['super_admin']))
+		{
+			$roles[] = $this->_role_id_by_name['super_admin'];
+		}
+
+		return $this->_with_inheritance(array_values(array_unique($roles)));
+	}
+
+	/**
 	 * Calcule les rôles effectifs d'un user (direct + via groups + inheritance chain).
 	 * Cache par user_id.
 	 *
@@ -309,20 +375,10 @@ class Access extends Core
 				}
 			}
 
-			// Si user.admin=1 → toujours inclure super_admin role en plus du bypass
-			$user_is_admin = $this->_user_is_admin_flag($user_id);
-			if ($user_is_admin && isset($this->_role_id_by_name['super_admin']))
-			{
-				$roles[] = $this->_role_id_by_name['super_admin'];
-			}
+			return $this->_user_roles_cache[$key] = $this->_roles_du_membre($user_id, $roles);
 		}
 
-		$roles = array_values(array_unique($roles));
-
-		// Ajouter la chain d'inheritance
-		$roles = $this->_with_inheritance($roles);
-
-		return $this->_user_roles_cache[$key] = $roles;
+		return $this->_user_roles_cache[$key] = $this->_with_inheritance($roles);
 	}
 
 	/**
@@ -684,16 +740,15 @@ class Access extends Core
 	 */
 	private function _user_is_admin_flag($user_id)
 	{
-		static $cache = [];
 		$user_id = (int)$user_id;
 
-		if (!array_key_exists($user_id, $cache))
+		if (!array_key_exists($user_id, self::$_admins))
 		{
 			$row = $this->db()->select('admin')->from('nf_user')->where('id', $user_id)->row(FALSE);
-			$cache[$user_id] = is_array($row) && isset($row['admin']) ? ($row['admin'] === '1' || $row['admin'] === 1) : FALSE;
+			self::$_admins[$user_id] = is_array($row) && isset($row['admin']) ? ($row['admin'] === '1' || $row['admin'] === 1) : FALSE;
 		}
 
-		return $cache[$user_id];
+		return self::$_admins[$user_id];
 	}
 
 	/**

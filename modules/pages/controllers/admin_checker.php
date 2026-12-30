@@ -62,7 +62,8 @@ class Admin_Checker extends Module_Checker
 
 		if ($page = $this->model()->check_page($page_id, $title, 'default', TRUE))
 		{
-			return [$page['page_id'], $page['title']];
+			// Pas de titre dans cette langue : la confirmation nomme la page par son nom d'adresse.
+			return [$page['page_id'], $page['title'] ?: $page['name']];
 		}
 	}
 }

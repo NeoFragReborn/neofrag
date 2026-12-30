@@ -1,5 +1,5 @@
 <?php $form_id = $form_id ?? ''; ?>
-<form action="<?php echo url($this->url->request.(empty($forum_id) && empty($is_topic) ? '#reply' : '')) ?>" method="post" enctype="multipart/form-data">
+<form action="<?php echo url($this->url->request.(!empty($repond_a) ? '?reply_to='.(int) $repond_a : '').(empty($forum_id) && empty($is_topic) ? '#reply' : '')) ?>" method="post" enctype="multipart/form-data">
 	<table class="table forum-reply-fullwidth">
 		<tbody class="forum-content">
 			<?php if (!empty($forum_id) || !empty($is_topic)): ?>

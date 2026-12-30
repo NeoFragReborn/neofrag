@@ -61,7 +61,8 @@ site), *Cópias de segurança*, *Diagnóstico*, *Servidor e segurança* (configu
 agendada) e *Ficheiros* (a instalação comparada com a versão publicada). A página volta ao separador em que estavas; um
 endereço como `admin/monitoring#diagnostic` abre o certo.
 
-Cada atualização pelo botão faz primeiro uma **cópia de segurança** completa do site, base de dados incluída. O site
+Cada atualização pelo botão faz, uma vez o pacote transferido e verificado e antes de escrever qualquer ficheiro, uma
+**cópia de segurança** completa do site, base de dados incluída. O site
 guarda sempre as **cinco mais recentes**; as outras apagam-se sozinhas ao fim de **trinta dias**, e nunca restam mais de
 **dez**. Transfere a que quiseres guardar mais tempo.
 
@@ -179,12 +180,14 @@ seu consentimento —; os do Ko-fi e do TipeeeStream que o escolheram, sim. O to
 feitas na moeda da campanha, e mostra ao lado o que chegou noutra. Para
 experimentar sem dinheiro a sério: as caixas *sandbox* do HelloAsso e do PayPal.
 
-Uma doação **reembolsada** por inteiro no HelloAsso ou no PayPal deixa de contar. Uma doação eliminada aqui não volta,
+Uma doação **reembolsada** no HelloAsso ou no PayPal conta só pelo que resta; o Ko-fi e o TipeeeStream não dizem nada ao
+site: o montante reembolsado indica-se na ficha da doação, como para uma introduzida à mão. Uma doação eliminada aqui não volta,
 mesmo que o serviço a envie de novo. Só contam as encomendas HelloAsso feitas desde que o serviço está ligado. Uma adesão
 paga com um endereço que não é de nenhum membro aguarda em *Monetização → Pagamentos*, cartão **«Pagamentos a
 verificar»**: a administração escolhe aí o membro. O mesmo cartão mostra os pagamentos Stripe reembolsados ou contestados:
 o site não retira nada sozinho. O botão que retira os dias tira o que resta do período coberto por esse pagamento: um
-período já terminado não retira nada, e os outros pagamentos do membro não mudam.
+período já terminado não retira nada, e os outros pagamentos do membro não mudam. Uma prestação de
+adesão HelloAsso reembolsada ou contestada também aparece aí, com o seu montante.
 
 ## Definições essenciais
 

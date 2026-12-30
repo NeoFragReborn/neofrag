@@ -130,3 +130,18 @@ img[src*="/upload/editeur/"] { max-width: 100%; height: auto; }
  * dans tous les themes.
  */
 .nf-report-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; }
+
+/*
+ * LES CHAMPS SUR IPHONE. Safari agrandit la page quand on touche un champ ecrit en moins de 16 px, et l'y laisse. Le gabarit
+ * l'empechait en interdisant TOUT zoom, y compris celui d'un malvoyant (WCAG 1.4.4) : la page se zoome de nouveau, et c'est
+ * le champ qui grandit. `-webkit-touch-callout` n'existe que sur iOS : ailleurs, chaque theme garde sa taille.
+ * `:root:root body` passe devant les petits champs de Bootstrap (`.input-group-sm > .form-control`), ceux des themes et ceux
+ * des modules, dont les feuilles sont chargees plus tard.
+ */
+@supports (-webkit-touch-callout: none) {
+	:root:root body input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], .form-control-lg)),
+	:root:root body select:where(:not(.form-select-lg)),
+	:root:root body textarea:where(:not(.form-control-lg)),
+	:root:root body .ts-wrapper.ts-wrapper .ts-control,
+	:root:root body .ts-wrapper.ts-wrapper .ts-control > input { font-size: 16px; }
+}

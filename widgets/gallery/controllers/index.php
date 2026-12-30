@@ -43,6 +43,8 @@ class Index extends Controller_Widget
 		$modele = $this->model('gallery');
 		$images = $modele instanceof \NF\Widgets\Gallery\Models\Gallery ? $modele->get_dernieres_images(5) : [];
 
+		NeoFrag()->model2('file')->precharger(array_merge(array_column($images, 'file_id'), array_column($images, 'thumbnail_file_id')));
+
 		return $this->panel()
 					->heading($this->lang('Les dernières photos'))
 					->body($images ? $this->view('grille', ['images' => $images]) : $this->lang('Aucune image pour le moment'))
@@ -51,11 +53,15 @@ class Index extends Controller_Widget
 
 	public function albums($settings = [])
 	{
+		// Sans catégorie choisie : tous les albums (FALSE, comme l'entend le modèle).
+		$albums = $this->model()->get_gallery($settings['category_id'] ?? FALSE);
+
+		NeoFrag()->model2('file')->precharger(array_column($albums, 'image_id'));
+
 		return $this->panel()
 					->heading($this->lang('Nos albums'))
 					->body($this->view('gallery', [
-						// Sans catégorie choisie : tous les albums (FALSE, comme l'entend le modèle).
-						'gallery' => $this->model()->get_gallery($settings['category_id'] ?? FALSE)
+						'gallery' => $albums
 					]), FALSE)
 					->footer('<a href="'.url('gallery').'">'.icon('far fa-arrow-alt-circle-right').' '.$this->lang('Voir notre galerie').'</a>', 'right');
 	}
@@ -93,6 +99,8 @@ class Index extends Controller_Widget
 
 		if (!empty($images))
 		{
+			NeoFrag()->model2('file')->precharger(array_column($images, 'file_id'));
+
 			return $this->panel()
 						->body($this->view('slider', [
 							'id'     => $settings['gallery_id'] ?? 0,

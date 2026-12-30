@@ -78,7 +78,7 @@
 					<td><a href="<?php echo url('forum/piece-jointe/'.(int) $a['attachment_id']) ?>" target="_blank" rel="noopener"><?php echo nf_texte($a['name']) ?></a></td>
 					<td><small><?php echo human_size((int)$a['file_size']) ?></small></td>
 					<td><small><code><?php echo nf_texte($a['mime_type']) ?></code></small></td>
-					<td><a href="<?php echo url('forum/topic/'.(int)$a['topic_id'].'/'.url_title($a['topic_title']).'#'.(int)$a['message_id']) ?>"><?php echo nf_texte($a['topic_title']) ?></a></td>
+					<td><a href="<?php echo url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int)$a['topic_id'], (string)$a['topic_title'], (int)$a['message_id'])) ?>"><?php echo nf_texte($a['topic_title']) ?></a></td>
 					<td><small><?php echo nf_texte($a['forum_title']) ?></small></td>
 					<td><?php echo nf_texte($a['uploader_username']) ?></td>
 					<td><small><?php echo time_span(strtotime($a['uploaded_at'])) ?></small></td>

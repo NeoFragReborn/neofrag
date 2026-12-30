@@ -109,4 +109,7 @@ return [
 	'582b5add' => 'Un paiement est à vérifier',
 	'e87132c0' => 'Contestation gagnée : les jours retirés sont à rendre',
 	'32277a5c' => 'Dans Stripe, crée un webhook sur <code>%s</code> pour les événements <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>charge.refunded</code>, <code>charge.dispute.created</code> et <code>charge.dispute.closed</code>, et colle ici son secret de signature.',
+	'13bad532' => 'Une échéance a été remboursée ou contestée',
+	'b837f6be' => 'Une échéance d\'adhésion a été remboursée ou contestée : elle est à vérifier.',
+	'f90877b9' => 'dont %s remboursés',
 ];

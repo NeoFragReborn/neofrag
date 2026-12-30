@@ -275,7 +275,8 @@ una sanzione di **tutto il sito** segue l'account Discord collegato del membro.
 Un avvertimento, una restrizione, uno shadow ban (deve restare invisibile) e la sanzione di un solo modulo (il forum, le
 chat…) non passano mai. Una sanzione in attesa di convalida passa quando viene convalidata. Tolta sul sito, viene tolta
 su Discord — il bot toglie solo ciò che ha messo lui (il suo motivo porta «NeoFrag #numero») o ciò che veniva da
-Discord. Rilegge le sanzioni in corso all'avvio, poi ogni dieci minuti: una scadenza passata mentre era fermo viene
+Discord. Un timeout si riconosce dalla sua scadenza: quello messo da un moderatore resta, e se un altro silenzio del sito è
+ancora in corso, prende la sua. Rilegge le sanzioni in corso all'avvio, poi ogni dieci minuti: una scadenza passata mentre era fermo viene
 recuperata.
 
 **Da Discord al sito** (*Far risalire al sito le sanzioni messe su Discord*, spenta per impostazione predefinita): un ban

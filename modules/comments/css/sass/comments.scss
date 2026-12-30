@@ -9,6 +9,11 @@
 
 		&.comments-child {
 			margin-left: 115px;
+
+			// Au téléphone, 115 px prenaient le tiers de l'écran.
+			@media (max-width: 767.98px) {
+				margin-left: 24px;
+			}
 		}
 
 		&:first-child {
@@ -26,15 +31,19 @@
 				margin-bottom: 10px;
 			}
 
+			// Répondre, supprimer, signaler : discrets à la souris, toujours là au doigt et au clavier.
 			.list-inline {
-				display: none;
+				@media (hover: hover) {
+					opacity: 0;
+				}
 			}
 		}
 
-		&:hover {
+		&:hover,
+		&:focus-within {
 			.nf-comment-body {
 				.list-inline {
-					display: block;
+					opacity: 1;
 				}
 			}
 		}

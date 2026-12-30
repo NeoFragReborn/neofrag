@@ -9,7 +9,7 @@
  *     <i class="fas fa-flag"></i> Signaler
  *   </a>
  *
- * Charge le HTML du modal en AJAX puis l'injecte dans body. Bootstrap 4 modal.
+ * Charge le HTML du modal en AJAX puis l'injecte dans body.
  */
 (function(){
 	'use strict';
@@ -40,20 +40,9 @@
 		         '&id='   + encodeURIComponent(targetId)   +
 		         '&url='  + encodeURIComponent(url || window.location.pathname + window.location.hash);
 
-		fetch('<?php echo \url('ajax/moderation/report-modal') ?>' + qs, { credentials: 'same-origin' })
-			.then(function(r){ return r.text(); })
-			.then(function(html){
-				$content.innerHTML = html;
-				// Re-execute scripts inline (fetch ne le fait pas). Le script est inséré dans la page :
-				// il doit porter le nonce CSP de la PAGE (window.__nfNonce), pas celui de la réponse fetch.
-				$content.querySelectorAll('script').forEach(function(s){
-					var n = document.createElement('script');
-					if (s.src){ n.src = s.src; } else { n.text = s.text; }
-					if (s.type){ n.type = s.type; }
-					if (window.__nfNonce){ n.setAttribute('nonce', window.__nfNonce); }
-					s.parentNode.replaceChild(n, s);
-				});
-			})
+		// NF.ajax rejette une page d'erreur, qui s'affichait dans la fenêtre.
+		NF.ajax({ url: '<?php echo \url('ajax/moderation/report-modal') ?>' + qs, dataType: 'text' })
+			.then(function(html){ NF.setHtml($content, html); })
 			.catch(function(){
 				$content.innerHTML = '<div class="modal-body"><div class="alert alert-danger"><?php echo addslashes($this->lang('Erreur de chargement.')) ?></div></div>';
 			});
@@ -72,6 +61,67 @@
 			return;
 		}
 		openReportModal(t, id, url);
+	});
+
+	// L'envoi vit ici, pas dans la fenêtre : un script qui arrive avec elle ne s'exécute que si le navigateur dit d'où part la
+	// requête, ce qu'il ne fait pas sur un site en HTTP.
+	document.addEventListener('click', function(e){
+		var bouton = e.target.closest('#moderation-report-submit');
+		var form   = document.getElementById('moderation-report-form');
+		if (!bouton || !form || bouton.disabled) return;
+
+		function dire(genre, texte, icone){
+			var resultat = document.getElementById('moderation-report-result');
+			resultat.style.display = 'block';
+			var alerte = document.createElement('div');
+			alerte.className = 'alert alert-' + genre;
+			alerte.setAttribute('role', 'alert');
+			if (icone){
+				var i = document.createElement('i');
+				i.className = 'fas ' + icone;
+				alerte.append(i, ' ');
+			}
+			alerte.append(texte);
+			resultat.replaceChildren(alerte);
+		}
+
+		var donnees = new FormData(form);
+		if (!donnees.get('reason')) {
+			dire('warning', '<?php echo addslashes($this->lang('Choisis une raison.')) ?>');
+			return;
+		}
+
+		var libelle = Array.from(bouton.childNodes);
+		bouton.disabled = true;
+		bouton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <?php echo addslashes($this->lang('Envoi…')) ?>';
+
+		function rendre(){ bouton.disabled = false; bouton.replaceChildren.apply(bouton, libelle); }
+		function fermer(delai){ setTimeout(function(){ bootstrap.Modal.getOrCreateInstance(document.getElementById(MODAL_ID)).hide(); }, delai); }
+
+		fetch('<?php echo \url('ajax/moderation/report') ?>', { method: 'POST', body: donnees, credentials: 'same-origin' })
+			.then(function(r){ return r.json(); })
+			.then(function(data){
+				if (data.ok && data.duplicate) {
+					dire('info', '<?php echo addslashes($this->lang('Tu as déjà signalé ce contenu : un modérateur va l’examiner.')) ?>', 'fa-info-circle');
+					fermer(2500);
+				} else if (data.ok) {
+					dire('success', '<?php echo addslashes($this->lang('Signalement envoyé. Un modérateur va l\'examiner.')) ?>', 'fa-check');
+					fermer(1500);
+				} else if (data.error === 'rate_limit_or_dup') {
+					dire('warning', '<?php echo addslashes($this->lang('Limite atteinte : tu peux signaler %d contenus par heure.')) ?>'.replace('%d', form.dataset.limite));
+					rendre();
+				} else if (data.error === 'context_required') {
+					dire('warning', '<?php echo addslashes($this->lang('Contexte requis : décris où trouver le contenu (15 caractères minimum).')) ?>');
+					rendre();
+				} else {
+					dire('danger', '<?php echo addslashes($this->lang('Erreur lors de l\'envoi.')) ?>');
+					rendre();
+				}
+			})
+			.catch(function(){
+				dire('danger', '<?php echo addslashes($this->lang('Erreur réseau.')) ?>');
+				rendre();
+			});
 	});
 
 	// Expose API global pour appel JS direct si besoin

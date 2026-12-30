@@ -116,7 +116,7 @@
 }
 /* Apparition douce sur hover du message parent (talks/forum) */
 .talks-message:hover .nf-report-btn,
-.forum-message:hover .nf-report-btn,
+.forum-message-row:hover .nf-report-btn,
 li:hover > .nf-report-btn {
 	opacity: 0.85;
 }

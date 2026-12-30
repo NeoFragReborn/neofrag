@@ -62,7 +62,8 @@ Adresse der Seite), *Sicherungen*, *Diagnose*, *Server und Sicherheit* (Konfigur
 Aufgabe) und *Dateien* (die Installation verglichen mit der veröffentlichten Version). Die Seite kehrt zu dem Reiter
 zurück, auf dem du warst; eine Adresse wie `admin/monitoring#diagnostic` öffnet den richtigen.
 
-Jedes Update über den Knopf legt zuerst eine vollständige **Sicherung** der Seite an, Datenbank eingeschlossen. Die
+Jedes Update über den Knopf legt, sobald das Paket heruntergeladen und geprüft ist und bevor eine Datei geschrieben wird,
+eine vollständige **Sicherung** der Seite an, Datenbank eingeschlossen. Die
 Seite behält immer die **fünf neuesten**; die anderen entfernen sich nach **dreißig Tagen** selbst, und nie bleiben
 mehr als **zehn**. Lade die herunter, die du länger behalten willst.
 
@@ -185,13 +186,15 @@ eingestellte Dauer zum Vereinsmitglied (Modul Zahlungen). Spender von HelloAsso 
 Seite der Kampagne — sie haben nicht zugestimmt —; die von Ko-fi und TipeeeStream, die es wollten, schon. Die Summe zählt alle Spenden in
 der Währung der Kampagne und zeigt daneben, was in einer anderen eingegangen ist. Zum Ausprobieren ohne echtes Geld: die *Sandbox*-Felder von HelloAsso und PayPal.
 
-Eine bei HelloAsso oder PayPal vollständig **erstattete** Spende zählt nicht mehr. Eine hier gelöschte Spende kommt nicht
+Eine bei HelloAsso oder PayPal **erstattete** Spende zählt nur noch mit dem, was bleibt; Ko-fi und TipeeeStream melden der
+Seite nichts davon: Trage den erstatteten Betrag im Formular der Spende ein, wie bei einer von Hand eingetragenen. Eine hier gelöschte Spende kommt nicht
 zurück, auch wenn der Dienst sie erneut sendet. Es zählen nur HelloAsso-Bestellungen seit der Verbindung des Dienstes.
 Eine Mitgliedschaft, die mit einer keinem Mitglied gehörenden Adresse bezahlt wurde, wartet unter *Monetarisierung →
 Zahlungen*, Karte **„Zu prüfende Zahlungen“**: Dort wählt die Verwaltung das Mitglied. Dieselbe Karte zeigt erstattete
 oder angefochtene Stripe-Zahlungen — die Seite nimmt von selbst nichts zurück. Die Schaltfläche zum Abziehen der Tage
 entfernt den Rest des Zeitraums, den diese Zahlung abdeckte: Ein abgelaufener Zeitraum zieht nichts ab, und die anderen
-Zahlungen des Mitglieds bleiben unberührt.
+Zahlungen des Mitglieds bleiben unberührt. Auch eine erstattete oder angefochtene HelloAsso-Rate erscheint dort, mit ihrem
+Betrag.
 
 ## Wichtige Einstellungen
 

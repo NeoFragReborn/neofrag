@@ -155,6 +155,8 @@ input{
 	border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--text);
 	font-size:14px;font-family:var(--font);
 }
+/* Safari, sur iPhone, agrandit la page dès qu'on touche un champ écrit en moins de 16 px. */
+@supports (-webkit-touch-callout:none){input{font-size:16px}}
 input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .btn{
 	display:inline-block;margin-top:10px;padding:13px 28px;border:0;border-radius:var(--radius-sm);

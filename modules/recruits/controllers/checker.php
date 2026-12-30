@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Recruits\Controllers;
 
+use NF\Modules\Recruits\Lib\Offre;
 use NF\NeoFrag\Loadables\Controllers\Module_Checker;
 
 class Checker extends Module_Checker
@@ -17,7 +18,7 @@ class Checker extends Module_Checker
 
 		foreach ($recruits as $key => $recruit)
 		{
-			if (($recruit['closed'] || ($recruit['candidacies_accepted'] >= $recruit['size']) || ($recruit['date_end'] && strtotime($recruit['date_end']) < time())) && $this->config->recruits_hide_unavailable)
+			if (Offre::indisponible($recruit) && $this->config->recruits_hide_unavailable)
 			{
 				unset($recruits[$key]);
 			}
@@ -67,7 +68,7 @@ class Checker extends Module_Checker
 	{
 		if ($recruit = $this->model()->check_recruit($recruit_id, $title))
 		{
-			if ($this->access('recruits', 'recruit_postulate', $recruit['recruit_id']) && !$recruit['closed'] && ($recruit['candidacies_accepted'] < $recruit['size']) && (!$recruit['date_end'] || strtotime($recruit['date_end']) > time()))
+			if ($this->access('recruits', 'recruit_postulate', $recruit['recruit_id']) && !Offre::indisponible($recruit))
 			{
 				return [
 					'recruit_id'           => $recruit['recruit_id'],

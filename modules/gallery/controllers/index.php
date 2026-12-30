@@ -30,6 +30,8 @@ class Index extends Controller_Module
 			}
 		}
 
+		$this->_photos($gallery, 'image_id');
+
 		return $this->row()
 					->append(
 						$this	->col()
@@ -42,7 +44,11 @@ class Index extends Controller_Module
 																	'url'   => 'gallery'
 																])
 																->exec(function($array){
-																	foreach ($this->model()->get_categories() as $category)
+																	$categories = $this->model()->get_categories();
+
+																	NeoFrag()->model2('file')->precharger(array_column($categories, 'icon_id'));
+
+																	foreach ($categories as $category)
 																	{
 																		$array->append([
 																			'title' => ($category['icon_id'] ? '<img src="'.NeoFrag()->model2('file', $category['icon_id'])->path().'" class="img-icon me-2" alt="" />' : '').$category['title'],
@@ -69,6 +75,14 @@ class Index extends Controller_Module
 					);
 	}
 
+	/** Les fichiers de ces lignes, lus d'un coup : la vue en demandait un à la fois. */
+	private function _photos($lignes, string $colonne): static
+	{
+		NeoFrag()->model2('file')->precharger(array_column((array) $lignes, $colonne));
+
+		return $this;
+	}
+
 	public function _category($category_id, $name, $title)
 	{
 		return $this->index($category_id, $name, $title);
@@ -90,13 +104,13 @@ class Index extends Controller_Module
 							'category_name'  => $category_name,
 							'category_title' => $category_title,
 							'image'          => $image,
-							'count'          => count($this->model()->get_images($gallery_id))
+							'count'          => $this->module->pagination->count()
 						]), FALSE)
 						->footer_if($this->access('gallery', 'gallery_post', $gallery_id), $this->button($this->lang('Poster une image'), 'fas fa-plus', 'primary d-block w-100')->modal_ajax('ajax/gallery/post/'.$gallery_id.'/'.url_title($name)))
 						->size('col-12 col-lg-4')
 			),
 			$this->col(
-				$this->view('images', [
+				$this->_photos($images, 'thumbnail_file_id')->view('images', [
 					'images'     => $images,
 					'pagination' => $this->module->pagination->get_pagination()
 				])

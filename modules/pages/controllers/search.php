@@ -41,7 +41,8 @@ class Search extends Controller_Module
 					->from('nf_pages p')
 					->join('nf_pages_lang pl', 'p.page_id = pl.page_id')
 					->where('p.page_id', $pages)
-					->where('pl.lang', $this->config->lang->info()->name);
+					->where('pl.lang', $this->config->lang->info()->name)
+					->order_by('p.page_id');
 
 		return ['pl.title', 'pl.subtitle', 'pl.content'];
 	}

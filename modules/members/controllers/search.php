@@ -55,9 +55,10 @@ class Search extends Controller_Module
 					->join('nf_user_profile p', 'u.id = p.id', 'LEFT')
 					->where('u.deleted', FALSE)
 					->where('u.id !=', nf_compte_masque())
-					->order_by('u.username');
+					->order_by('u.username', 'u.id');
 
-		return ['u.username', 'p.first_name', 'p.last_name'];
+		// Sans fiche de profil, ces deux noms sont NULL : un mot exclu (« dupont -martin ») écartait le membre.
+		return ['u.username', "IFNULL(p.first_name, '')", "IFNULL(p.last_name, '')"];
 	}
 
 	/** Suggestion typeahead (pseudo + lien vers la fiche). */

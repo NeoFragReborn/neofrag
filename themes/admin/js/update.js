@@ -4,7 +4,7 @@ NF.ready(function(){
 		if (!btn){ return; }
 		e.preventDefault();
 
-		var progressBar = [];
+		var progressBar = {};   // étape du serveur → [barre, début, largeur]
 		btn.disabled = true;
 
 		var modalEl = document.getElementById('modal-update');
@@ -12,11 +12,14 @@ NF.ready(function(){
 		if (steps[0]){ steps[0].classList.add('active'); }
 
 		modalEl.querySelectorAll('.progress-bar').forEach(function(bar, i){
-			var start = 0;
-			String(NF.data(bar, 'step')).split(',').forEach(function(value){
+			var start  = 0;
+			// Les numéros d'étape que le serveur envoie (Monitoring, _flush()) : 0 et 1 la sauvegarde, 2 le téléchargement,
+			// 3 et 4 l'installation. Nommés sur la barre : leur ordre n'est pas celui de la fenêtre.
+			var etapes = String(NF.data(bar, 'etapes')).split(',');
+			String(NF.data(bar, 'step')).split(',').forEach(function(value, j){
 				value = parseInt(value, 10);
 				bar.setAttribute('data-index', i);
-				progressBar.push([bar, start, value]);
+				progressBar[etapes[j]] = [bar, start, value];
 				start += value;
 			});
 		});

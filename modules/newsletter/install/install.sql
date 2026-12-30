@@ -49,7 +49,8 @@ CREATE TABLE IF NOT EXISTS `nf_newsletter_queue` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `sent_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `idx_campaign_status` (`campaign_id`,`status`)
+  KEY `idx_campaign_status` (`campaign_id`,`status`),
+  KEY `idx_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `nf_newsletter_templates` (

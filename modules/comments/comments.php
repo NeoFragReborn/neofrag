@@ -232,7 +232,7 @@ class Comments extends Module
 					->style('comments')
 					->heading()
 					->heading($this->label($module, $module_id)->align('right'))
-					->body('<a name="comments"></a>'.$new.$this->_comments($module, $module_id)->view('comment'));
+					->body('<a name="comments"></a>'.$new.$this->_liste($module, $module_id));
 	}
 
 	public function admin($module, $module_id)
@@ -249,7 +249,34 @@ class Comments extends Module
 	{
 		// Hors corbeille : un commentaire soft-deleted ne compte pas (la ligne reste
 		// chargée pour le threading mais n'est pas comptabilisée).
-		return $this->model()->count_live($module, $module_id);
+		return self::$_comptes[(string) $module][(int) $module_id] ?? $this->model()->count_live($module, $module_id);
+	}
+
+	/** @var array<string, array<int, int>> les comptes déjà lus pour une liste, par module et par contenu */
+	private static array $_comptes = [];
+
+	/**
+	 * Compte d'un coup les commentaires de tous les contenus d'une liste : link() et label() les comptaient un par un (audit du
+	 * 2026-12-29).
+	 *
+	 * @param array<mixed> $ids
+	 */
+	public function precharger(string $module, array $ids): void
+	{
+		if (!$ids = array_values(array_unique(array_map('intval', $ids))))
+		{
+			return;
+		}
+
+		$comptes = array_column((array) $this->db	->select('module_id', 'COUNT(*) AS n')
+													->from('nf_comment')
+													->where('module', $module)
+													->where('module_id', $ids)
+													->where('deleted_at', NULL)
+													->group_by('module_id')
+													->get(), 'n', 'module_id');
+
+		self::$_comptes[$module] = array_map('intval', $comptes) + array_fill_keys($ids, 0) + (self::$_comptes[$module] ?? []);
 	}
 
 	public function label($module, $module_id)
@@ -261,6 +288,27 @@ class Comments extends Module
 	{
 		// Suppression réelle (le contenu parent est purgé → ses commentaires aussi).
 		return $this->model()->delete_all($module, $module_id);
+	}
+
+	/** Les commentaires d'un contenu, à la suite. */
+	private function _liste(string $module, mixed $module_id): string
+	{
+		$comments = $this->_comments($module, $module_id)->get();
+
+		// Leurs auteurs et leurs réactions d'un coup : chaque commentaire en demandait cinq requêtes (audit du 2026-12-29).
+		$membres = $this->module('user')->model2('user');
+
+		if ($membres instanceof \NF\NeoFrag\Models\User)
+		{
+			$membres->precharger(array_map(static fn ($comment) => $comment->brut('user'), $comments));
+		}
+
+		if (($reactions = $this->module('reactions')) instanceof \NF\Modules\Reactions\Reactions) // couplage: reactions — sans lui, rien à lire
+		{
+			$reactions->precharger('comment', array_map(static fn ($comment) => (int) $comment->id, $comments));
+		}
+
+		return implode(array_map(static fn ($comment): string => (string) $comment->view('comment'), $comments));
 	}
 
 	protected function _comments($module, $module_id)

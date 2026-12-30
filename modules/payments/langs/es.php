@@ -106,4 +106,7 @@ return [
 	'582b5add' => 'Hay un pago por revisar',
 	'e87132c0' => 'Disputa ganada: hay que devolver los días retirados',
 	'32277a5c' => 'En Stripe, crea un webhook en <code>%s</code> para los eventos <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>charge.refunded</code>, <code>charge.dispute.created</code> y <code>charge.dispute.closed</code>, y pega aquí su secreto de firma.',
+	'13bad532' => 'Una cuota ha sido reembolsada o impugnada',
+	'b837f6be' => 'Una cuota de adhesión ha sido reembolsada o impugnada: hay que verificarla.',
+	'f90877b9' => 'de los cuales %s reembolsados',
 ];

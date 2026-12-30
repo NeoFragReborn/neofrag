@@ -13,6 +13,63 @@ Michaël BILCOT and Jérémy VALENTIN — an open source project under the LGPLv
 
 ---
 
+## [1.2.60] — 2026-12-30
+
+### Changed
+
+- **Speed**: the home page, news, blog, teams, events, members and forum topics open two to five times faster on a
+  well-filled site. Each line of a list asked the database its own questions; they are now all asked together, and a list
+  only reads the page being shown. The teams page thus goes from 1,857 queries to 61, on a test site with three thousand
+  members.
+- **Lists split into pages**: the guestbook (twenty messages per page), the tickets (twenty-five) and the trash
+  (fifty) used to be read in a single block.
+- **Shorter lists**: the gallery slideshow shows the last twenty photos, “Latest donors” the last fifty, and a public chat
+  room its first thirty participants, then how many others.
+
+### Fixed
+
+- **Applications from visitors**: without an account, they were lost. Recruiters now receive them, and the applicant
+  gets the decision and the reply by e-mail. An offer stays open until the evening of its last day, and so does an
+  advertisement.
+- **Forum**: a link to a post opens the page it is on, no longer always the first one; “Reply to this message” attaches
+  the reply to that message, and nested replies are indented again; a new member no longer sees the whole forum as
+  unread, and a visitor no longer sees that label. In the administration, a mention becomes “Read”, and the lists go all
+  the way.
+- **Search**: a title, an accented username or “R&D” are found, on the site and in the administration lists; words with
+  an apostrophe are understood in the forum and in private messages. Forum and message results can be read in full, page
+  by page, with their real number. The site search respects deleted messages and the setting that keeps the forum search
+  for members.
+- **Matches and events**: “Upcoming matches” shows the nearest one first and no past match; an opponent without a
+  country keeps its name; the number of rounds, and of votes in a poll, is right; a match played without a result is
+  marked as waiting for its score; a team's page counts its matches played.
+- **Donations**: a partly refunded donation still counted in full; it now counts for what is left. For Ko-fi,
+  TipeeeStream or a donation entered by hand, the refunded amount is entered in the donation's form. A refunded or
+  disputed HelloAsso membership instalment appears in *Payments to check*.
+- **Sharing**: “Copy link” did nothing; it copies the address again, even on a site without HTTPS. The text prepared for
+  X and WhatsApp keeps its accents. A device with its own share menu gets a button for it.
+- **Phone**: pages can be enlarged with two fingers again, and no longer zoom by themselves on iPhone when a field is
+  touched. Under a comment, the actions (reply, delete, report) stay visible, and replies are indented less.
+- **Newsletter**: the confirmation e-mail can be requested again, and signing up gives the same answer whether the
+  address is known or not.
+- **Content written in a single language**: the trash shows and restores it; a page can be edited and deleted from
+  another language; a scheduled news item or article is announced when it is published; the Gallery and Navigation
+  widgets offer it.
+- **Classified ads**: a pending or rejected ad no longer becomes visible when it is closed, and a rejected ad can be
+  corrected and submitted again. When ads are approved before publication, a closed ad that is edited goes back for
+  approval, then is published again. The list no longer stops at sixty ads.
+- **Lists cut short without saying so**: media, past calendar events, audit log, sanctions and thirteen administration
+  lists can be read in full, page by page. “Été” is filed under the letter E.
+- **Site update**: the download has ten minutes instead of fifteen seconds, and comes before the backup; closing the
+  tab no longer interrupts the installation, and two updates can no longer run together. This applies from the next
+  update on: when moving to 1.2.60, keep the tab open until the end. The version number is now written last: a visit
+  during the installation no longer makes the site skip a database migration.
+- **“Delete” and “Report” windows**: they say what happened when the confirmation has expired, when the server does not
+  answer or when the demo refuses the action.
+- **Discord bot 0.3.3**: lifting a mute on the site no longer removes the timeout set by a Discord moderator; details
+  are in the [bot's changelog](https://github.com/NeoFragReborn/bot-discord/blob/main/CHANGELOG.md).
+- **Password length**: it is counted on the characters typed, accents included. And texts left in French are translated
+  (sharing, Discord, TeamSpeak, Steam and game server widgets).
+
 ## [1.2.59] — 2026-12-30
 
 ### Security

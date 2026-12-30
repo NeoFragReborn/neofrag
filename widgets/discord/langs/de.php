@@ -41,4 +41,5 @@ return [
 	'f930d5d6' => 'Server beitreten',
 	'5b00c662' => 'Mitglieder online',
 	'2aa68b91' => 'Mitglied online',
+	'58ed0afc' => 'z. B. %s',
 ];

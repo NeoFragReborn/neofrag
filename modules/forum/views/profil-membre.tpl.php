@@ -22,7 +22,7 @@
 		<?php foreach ($messages as $message): ?>
 			<li>
 				<div>
-					<a href="<?php echo url('forum/topic/'.(int) $message['topic_id'].'/'.url_title((string) $message['title'])).'#'.(int) $message['message_id'] ?>"><?php echo nf_texte($message['title']) ?></a>
+					<a href="<?php echo url(\NF\Modules\Forum\Lib\Forum_Adresse::message((int) $message['topic_id'], (string) $message['title'], (int) $message['message_id'])) ?>"><?php echo nf_texte($message['title']) ?></a>
 					<?php if (($extrait = mb_substr(trim(strip_tags((string) $message['message'])), 0, 160)) !== ''): ?>
 						<div class="text-muted small"><?php echo nf_texte($extrait) ?></div>
 					<?php endif ?>

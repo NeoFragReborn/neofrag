@@ -127,6 +127,18 @@ class Form2 extends Library
 									{
 										call_user_func_array($filter[0], [$this->_collection, $value]);
 									}
+									else if (is_string($value) && preg_match('/ LIKE$/', (string) $filter[0]))
+									{
+										// La saisie arrive codée, la ligne cherchée peut l'être ou non. `%` reste le joker annoncé.
+										$conditions = [];
+
+										foreach (array_unique([...nf_ecritures($value), utf8_html_entity_decode($value)]) as $forme)
+										{
+											$conditions = [...$conditions, ...($conditions ? ['OR'] : []), $filter[0], $forme];
+										}
+
+										$this->_collection->where(...$conditions);
+									}
 									else
 									{
 										$this->_collection->where($filter[0], $value, 'AND');

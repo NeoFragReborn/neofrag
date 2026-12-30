@@ -28,7 +28,51 @@ class News extends Model
 		];
 	}
 
-	public function get_news($filter = '', $filter_data = '')
+	/**
+	 * Les actualités, de la plus récente à la plus ancienne. `$nombre` : pas plus, à partir de `$debut` ; 0, toutes. Sans
+	 * `$contenu`, leur texte entier n'est pas lu : une liste qui n'en montre que le titre n'en a que faire.
+	 */
+	public function get_news($filter = '', $filter_data = '', int $debut = 0, int $nombre = 0, bool $contenu = TRUE)
+	{
+		$this->_visibles($filter, $filter_data);
+
+		$this->db	->select('n.*', 'nl.title', 'nl.introduction', $contenu ? 'nl.content' : '"" as content', 'nl.tags', 'IFNULL(n.image_id, c.image_id) as image', 'c.icon_id as category_icon', 'c.name as category_name', 'cl.title as category_title', 'u.id as user_id', 'u.username', 'up.avatar', 'up.sex')
+					->order_by('n.date DESC', 'n.news_id DESC');
+
+		if ($nombre)
+		{
+			$this->db->limit($debut, $nombre);
+		}
+
+		return $this->db->get();
+	}
+
+	/**
+	 * Les dernières actualités parues, sans leur texte : un widget, un bloc de page. Dans l'administration, où get_news() rend
+	 * aussi les brouillons (l'aperçu d'une disposition), ils sont écartés.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public function get_parues($filter, $filter_data, int $nombre): array
+	{
+		if (!$this->url->admin)
+		{
+			return array_values((array) $this->get_news($filter, $filter_data, 0, $nombre, FALSE));
+		}
+
+		return array_slice(array_values(array_filter((array) $this->get_news($filter, $filter_data, 0, 0, FALSE), static fn (array $n): bool => (bool) $n['published'])), 0, $nombre);
+	}
+
+	/** Combien get_news() en rendrait. */
+	public function count_news($filter = '', $filter_data = ''): int
+	{
+		$this->_visibles($filter, $filter_data);
+
+		return (int) $this->db->count();
+	}
+
+	/** Commence la requête : les actualités que celui qui regarde peut voir, dans la langue affichée. */
+	private function _visibles($filter, $filter_data): void
 	{
 		/*
 		 * La langue d'une LISTE est celle qu'on demande — sauf pour la page d'une catégorie, qui
@@ -40,14 +84,12 @@ class News extends Model
 			? $this->langue_du_contenu('nf_news_categories_lang', 'category_id', $filter_data)
 			: $this->config->lang->info()->name;
 
-		$this->db	->select('n.*', 'nl.title', 'nl.introduction', 'nl.content', 'nl.tags', 'IFNULL(n.image_id, c.image_id) as image', 'c.icon_id as category_icon', 'c.name as category_name', 'cl.title as category_title', 'u.id as user_id', 'u.username', 'up.avatar', 'up.sex')
-					->from('nf_news n')
+		$this->db	->from('nf_news n')
 					->join('nf_news_categories c',       'n.category_id = c.category_id')
 					->join_lang('nf_news_categories_lang cl', 'category_id', 'c.category_id', $lang)
 					->join('nf_user u',                  'n.user_id     = u.id AND u.deleted = "0"')
 					->join('nf_user_profile up',         'up.id         = u.id')
-					->where('n.deleted_at', NULL)
-					->order_by('n.date DESC');
+					->where('n.deleted_at', NULL);
 
 		/*
 		 * Côté public, la liste est dans la langue DEMANDÉE : une actualité écrite en allemand n'a rien à faire
@@ -81,8 +123,6 @@ class News extends Model
 			// Publication programmée : une date future masque l'actualité jusqu'à son heure.
 			$this->db->where('n.published', TRUE)->where('n.date <=', date('Y-m-d H:i:s'));
 		}
-
-		return $this->db->get();
 	}
 
 	public function get_news_by_user($user_id, $news_id)

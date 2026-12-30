@@ -168,4 +168,6 @@ return [
 	'f30ac578' => 'Für %s geschrieben. Wechsle die Sprache der Verwaltung, um diesen Termin zu übersetzen; die anderen Sprachen behalten ihren Text.',
 	'4e5e9cce' => 'Für %s geschrieben. Wechsle die Sprache der Verwaltung, um diesen Typ zu übersetzen; die anderen Sprachen behalten ihren Text.',
 	'ed54616d' => 'Das Löschen ist fehlgeschlagen. Versuche es gleich noch einmal.',
+	'e0546085' => 'Ergebnis eintragen',
+	'1e7a94a4' => 'Trage zuerst die Begegnung ein: das Team und den Gegner.',
 ];

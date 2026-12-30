@@ -35,7 +35,7 @@ class Search extends Controller_Module
 					->where('n.published', TRUE)
 					->where('n.deleted_at', NULL)
 					->where('n.date <=', date('Y-m-d H:i:s'))
-					->order_by('n.date DESC');
+					->order_by('n.date DESC', 'n.news_id DESC');
 
 		return ['nl.title', 'nl.introduction', 'nl.content'];
 	}

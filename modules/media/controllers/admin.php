@@ -40,7 +40,7 @@ class Admin extends Controller_Module
 			if (!empty($filters['active']))
 			{
 				$toolbar .= '<a href="'.$form_action.'" class="btn btn-sm btn-light"><i class="fas fa-times"></i> '.$this->lang('Réinitialiser').'</a>';
-				$toolbar .= '<span class="text-muted" style="font-size:12px;margin-left:auto;">'.$this->lang('%d résultat|%d résultats', (int)$filters['matched'], (int)$filters['matched']).(!empty($filters['capped']) ? '+' : '').'</span>';
+				$toolbar .= '<span class="text-muted" style="font-size:12px;margin-left:auto;">'.$this->lang('%d résultat|%d résultats', (int)$filters['matched'], (int)$filters['matched']).'</span>';
 			}
 			$toolbar .= '</form>';
 		}
@@ -55,7 +55,7 @@ class Admin extends Controller_Module
 				$url_file = url('upload/media/'.$m['filename']);
 				$is_img = Media::is_image($m['mime_type']);
 
-				$body .= '<div class="col-12 col-lg-6 col-md-3 col-lg-2 mb-3">';
+				$body .= '<div class="col-6 col-md-3 col-lg-2 mb-3">';
 				$body .= '<div class="card" style="margin-bottom:0;">';
 
 				if ($is_img) {
@@ -74,7 +74,7 @@ class Admin extends Controller_Module
 				$body .= '<div style="font-size:11px;color:var(--nf-text-muted);font-feature-settings:\'tnum\';margin-top:2px;">'.Media::format_size($m['size_bytes']);
 				if ($m['width'] && $m['height']) $body .= ' · '.(int)$m['width'].'×'.(int)$m['height'];
 				$body .= '</div>';
-				$body .= '<input class="form-control form-control-sm" type="text" readonly value="'.$url_file.'" data-nf-select-on-click style="margin-top:6px;font-size:11px;">';
+				$body .= '<input class="form-control form-control-sm" type="text" readonly value="'.$url_file.'" data-nf-select-on-click style="margin-top:6px;">';
 				$body .= '<a class="btn btn-sm btn-outline-secondary d-block w-100" href="'.url('admin/media/edit/'.$m['id']).'" style="margin-top:6px;"><i class="far fa-edit"></i> '.$this->lang('Éditer').'</a>';
 				$body .= '<a class="btn btn-sm btn-outline-danger d-block w-100" href="'.$this->csrf_url('admin/media/delete/'.$m['id']).'" data-confirm="'.nf_texte($this->lang('Supprimer ?')).'" style="margin-top:6px;"><i class="far fa-trash-alt"></i> '.$this->lang('Supprimer').'</a>';
 				$body .= '</div>';
@@ -211,7 +211,7 @@ class Admin extends Controller_Module
 		$body .= '<label>'.$this->lang('Sélectionne un ou plusieurs fichiers').'</label>';
 		$body .= '<input type="file" name="files[]" class="form-control" multiple required>';
 		$body .= '<small class="form-text text-muted">';
-		$body .= $this->lang('Taille max : %s par fichier. Types autorisés : images (JPG, PNG, GIF, WebP, SVG), PDF, vidéos (MP4, WebM), audio (MP3, OGG), ZIP, TXT, MD, JSON.', Media::format_size(Media::MAX_SIZE));
+		$body .= $this->lang('Taille max : %s par fichier. Types autorisés : images (JPG, PNG, GIF, WebP), PDF, vidéos (MP4, WebM), audio (MP3, OGG), ZIP, TXT, MD, JSON.', Media::format_size((int) min(Media::MAX_SIZE, file_upload_max_size())));
 		$body .= '</small>';
 		$body .= '</div>';
 		$body .= '<button type="submit" class="btn btn-primary"><i class="fas fa-upload"></i> '.$this->lang('Uploader').'</button>';

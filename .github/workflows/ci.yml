@@ -284,6 +284,10 @@ jobs:
       - name: Garde double codage (un texte passe par nf_texte)
         if: ${{ !cancelled() }}
         run: php tools/check-double-codage.php
+      # Un titre rangé `&eacute;t&eacute;` ne se trouvait pas en cherchant « été » (2026-12-29).
+      - name: Garde recherche (toutes les écritures d'un mot, jamais la saisie brute dans un LIKE)
+        if: ${{ !cancelled() }}
+        run: php tools/check-recherche.php
       - name: Garde pagination (une liste découpée affiche ses pages)
         if: ${{ !cancelled() }}
         run: php tools/check-pagination.php

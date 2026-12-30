@@ -1,0 +1,118 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Partage — copier le lien, et le menu de partage de l'appareil</title>
+
+<!--
+  Le script des boutons de partage vivait dans un thème retiré : « Copier le lien » ne faisait rien, et le partage de
+  l'appareil restait caché partout (2026-12-30). Ce que PHP ne voit pas :
+
+    - le bouton natif n'apparaît que si le navigateur sait partager ;
+    - la copie aboutit aussi SANS `navigator.clipboard`, absent d'un site en HTTP ;
+    - un visiteur qui referme le menu de partage n'a rien demandé d'autre : pas de copie, pas de message.
+
+  `navigator.share`, `navigator.clipboard`, `document.execCommand`, `notify` et `prompt` sont des doubles. Les fichiers
+  visés sont les VRAIS : `/nf.js` (NF.copier, du gabarit commun) et `/src/js/partage.js`.
+-->
+
+<script src="/harness.js"></script>
+<script src="/nf.js"></script>
+
+<body>
+
+<div class="nf-share" id="boite" data-share-url="https://exemple.test/a" data-share-title="L’équipe réagit" data-share-copie="Lien copié" data-share-echec="Copie cette adresse :">
+	<button type="button" class="nf-share-native" hidden><i class="icon natif"></i></button>
+	<button type="button" class="nf-share-copy"><i class="icon lien"></i></button>
+</div>
+
+<script>
+var copies = [], commandes = [], messages = [], invites = [], partages = [];
+var reponse_presse = 'oui', reponse_commande = true, reponse_partage = null;
+
+function poser(objet, nom, valeur) { Object.defineProperty(objet, nom, { value: valeur, configurable: true, writable: true }); }
+
+function presse_papiers(present) {
+	poser(navigator, 'clipboard', present ? {
+		writeText: function (t) { copies.push(t); return reponse_presse === 'oui' ? Promise.resolve() : Promise.reject(new Error('refus')); }
+	} : undefined);
+}
+
+poser(window, 'isSecureContext', true);
+poser(document, 'execCommand', function (c) { commandes.push(c + ':' + document.activeElement.value); return reponse_commande; });
+poser(navigator, 'share', function (d) { partages.push(d); return reponse_partage ? Promise.reject(reponse_partage) : Promise.resolve(); });
+presse_papiers(true);
+window.notify = function (m) { messages.push(m); };
+window.prompt = function (m, v) { invites.push([m, v]); };
+
+function vider() { copies = []; commandes = []; messages = []; invites = []; partages = []; }
+function attendre() { return new Promise(function (r) { setTimeout(r, 30); }); }
+</script>
+
+<script src="/src/js/partage.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function () {
+	var natif = document.querySelector('.nf-share-native'), copie = document.querySelector('.nf-share-copy');
+
+	NFTest.verifie('le navigateur sait partager : le bouton natif apparaît', false, natif.hidden);
+
+	copie.click();
+	await attendre();
+	NFTest.verifie('« Copier le lien » copie l\'adresse', ['https://exemple.test/a'], copies);
+	NFTest.verifie('et le dit', ['Lien copié'], messages);
+	NFTest.verifie('l\'icône se coche', 'fas fa-check', copie.querySelector('i').className);
+
+	copie.click();
+	await new Promise(function (r) { setTimeout(r, 1700); });
+	NFTest.verifie('puis reprend la sienne, même après deux clics', 'icon lien', copie.querySelector('i').className);
+
+	vider();
+	presse_papiers(false);
+	copie.focus();
+	copie.click();
+	await attendre();
+	NFTest.verifie('sans presse-papiers (site en HTTP), l\'ancienne commande copie', ['copy:https://exemple.test/a'], commandes);
+	NFTest.verifie('et le dit aussi', ['Lien copié'], messages);
+	NFTest.verifie('le champ de passage est retiré', 0, document.querySelectorAll('textarea').length);
+	NFTest.verifie('le bouton garde le focus', true, document.activeElement === copie);
+
+	vider();
+	presse_papiers(true);
+	reponse_presse = 'non';
+	copie.click();
+	await attendre();
+	NFTest.verifie('presse-papiers refusé : l\'ancienne commande prend le relais', [1, 1], [commandes.length, messages.length]);
+
+	vider();
+	reponse_commande = false;
+	copie.click();
+	await attendre();
+	NFTest.verifie('tout est refusé : l\'adresse se montre, à copier à la main', [['Copie cette adresse :', 'https://exemple.test/a']], invites);
+	NFTest.verifie('sans annoncer une copie qui n\'a pas eu lieu', [], messages);
+	reponse_presse = 'oui';
+	reponse_commande = true;
+
+	vider();
+	natif.querySelector('i').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+	await attendre();
+	NFTest.verifie('le bouton natif ouvre le menu, avec le titre et l\'adresse', [{ title: 'L’équipe réagit', url: 'https://exemple.test/a' }], partages);
+	NFTest.verifie('sans rien copier', [], copies);
+
+	vider();
+	reponse_partage = Object.assign(new Error('refermé'), { name: 'AbortError' });
+	natif.click();
+	await attendre();
+	NFTest.verifie('menu refermé par le visiteur : ni copie ni message', [0, 0], [copies.length, messages.length]);
+
+	vider();
+	reponse_partage = Object.assign(new Error('interdit'), { name: 'NotAllowedError' });
+	natif.click();
+	await attendre();
+	NFTest.verifie('menu impossible à ouvrir : le lien se copie', ['https://exemple.test/a'], copies);
+
+	document.getElementById('boite').insertAdjacentHTML('afterend', '<div class="nf-share"><button type="button" class="nf-share-native" id="tard" hidden></button></div>');
+	document.body.dispatchEvent(new CustomEvent('nf.load', { bubbles: true }));
+	NFTest.verifie('un contenu arrivé après la page a son bouton', false, document.getElementById('tard').hidden);
+
+	NFTest.fini();
+});
+</script>

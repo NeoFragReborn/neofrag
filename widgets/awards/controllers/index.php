@@ -13,13 +13,14 @@ class Index extends Controller_Widget
 {
 	public function index($settings = [])
 	{
-		if ($awards = $this->module('awards')->model()->get_awards())
+		$count = max(1, min(20, (int)($settings['count'] ?? 5)));
+
+		if ($awards = $this->module('awards')->model()->get_awards('', '', $count))
 		{
 			$this->module('awards')->css('awards');
 
-			$count = max(1, min(20, (int)($settings['count'] ?? 5)));
-			$view  = $this->view('index', [
-				'awards' => array_slice($awards, 0, $count)
+			$view = $this->view('index', [
+				'awards' => $awards
 			]);
 
 			if (($settings['display_panel'] ?? 'oui') === 'non')

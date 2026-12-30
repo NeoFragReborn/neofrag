@@ -98,8 +98,8 @@ Zwei Wege, sie anzuwenden.
 
 ### Mit einem Klick aus dem Monitoring
 
-**Admin → Monitoring → Aktualisieren**. Die Seite legt zuerst eine **Sicherung** an, lädt dann das Update-Paket
-herunter, prüft seinen Fingerabdruck, legt die Dateien über die alten, wendet ausstehende Migrationen an und kompiliert
+**Admin → Monitoring → Aktualisieren**. Die Seite lädt das Update-Paket herunter, prüft seinen
+Fingerabdruck, legt eine **Sicherung** an, dann legt sie die Dateien über die alten, wendet ausstehende Migrationen an und kompiliert
 die Stylesheets neu.
 
 Der Knopf nimmt nur das richtige Update an, durch vier Garantien:

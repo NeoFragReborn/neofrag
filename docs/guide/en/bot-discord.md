@@ -274,7 +274,8 @@ covering **the whole site** follows the member's linked Discord account.
 A warning, a restriction, a shadow ban (it must stay invisible) and a sanction limited to one module (the
 forum, the chat rooms…) never carry over. A sanction awaiting approval carries over once it is approved.
 Lifted on the site, it is lifted on Discord — the bot only removes what it set (its reason reads “NeoFrag
-#number”) or what came from Discord. It reads the current sanctions again at startup, then every ten minutes:
+#number”) or what came from Discord. A timeout is recognised by its end date: one set by a moderator stays, and
+if another mute from the site is still running, it takes that one's end date. It reads the current sanctions again at startup, then every ten minutes:
 an end date passed while it was stopped is caught up.
 
 **From Discord to the site** (*Report sanctions imposed on Discord to the site*, off by default): a ban or a

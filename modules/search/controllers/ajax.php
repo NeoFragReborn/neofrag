@@ -35,8 +35,6 @@ class Ajax extends Controller_Module
 
 			$rl->hit($key, 60, 60, 60);
 
-			$like = '%'.addcslashes($q, '%_').'%';
-
 			foreach (NeoFrag()->model2('addon')->get('module') as $module)
 			{
 				// Un module désactivé ne se cherche plus (audit du 2026-11-02).
@@ -45,14 +43,7 @@ class Ajax extends Controller_Module
 					continue;
 				}
 
-				$args = [];
-
-				foreach ($columns as $col)
-				{
-					array_push($args, $col.' LIKE', $like, 'OR');
-				}
-
-				call_user_func_array([$this->db, 'where'], $args);
+				$this->db->where(...nf_recherche($q, $columns));
 
 				foreach ($this->db->limit(5)->get() as $row)
 				{

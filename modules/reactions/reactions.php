@@ -123,6 +123,47 @@ class Reactions extends Module
 		return $html;
 	}
 
+	/** @var array<string, array<int, array{array<string, int>, ?string}>> par contenu montré : les comptes par emoji, et la réaction du membre */
+	private static array $_lues = [];
+
+	/**
+	 * Lit d'un coup les réactions de tous ces contenus, pour bar() : une liste de commentaires ou de messages en demandait deux
+	 * requêtes chacun (audit du 2026-12-29).
+	 *
+	 * @param array<int> $ids
+	 */
+	public function precharger(string $content_type, array $ids): void
+	{
+		$ids = array_values(array_diff(array_unique(array_map('intval', $ids)), array_keys(self::$_lues[$content_type] ?? [])));
+
+		if (!$ids || !self::is_allowed($content_type))
+		{
+			return;
+		}
+
+		$lues = array_fill_keys($ids, [[], NULL]);
+
+		foreach (NeoFrag()->db	->select('content_id', 'reaction', 'COUNT(*) AS n', 'SUM(user_id = '.($this->user() ? (int) $this->user->id : 0).') AS moi')
+								->from('nf_reactions')
+								->where('content_type', $content_type)
+								->where('content_id', $ids)
+								->group_by('content_id', 'reaction')
+								->get() as $row)
+		{
+			if (isset(self::REACTIONS[$row['reaction']]))
+			{
+				$lues[(int) $row['content_id']][0][$row['reaction']] = (int) $row['n'];
+
+				if ((int) $row['moi'])
+				{
+					$lues[(int) $row['content_id']][1] = $row['reaction'];
+				}
+			}
+		}
+
+		self::$_lues[$content_type] = $lues + (self::$_lues[$content_type] ?? []);
+	}
+
 	/**
 	 * Rend la barre de réactions (picker multi-emoji au survol + résumé). À appeler depuis une vue :
 	 *   echo $this->module('reactions')->bar('comment', $comment->id);
@@ -135,8 +176,11 @@ class Reactions extends Module
 		}
 
 		$content_id = (int)$content_id;
-		$counts     = $this->counts($content_type, $content_id);
-		$mine       = $this->reacted($content_type, $content_id);
+
+		$this->precharger($content_type, [$content_id]);
+
+		[$counts, $mine] = self::$_lues[$content_type][$content_id];
+
 		$logged     = (bool)$this->user();
 
 		$this->css('reactions')->js('reactions');

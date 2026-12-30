@@ -311,6 +311,50 @@ abstract class Model2 extends NeoFrag implements \NF\NeoFrag\Loadable
 		return $this->_objects[$id];
 	}
 
+	/**
+	 * Lit d'un coup les éléments d'une liste, pour que l'afficher ne demande plus une requête par ligne : `model2()` les trouve
+	 * ensuite déjà lus. Ne vaut que pour une clé simple.
+	 *
+	 * @param array<mixed> $ids
+	 */
+	public function precharger(array $ids): void
+	{
+		$manquants = [];
+
+		foreach ($ids as $id)
+		{
+			if (($id = (int) $id) && !isset($this->_objects[$id]))
+			{
+				$manquants[$id] = $id;
+			}
+		}
+
+		$cles = $this->_primaries();
+
+		if (!$manquants || count($cles) !== 1)
+		{
+			return;
+		}
+
+		$vide = $this->_id ? clone $this : $this;
+
+		foreach (array_chunk($manquants, 500) as $lot)
+		{
+			foreach ($this->_db()->from($this->_table())->where(current($cles)->key((string) array_key_first($cles)), $lot)->get(FALSE) as $ligne)
+			{
+				$vide->load($ligne);
+			}
+		}
+	}
+
+	/** Ce que porte un champ, sans rien charger de ce qu'il désigne : le numéro d'une photo, pas la photo. */
+	public function brut(string $champ): mixed
+	{
+		$field = $this->_schema($champ);
+
+		return $field ? ($this->_updates[$field->i] ?? $this->_data[$field->i] ?? NULL) : NULL;
+	}
+
 	public function read($id)
 	{
 		return $this->__caller->model2($this->__name, $id);

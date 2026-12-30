@@ -25,6 +25,20 @@ class Events extends Model
 	 */
 	const SERIES_FIELDS = ['title', 'type_id', 'description', 'private_description', 'location', 'image_id', 'published'];
 
+	/**
+	 * Ce qui vient d'abord, le plus proche en tête ; puis ce qui est passé, du plus récent au plus ancien. Trié par date
+	 * décroissante, « Prochains matchs » montrait les plus lointains et cachait celui de ce soir (2026-12-30). Un rendez-vous
+	 * commencé et pas fini vient encore.
+	 *
+	 * @var list<string>
+	 */
+	const PROCHAINS_D_ABORD = [
+		'(IFNULL(e.date_end, e.date) >= NOW()) DESC',
+		'IF(IFNULL(e.date_end, e.date) >= NOW(), e.date, NULL)',
+		'e.date DESC',
+		'e.event_id DESC'
+	];
+
 	/** Celles qui vivent dans `nf_events_lang`, écrites dans la langue où l'on travaille. @var list<string> */
 	const SERIES_TEXTE = ['title', 'description', 'private_description', 'location'];
 
@@ -63,19 +77,61 @@ class Events extends Model
 		}
 	}
 
-	public function get_events($filter = '', $filter_data = '')
+	/**
+	 * Les rendez-vous que celui qui regarde peut voir. `$nombre` : pas plus, à partir de `$debut` ; 0, tous.
+	 */
+	public function get_events($filter = '', $filter_data = '', int $debut = 0, int $nombre = 0)
+	{
+		$this->_visibles($filter, $filter_data);
+
+		$this->db	->select('e.event_id', 'el.title', 'e.type_id', 'tl.title as type_title', 't.type', 't.color', 't.icon', 'e.date', 'e.date_end', 'el.description', 'el.private_description', 'el.location', 'e.image_id', 'e.published', 'e.publish_date', 'e.series_id', 'u.id as user_id', 'u.username', '(SELECT COUNT(*) FROM nf_events_matches_rounds mr WHERE mr.event_id = e.event_id) as nb_rounds', 'm.webtv', 'm.website')
+					->order_by(...(($filter === 'filter' && $filter_data === 'upcoming' ? self::PROCHAINS_D_ABORD : ['e.date DESC', 'e.event_id DESC'])));
+
+		if ($nombre)
+		{
+			$this->db->limit($debut, $nombre);
+		}
+
+		return $this->db->get();
+	}
+
+	/** Combien get_events() en rendrait. */
+	public function count_events($filter = '', $filter_data = ''): int
+	{
+		$this->_visibles($filter, $filter_data);
+
+		return (int) $this->db->count();
+	}
+
+	/**
+	 * Combien de matchs joués pour chacune de ces équipes, parmi ceux que celui qui regarde peut voir.
+	 *
+	 * @param list<int> $equipes
+	 * @return array<int, int>
+	 */
+	public function resultats_par_equipe(array $equipes): array
+	{
+		if (!$equipes)
+		{
+			return [];
+		}
+
+		$this->_visibles('resultats', $equipes);
+
+		return array_map('intval', array_column((array) $this->db->select('m.team_id', 'COUNT(*) as nb')->group_by('m.team_id')->get(FALSE), 'nb', 'team_id'));
+	}
+
+	/** Commence la requête. Les inscrits et les manches se comptent à part : joints, ils multipliaient chaque ligne. */
+	private function _visibles($filter, $filter_data): void
 	{
 		$types = array_keys($this->model('types')->get_types());
 
-		$this->db	->select('e.event_id', 'el.title', 'e.type_id', 'tl.title as type_title', 't.type', 't.color', 't.icon', 'e.date', 'e.date_end', 'el.description', 'el.private_description', 'el.location', 'e.image_id', 'e.published', 'e.publish_date', 'e.series_id', 'u.id as user_id', 'u.username', 'COUNT(mr.round_id) as nb_rounds', 'm.webtv', 'm.website')
-					->from('nf_events e')
+		$this->db	->from('nf_events e')
 					->join_lang('nf_events_lang el', 'event_id', 'e.event_id', NULL, 'LEFT')
 					->join('nf_events_types t',           'e.type_id = t.type_id')
 					->join_lang('nf_events_types_lang tl', 'type_id', 't.type_id', NULL, 'LEFT')
-					->join('nf_events_participants p',    'e.event_id = p.event_id', 'LEFT')
 					->join('nf_user u',                   'u.id = e.user_id', 'LEFT')
-					->join('nf_events_matches m',         'e.event_id = m.event_id', 'LEFT')
-					->join('nf_events_matches_rounds mr', 'e.event_id = mr.event_id', 'LEFT');
+					->join('nf_events_matches m',         'e.event_id = m.event_id', 'LEFT');
 
 		if (!empty($filter) && !empty($filter_data))
 		{
@@ -87,13 +143,22 @@ class Events extends Model
 				}
 				else if ($filter_data == 'matches')
 				{
+					// Des manches sans rencontre (l'adversaire a été supprimé) ne font pas un résultat : il n'y a plus de match à montrer.
 					$this->db	->where('t.type', 1)
-								->having('nb_rounds > 0');
+								->where('m.event_id IS NOT NULL')
+								->where('EXISTS (SELECT 1 FROM nf_events_matches_rounds mr WHERE mr.event_id = e.event_id)');
 				}
 				else if ($filter_data == 'upcoming')
 				{
 					$this->db	->where('t.type', 1)
-								->having('nb_rounds = 0');
+								->where('NOT EXISTS (SELECT 1 FROM nf_events_matches_rounds mr WHERE mr.event_id = e.event_id)');
+
+					// Passé sans que personne n'ait saisi le score, un match n'est plus à venir. L'administration le garde : c'est
+					// là que le score se saisit.
+					if (!$this->url->admin)
+					{
+						$this->db->where('IFNULL(e.date_end, e.date) >= NOW()');
+					}
 				}
 			}
 			else if ($filter == 'type')
@@ -104,6 +169,12 @@ class Events extends Model
 			{
 				$this->db->where('m.team_id', $filter_data);
 			}
+			else if ($filter == 'resultats')
+			{
+				// Les matchs joués d'une équipe, ou de plusieurs.
+				$this->db	->where('m.team_id', $filter_data)
+							->where('EXISTS (SELECT 1 FROM nf_events_matches_rounds mr WHERE mr.event_id = e.event_id)');
+			}
 
 			// Hors de l'administration, une liste filtrée ne garde que les types que celui qui regarde peut voir : la page
 			// d'une équipe et le widget d'un type rendaient les matchs d'un type réservé (audit du 2026-10-09).
@@ -112,9 +183,14 @@ class Events extends Model
 				$this->db->where('t.type_id', $types ?: [0]);
 			}
 		}
+		else if ($this->user->id)
+		{
+			$this->db->where('(t.type_id IN ('.implode(', ', array_map('intval', $types) ?: [0]).') OR EXISTS (SELECT 1 FROM nf_events_participants p WHERE p.event_id = e.event_id AND p.user_id = '.(int) $this->user->id.'))');
+		}
 		else
 		{
-			$this->db->where('t.type_id', $types, 'OR', 'p.user_id', $this->user->id);
+			// Un visiteur n'a pas de numéro : « participant : personne » lui rendait les rendez-vous réservés sans inscrit.
+			$this->db->where('t.type_id', $types);
 		}
 
 		if (!$this->url->admin)
@@ -122,10 +198,6 @@ class Events extends Model
 			// Publication programmée : une publish_date future masque l'événement (NULL = visible dès publié).
 			$this->db->where('e.published', TRUE)->where('(e.publish_date IS NULL OR e.publish_date <= NOW())');
 		}
-
-		return $this->db->group_by('e.event_id')
-						->order_by('date DESC')
-						->get();
 	}
 
 	/*
@@ -391,6 +463,8 @@ class Events extends Model
 									->where('event_id', $event_id)
 									->where('status <>', 2)
 									->get();
+
+		$this->access->precharger((array) $participants);
 
 		return array_values(array_filter($participants, fn ($user_id): bool => (bool) $this->access('events', 'access_events_type', $type_id, NULL, (int) $user_id)));
 	}

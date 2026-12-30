@@ -56,7 +56,7 @@ $ip_string = $host.':'.$port;
 		<span class="widget-gs-pill"><i class="fas fa-code-branch"></i> <?php echo nf_texte(strip_tags($data['version'])) ?></span>
 		<?php endif ?>
 		<?php if (!empty($data['vac'])): ?>
-		<span class="widget-gs-pill widget-gs-pill-vac" title="VAC secured"><i class="fas fa-shield-alt"></i> VAC</span>
+		<span class="widget-gs-pill widget-gs-pill-vac" title="<?php echo nf_texte($this->lang('Protégé par VAC')) ?>"><i class="fas fa-shield-alt"></i> VAC</span>
 		<?php endif ?>
 	</div>
 	<?php endif ?>
@@ -95,11 +95,16 @@ $ip_string = $host.':'.$port;
 		btn.dataset.bound = '1';
 		btn.addEventListener('click', function(){
 			var ip = btn.dataset.ip;
-			if (!navigator.clipboard) return;
-			navigator.clipboard.writeText(ip).then(function(){
+			NF.copier(ip).then(function(){
+				// Déjà affiché : un second clic prenait « Copié ! » pour l'adresse, et ne la rendait plus.
+				if (btn.dataset.copie) return;
+				btn.dataset.copie = '1';
 				var prev = btn.innerHTML;
 				btn.innerHTML = '<i class="fas fa-check"></i> <?php echo addslashes($this->lang('Copié !')) ?>';
-				setTimeout(function(){ btn.innerHTML = prev; }, 1500);
+				setTimeout(function(){ btn.innerHTML = prev; delete btn.dataset.copie; }, 1500);
+			}, function(){
+				// Le navigateur refuse la copie : l'adresse se montre, sélectionnée, prête à copier à la main.
+				window.prompt(btn.title || ip, ip);
 			});
 		});
 	});

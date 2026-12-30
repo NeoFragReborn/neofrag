@@ -8,8 +8,8 @@ declare(strict_types=1);
 namespace NF\Modules\Forum\Models;
 
 /**
- * Côté BASE du threading : lire les messages d'un sujet, et valider qu'une réponse peut
- * s'accrocher à son parent — extrait du modèle Forum.
+ * Côté BASE du threading : valider qu'une réponse peut s'accrocher à son parent — extrait du
+ * modèle Forum.
  *
  * Le CALCUL des profondeurs, lui, est pur et vit dans `Lib\Forum_Threading`. D'où le suffixe
  * `_Db` : les deux traitent du même sujet, l'un parle à la base, l'autre non, et les confondre
@@ -40,10 +40,18 @@ trait Forum_Threading_Db
 				? max(1, (int)$this->config->forum_threading_max_depth)
 				: 3;
 
+		// Le message d'ouverture n'est pas un niveau : lui répondre, c'est répondre au sujet (Forum_Threading::assign_depths()).
+		$ouverture = (int) $this->db->select('message_id')->from('nf_forum_topics')->where('topic_id', (int) $topic_id)->row();
+
+		if ((int) $parent_id === $ouverture)
+		{
+			return $ouverture;
+		}
+
 		// Calcule la depth actuelle du parent en remontant la chain
 		$depth = 1;
 		$current = $parent;
-		while (!empty($current['parent_id']) && $depth < $max_depth + 5)
+		while (!empty($current['parent_id']) && (int) $current['parent_id'] !== $ouverture && $depth < $max_depth + 5)
 		{
 			// `row(FALSE)` garde la LIGNE : à une colonne, `row()` rendrait l'entier seul, et
 			// `$current['parent_id']` vaudrait NULL au tour suivant — la remontée s'arrêtait après un
@@ -62,17 +70,5 @@ trait Forum_Threading_Db
 		}
 
 		return (int)$parent_id;
-	}
-
-	public function get_messages_with_threading($topic_id)
-	{
-		// Retourne les messages avec leur depth pré-calculée pour l'affichage
-		$messages = $this->db	->select('message_id', 'parent_id', 'user_id', 'message', 'UNIX_TIMESTAMP(date) as date')
-								->from('nf_forum_messages')
-								->where('topic_id', (int)$topic_id)
-								->order_by('message_id')
-								->get();
-
-		return \NF\Modules\Forum\Lib\Forum_Threading::assign_depths($messages);
 	}
 }

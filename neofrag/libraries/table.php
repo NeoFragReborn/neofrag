@@ -202,12 +202,12 @@ class Table extends Library
 			if ($search)
 			{
 				$results = [];
-				$words   = explode(' ', trim($search));
+				$words   = array_map(nf_texte_plat(...), preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: []);
 
 				foreach ($this->_data as $data_id => $data)
 				{
-					$found = 0;
-					$data  = array_merge(['data_id' => $data_id], $data);
+					$data   = array_merge(['data_id' => $data_id], $data);
+					$restes = $words;
 
 					foreach ($this->_columns as $value)
 					{
@@ -216,23 +216,18 @@ class Table extends Library
 							continue;
 						}
 
-						$value = $this->_parse($value['search'], $data);
+						// Les mots encore introuvables : un mot présent dans deux colonnes comptait double, et la ligne
+						// se perdait ou sortait à tort.
+						$value  = nf_texte_plat($this->_parse($value['search'], $data));
+						$restes = array_filter($restes, static fn (string $word): bool => !str_contains($value, $word));
 
-						foreach ($words as $word)
-						{
-							if (in_string($word, $value, FALSE))
-							{
-								$found++;
-							}
-						}
-
-						if ($found == count($words))
+						if (!$restes)
 						{
 							break;
 						}
 					}
 
-					if ($found == count($words))
+					if (!$restes)
 					{
 						$results[] = $data;
 					}
@@ -304,7 +299,7 @@ class Table extends Library
 						$tmp[] = $this->_parse($this->_columns[$column]['sort'], $data);
 					}
 
-					$sortings[] = array_map('strtolower', $tmp);
+					$sortings[] = array_map(nf_texte_plat(...), $tmp);
 					$sortings   = array_merge($sortings, $order);
 				}
 

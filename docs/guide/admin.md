@@ -63,7 +63,8 @@ stockage, adresse du site), *Sauvegardes*, *Diagnostic*, *Serveur et sécurité*
 passe webmaster, tâche planifiée) et *Fichiers* (l'installation comparée à la version publiée). La page
 revient sur l'onglet où l'on était ; une adresse comme `admin/monitoring#diagnostic` ouvre le bon.
 
-Chaque mise à jour par le bouton prend d'abord une **sauvegarde** complète du site, base comprise. Le
+Chaque mise à jour par le bouton prend, une fois le paquet téléchargé et vérifié et avant d'écrire le moindre fichier, une
+**sauvegarde** complète du site, base comprise. Le
 site garde toujours les **cinq plus récentes** ; les autres se retirent d'elles-mêmes passé **trente
 jours**, et jamais plus de **dix** ne restent. Téléchargez celle que vous voulez conserver plus longtemps.
 
@@ -187,12 +188,14 @@ pas consenti — ; ceux de Ko-fi et de TipeeeStream qui l'ont voulu, si. Le tota
 faits dans la devise de la campagne, et dit à côté ce qui est arrivé dans une autre. Pour essayer
 sans argent réel : les cases *bac à sable* d'HelloAsso et de PayPal.
 
-Un don **remboursé** en entier chez HelloAsso ou PayPal ne compte plus. Un don supprimé ici ne revient pas, même si le
+Un don **remboursé** chez HelloAsso ou PayPal ne compte plus que pour ce qui en reste ; Ko-fi et TipeeeStream n'en disent
+rien au site : le montant rendu s'indique dans la fiche du don, comme pour un don saisi à la main. Un don supprimé ici ne revient pas, même si le
 service le renvoie. Seules comptent les commandes HelloAsso passées depuis que le service est relié. Une adhésion payée
 avec une adresse qui n'est celle d'aucun membre attend dans *Monétisation → Paiements*, carte **« Paiements à
 vérifier »** : l'administration y choisit le membre. La même carte montre les paiements Stripe remboursés ou contestés —
 le site ne reprend rien tout seul. Le bouton *Retirer les jours* ôte ce qui reste de la période que ce paiement couvrait :
-une période écoulée ne retire rien, et les autres paiements du membre ne bougent pas.
+une période écoulée ne retire rien, et les autres paiements du membre ne bougent pas. Une échéance d'adhésion HelloAsso
+remboursée ou contestée s'y signale aussi, avec son montant.
 
 ## Réglages essentiels
 

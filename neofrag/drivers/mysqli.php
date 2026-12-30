@@ -193,10 +193,11 @@ class Mysqli extends Driver
 	{
 		$tables = [];
 
-		$sql = $this->db->query('SHOW TABLE STATUS LIKE "nf\_%"');
-		while ($table = $sql->fetch_object())
+		// Les noms seuls : SHOW TABLE STATUS ouvre chaque table pour en lire les statistiques, à chaque page.
+		$sql = $this->db->query('SHOW TABLES LIKE "nf\_%"');
+		while ($table = $sql->fetch_row())
 		{
-			$tables[] = $table->Name;
+			$tables[] = $table[0];
 		}
 
 		return $tables;

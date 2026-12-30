@@ -930,7 +930,10 @@ class Admin extends Controller_Module
 			redirect_back();
 		}
 
+		// Actualités, billets, forum rendent une adresse relative au site, pages et wiki une adresse complète : relative,
+		// elle se résolvait sous l'administration, et le bouton menait ailleurs.
 		$adresse = \NF\NeoFrag\Addons\Module::content_url_of($type, $id);
+		$adresse = $adresse === '' || preg_match('#^(?:https?:)?/#', $adresse) ? $adresse : url($adresse);
 		$voir    = $adresse !== '' ? ' <a class="btn btn-secondary btn-sm" href="'.nf_texte($adresse).'" target="_blank" rel="noopener">'.icon('fas fa-external-link-alt').' '.$this->lang('Voir la page').'</a>' : '';
 
 		return '<div class="settings-section-back"><a href="'.url('admin/settings/seo').'" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> '.$this->lang('Référencement').'</a>'.$voir.'</div>'

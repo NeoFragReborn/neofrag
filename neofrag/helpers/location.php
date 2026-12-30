@@ -146,7 +146,7 @@ function nf_quitter_le_site(string $adresse, string $sinon = ''): never
 
 		header('Content-Type: text/html; charset=UTF-8');
 		header('X-Robots-Tag: noindex, nofollow');
-		echo '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.$titre.'</title><style>body{font-family:-apple-system,sans-serif;max-width:600px;margin:80px auto;padding:24px;color:#333;}a{word-break:break-all;}</style></head><body>'
+		echo '<!DOCTYPE html><html lang="'.nf_texte(NeoFrag()->config->lang->info()->name).'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.$titre.'</title><style>body{font-family:-apple-system,sans-serif;max-width:600px;margin:80px auto;padding:24px;color:#333;}a{word-break:break-all;}</style></head><body>'
 			.'<h1>'.$titre.'</h1>'
 			.'<p>'.NeoFrag()->lang('Ce lien mène hors de la démonstration, vers une adresse que n’importe lequel de ses visiteurs a pu enregistrer :').'</p>'
 			.'<p><a href="'.$lien.'" rel="noopener noreferrer nofollow">'.$lien.'</a></p>'
@@ -194,15 +194,18 @@ function absolute_url($path = ''): string
 	return ($origin = site_origin()) !== '' ? $origin.url($path) : url($path);
 }
 
-// Boutons de partage modernes : partage natif (Web Share API, géré en JS) + X / Facebook / WhatsApp +
-// copier-le-lien. $url doit être ABSOLU (cf. absolute_url()). Progressive enhancement : les liens
-// fonctionnent sans JS ; le JS (theme enhance.js) ajoute le partage natif et la copie.
+// Boutons de partage : X / Facebook / WhatsApp, le partage natif de l'appareil (Web Share API) et copier-le-lien. $url doit
+// être ABSOLU (cf. absolute_url()). Les liens fonctionnent sans JavaScript ; js/partage.js, commun à tous les thèmes, anime
+// les deux autres. Le bouton natif arrive caché : il n'apparaît que si le navigateur sait partager.
 function share_buttons($url, $title = ''): string
 {
 	$url   = (string)$url;
 	$title = (string)$title;
 	$u     = rawurlencode($url);
-	$t     = rawurlencode($title);
+	// Le titre est rangé codé pour le web : sans le décoder, le message préparé disait « r&eacute;agit ».
+	$t     = rawurlencode(nf_texte_brut($title));
+
+	NeoFrag()->js('partage');
 
 	$attr = function($v){
 		return nf_texte($v);
@@ -212,11 +215,15 @@ function share_buttons($url, $title = ''): string
 		return '<a class="btn btn-light btn-sm" href="'.$attr($href).'" target="_blank" rel="noopener noreferrer" aria-label="'.$attr($label).'" title="'.$attr($label).'">'.icon($ico).'</a>';
 	};
 
-	return '<div class="nf-share btn-group btn-group-sm" role="group" data-share-url="'.$attr($url).'" data-share-title="'.$attr($title).'">'
-		.'<button type="button" class="btn btn-light btn-sm nf-share-native" aria-label="Partager" title="Partager" hidden>'.icon('fas fa-share-nodes').'</button>'
+	$partager = $attr(NeoFrag()->lang('Partager'));
+	$copier   = $attr(NeoFrag()->lang('Copier le lien'));
+
+	// Le bouton natif n'est ni le premier ni le dernier : caché, il laisserait à son voisin des coins carrés.
+	return '<div class="nf-share btn-group btn-group-sm" role="group" aria-label="'.$partager.'" data-share-url="'.$attr($url).'" data-share-title="'.$attr($title).'" data-share-copie="'.$attr(NeoFrag()->lang('Lien copié')).'" data-share-echec="'.$attr(NeoFrag()->lang('Copie cette adresse :')).'">'
 		.$link('https://twitter.com/intent/tweet?url='.$u.'&text='.$t, 'fab fa-x-twitter', 'X')
 		.$link('https://www.facebook.com/sharer/sharer.php?u='.$u, 'fab fa-facebook-f text-primary', 'Facebook')
 		.$link('https://api.whatsapp.com/send?text='.$t.'%20'.$u, 'fab fa-whatsapp text-success', 'WhatsApp')
-		.'<button type="button" class="btn btn-light btn-sm nf-share-copy" aria-label="Copier le lien" title="Copier le lien">'.icon('fas fa-link').'</button>'
+		.'<button type="button" class="btn btn-light btn-sm nf-share-native" aria-label="'.$partager.'" title="'.$partager.'" hidden>'.icon('fas fa-share-nodes').'</button>'
+		.'<button type="button" class="btn btn-light btn-sm nf-share-copy" aria-label="'.$copier.'" title="'.$copier.'">'.icon('fas fa-link').'</button>'
 		.'</div>';
 }
