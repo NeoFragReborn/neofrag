@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace NF\Modules\Forum\Models;
 
+use NF\NeoFrag\Erreur_SQL;
+
 /**
  * Pièces jointes des messages (`nf_forum_attachments` adossé à `nf_file`) et leur
  * administration — extrait du modèle Forum.
@@ -117,6 +119,7 @@ trait Forum_Attachments
 		return $this->db->get();
 	}
 
+	/** @return array{locked_by_report: int}|bool  FALSE si la pièce n'existe plus, ou si la base a refusé : fichier et lignes restent */
 	public function delete_attachment($attachment_id)
 	{
 		// Lock anti-delete : si l'attachment ou le message parent est référencé par un report
@@ -152,6 +155,11 @@ trait Forum_Attachments
 			}
 
 			$this->db->commit();
+		}
+		catch (Erreur_SQL $e)
+		{
+			$this->db->rollback();
+			return FALSE;
 		}
 		catch (\Throwable $e)
 		{

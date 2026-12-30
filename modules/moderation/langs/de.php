@@ -347,4 +347,6 @@ return [
 	'2b7e2332' => 'Ich nehme die Schlichtung an',
 	'9886e305' => 'Ich lehne ab',
 	'6b56cd18' => 'Auf Discord verhängt, vom Bot gemeldet',
+	'53e0cb4b' => 'Das Speichern ist fehlgeschlagen: Es hat sich nichts geändert, versuche es erneut.',
+	'7cfb3851' => 'Die Meldung selbst konnte nicht abgeschlossen werden: Schließe sie von Hand ab.',
 ];

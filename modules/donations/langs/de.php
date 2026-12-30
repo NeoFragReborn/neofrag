@@ -109,4 +109,7 @@ return [
 	'0ada9ed9' => 'Verbundene Dienste',
 	'fa2a1125' => 'Eine Spende über einen dieser Dienste wird automatisch in der gewählten Kampagne erfasst, nur einmal. Die Spender erscheinen nicht öffentlich, außer denen von Ko-fi und TipeeeStream, die es wollten; die Summe zählt alle Spenden.',
 	'3d5eef0c' => 'Spendenkampagnen mit Ziel, Fortschrittsbalken und Spenderliste. Spenden über PayPal, Ko-fi, HelloAsso oder TipeeeStream werden automatisch erfasst.',
+	'a3c8bf58' => 'Eine Spende bei einem dieser Dienste wird automatisch in der gewählten Kampagne erfasst, nur ein einziges Mal. Die Spender erscheinen dort nicht öffentlich, außer denen von Ko-fi und TipeeeStream, die es wollten; die Summe zählt alle Spenden in der Währung der Kampagne und zeigt die anderen daneben.',
+	'4c10c061' => 'Damit seine Spenden automatisch erfasst werden, stelle in PayPal die Benachrichtigungsadresse (IPN) %s ein und fülle auch die PayPal-E-Mail oben aus.',
+	'91c66ef4' => 'Ein Betrag über null.',
 ];

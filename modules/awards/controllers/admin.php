@@ -76,8 +76,7 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus')
 				->add_back('admin/awards');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post): void {
 			$this->model()->add_awards(	$post['date'],
 										$post['team'],
 										$post['game'],
@@ -88,7 +87,8 @@ class Admin extends Controller_Module
 										$post['participants'],
 										$post['description'],
 										$post['image']);
-
+		}))
+		{
 			notify($this->lang('Palmarès ajouté avec succès'));
 
 			redirect_back('admin/awards');
@@ -119,8 +119,7 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back('admin/awards');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($award_id, $post): void {
 			$this->model()->edit_awards($award_id,
 										$post['date'],
 										$post['team'],
@@ -132,7 +131,8 @@ class Admin extends Controller_Module
 										$post['participants'],
 										$post['description'],
 										$post['image']);
-
+		}))
+		{
 			notify($this->lang('Palmarès édité avec succès'));
 
 			redirect_back('admin/awards');
@@ -150,7 +150,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_awards($award_id);
+			$this->_ensemble(fn () => $this->model()->delete_awards($award_id));
 
 			return 'OK';
 		}

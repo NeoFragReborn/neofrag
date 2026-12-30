@@ -351,4 +351,6 @@ return [
 	'2b7e2332' => 'J’accepte la médiation',
 	'9886e305' => 'Je refuse',
 	'6b56cd18' => 'Prononcée sur Discord, rapportée par le bot',
+	'53e0cb4b' => 'L’enregistrement a échoué : rien n’a changé, réessaie.',
+	'7cfb3851' => 'Le signalement, lui, n’a pas pu être classé : classe-le à la main.',
 ];

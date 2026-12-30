@@ -347,4 +347,6 @@ return [
 	'2b7e2332' => 'Aceito a mediação',
 	'9886e305' => 'Recuso',
 	'6b56cd18' => 'Aplicada no Discord, comunicada pelo bot',
+	'53e0cb4b' => 'Não foi possível guardar: nada mudou, tenta novamente.',
+	'7cfb3851' => 'A denúncia, essa, não pôde ser arquivada: arquiva-a à mão.',
 ];

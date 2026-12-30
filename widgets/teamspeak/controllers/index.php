@@ -171,7 +171,7 @@ class Index extends Controller_Widget
 		catch (\Throwable $e)
 		{
 			// Le message brut du framework peut exposer host:port — on le garde côté serveur.
-			error_log('[widget teamspeak] '.$e->getMessage());
+			error_log('[teamspeak] '.$e->getMessage());
 
 			if (!is_dir($cache_dir)) @mkdir($cache_dir, 0775, TRUE);
 			@touch($fail_file);

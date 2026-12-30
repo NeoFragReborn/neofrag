@@ -142,4 +142,7 @@ return [
 	'db202fcf' => 'Scritto per %s. Cambia la lingua dell\'amministrazione per tradurre questa stanza; le altre lingue mantengono il loro testo.',
 	'eb78cff1' => 'Descrizione',
 	'7cf7d9b6' => 'Non puoi scrivere in questo canale.',
+	'fe2c9eb3' => 'Non è stato salvato nulla: il database ha rifiutato la scrittura.',
+	'9435be6c' => 'Non è stato eliminato nulla: il database ha rifiutato la scrittura.',
+	'd6c758a8' => 'Questo testo è troppo lungo: va accorciato.',
 ];

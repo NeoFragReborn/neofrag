@@ -317,26 +317,34 @@ class Admin extends Controller_Module
 		{
 			$dates = \NF\Modules\Events\Lib\Recurrence::dates($post['date'], $post['date_end'], $post['recurrence'] ?? '', (int)($post['occurrences'] ?? 1));
 
-			$ids = [];
-			foreach ($dates as $occurrence)
+			$ids   = [];
+			$faite = $this->_ensemble(function() use ($dates, $post, &$ids): void {
+				foreach ($dates as $occurrence)
+				{
+					$ids[] = (int)$this->model()->add($post['title'],
+												$post['type'],
+												$occurrence[0],
+												$occurrence[1],
+												$post['description'],
+												$post['private_description'],
+												$post['location'],
+												$post['image'],
+												in_array('on', $post['published']),
+												$post['publish_date'] ?? '');
+				}
+
+				$this->model()->set_series($ids);
+			});
+
+			if (!$faite)
 			{
-				$ids[] = (int)$this->model()->add($post['title'],
-											$post['type'],
-											$occurrence[0],
-											$occurrence[1],
-											$post['description'],
-											$post['private_description'],
-											$post['location'],
-											$post['image'],
-											in_array('on', $post['published']),
-											$post['publish_date'] ?? '');
+				return $this->admin_card('fas fa-calendar-alt', $this->lang('Ajouter un événement'), $this->form()->display());
 			}
 
 			$event_id = $ids[0];
 
 			if (count($ids) > 1)
 			{
-				$this->model()->set_series($ids);
 				notify($this->lang('Série de %d événements créée', count($ids)));
 			}
 			else
@@ -370,6 +378,7 @@ class Admin extends Controller_Module
 								'title'               => $title,
 								'type_id'             => $type_id,
 								'image_id'            => $image_id,
+								'image_shared'        => ($modele = $this->model('events')) instanceof \NF\Modules\Events\Models\Events && $modele->image_partagee((int) $event_id, $image_id),
 								'description'         => $description,
 								'private_description' => $private_description,
 								'location'            => $location,
@@ -482,46 +491,43 @@ class Admin extends Controller_Module
 								->add_submit($this->lang('Valider'))
 								->save();
 
+			$fait = NULL;
+
 			if ($form_match->is_valid($post))
 			{
-				$this->db->replace('nf_events_matches', [
+				$fait = $this->_ensemble(fn () => $this->db->replace('nf_events_matches', [
 					'event_id'    => $event_id,
 					'team_id'     => $post['team'],
 					'opponent_id' => $post['opponent'],
 					'mode_id'     => !empty($post['mode']) ? $post['mode'] : NULL,
 					'webtv'       => $post['webtv'],
 					'website'     => $post['website']
-				]);
-
-				notify($this->lang('Rencontre éditée'));
-
-				redirect('admin/events/'.$event_id.'/'.url_title($title));
+				])) ? $this->lang('Rencontre éditée') : NULL;
 			}
 			else if ($form_opponent->is_valid($post))
 			{
-				$this->model('matches')->add_opponent($post['title'], $post['image'], $post['country'], $post['website']);
-
-				notify($this->lang('Adversaire ajouté'));
-
-				redirect('admin/events/'.$event_id.'/'.url_title($title));
+				$fait = $this->_ensemble(fn () => $this->model('matches')->add_opponent($post['title'], $post['image'], $post['country'], $post['website'])) ? $this->lang('Adversaire ajouté') : NULL;
 			}
 			else if ($form_round->is_valid($post))
 			{
-				$this->db->insert('nf_events_matches_rounds', [
+				$fait = $this->_ensemble(fn () => $this->db->insert('nf_events_matches_rounds', [
 					'event_id' => $event_id,
 					'map_id'   => !empty($post['map']) ? $post['map'] : NULL,
 					'score1'   => $post['score1'],
 					'score2'   => $post['score2']
-				]);
+				])) ? $this->lang('Manche ajoutée') : NULL;
+			}
 
-				notify($this->lang('Manche ajoutée'));
-
+			if ($fait)
+			{
+				notify($fait);
 				redirect('admin/events/'.$event_id.'/'.url_title($title));
 			}
 		}
 
-		if ($form_default->is_valid($post))
-		{
+		$touchees = 0;
+
+		if ($form_default->is_valid($post) && $this->_ensemble(function() use ($event_id, $series_id, $occurrences, $post, &$touchees): void {
 			$this->model()->edit(	$event_id,
 									$post['title'],
 									$post['type'],
@@ -534,9 +540,6 @@ class Admin extends Controller_Module
 									in_array('on', $post['published']),
 									$post['publish_date'] ?? '');
 
-			// La propagation vient APRÈS l'édition de l'occupation courante, et la recouvre sans
-			// dommage : les deux écrivent les mêmes valeurs. L'inverse laisserait l'occurrence
-			// éditée en désaccord avec ses sœurs si la propagation échouait.
 			if ($occurrences > 1 && in_array('on', (array) ($post['series'] ?? [])))
 			{
 				$touchees = $this->model()->edit_series($series_id, [
@@ -548,13 +551,12 @@ class Admin extends Controller_Module
 					'image_id'            => $post['image'],
 					'published'           => in_array('on', $post['published'])
 				]);
-
-				notify($this->lang('Série mise à jour : %d occurrences. Les dates de chacune sont conservées.', $touchees));
 			}
-			else
-			{
-				notify($this->lang('Événement édité'));
-			}
+		}))
+		{
+			notify($touchees
+				? $this->lang('Série mise à jour : %d occurrences. Les dates de chacune sont conservées.', $touchees)
+				: $this->lang('Événement édité'));
 
 			$new_type = $this->db->select('type')->from('nf_events_types')->where('type_id', $post['type'])->row();
 
@@ -647,7 +649,10 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete($event_id);
+			if (!$this->model()->delete($event_id))
+			{
+				notify($this->lang('La suppression a échoué. Réessaie dans un instant.'), 'danger');
+			}
 
 			return 'OK';
 		}
@@ -684,7 +689,10 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_series($series_id);
+			if (!$this->model()->delete_series($series_id))
+			{
+				notify($this->lang('La suppression a échoué. Réessaie dans un instant.'), 'danger');
+			}
 
 			return 'OK';
 		}
@@ -700,13 +708,13 @@ class Admin extends Controller_Module
 				->add_back('admin/events')
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post): void {
 			$this->model('types')->add(	$post['type'],
 										$post['title'],
 										$post['color'],
 										$post['icon']);
-
+		}))
+		{
 			notify($this->lang('Type d\'événement ajouté'));
 
 			redirect_back('admin/events');
@@ -732,14 +740,14 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back('admin/events');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post, $type_id): void {
 			$this->model('types')->edit($type_id,
 										$post['type'],
 										$post['title'],
 										$post['color'],
 										$post['icon']);
-
+		}))
+		{
 			notify($this->lang('Type d\'événement édité'));
 
 			redirect_back('admin/events');
@@ -757,7 +765,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model('types')->delete($type_id);
+			$this->_ensemble(fn () => $this->model('types')->delete($type_id));
 
 			return 'OK';
 		}
@@ -839,10 +847,10 @@ class Admin extends Controller_Module
 				->add_back('admin/events/opponents')
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post): void {
 			$this->model('matches')->add_opponent($post['title'], $post['image'], $post['country'], $post['website']);
-
+		}))
+		{
 			notify($this->lang('Adversaire ajouté'));
 
 			redirect_back('admin/events/opponents');
@@ -864,10 +872,10 @@ class Admin extends Controller_Module
 				->add_back('admin/events/opponents')
 				->add_submit($this->lang('Enregistrer'));
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($opponent_id, $post): void {
 			$this->model('matches')->edit_opponent($opponent_id, $post['title'], $post['image'], $post['country'], $post['website']);
-
+		}))
+		{
 			notify($this->lang('Adversaire édité'));
 
 			redirect_back('admin/events/opponents');
@@ -894,7 +902,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model('matches')->delete_opponent($opponent_id);
+			$this->_ensemble(fn () => $this->model('matches')->delete_opponent($opponent_id));
 
 			return 'OK';
 		}

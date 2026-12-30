@@ -66,4 +66,8 @@ return [
 	'd298327d' => 'Gérer les pages du wiki',
 	'032adbed' => 'Lire la page',
 	'91913cac' => 'Écrit pour %s. Change la langue de l\'administration pour traduire cette page ; les autres langues gardent leur texte, et leur historique.',
+	'ed54616d' => 'La suppression a échoué. Réessaie dans un instant.',
+	'4c8b0bc9' => 'Cette adresse ne garde aucun caractère : écris-la en lettres sans accent, chiffres et tirets.',
+	'ef9cbb30' => 'Cette adresse est déjà prise par une autre page du wiki.',
+	'7f94752d' => 'L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.',
 ];

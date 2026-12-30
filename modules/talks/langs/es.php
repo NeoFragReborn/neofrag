@@ -142,4 +142,7 @@ return [
 	'db202fcf' => 'Escrito para %s. Cambia el idioma de la administración para traducir esta sala; los demás idiomas conservan su texto.',
 	'eb78cff1' => 'Descripción',
 	'7cf7d9b6' => 'No puedes escribir en este canal.',
+	'fe2c9eb3' => 'No se ha guardado nada: la base de datos ha rechazado la escritura.',
+	'9435be6c' => 'No se ha eliminado nada: la base de datos ha rechazado la escritura.',
+	'd6c758a8' => 'Este texto es demasiado largo: hay que acortarlo.',
 ];

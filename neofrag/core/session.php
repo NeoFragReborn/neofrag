@@ -22,14 +22,7 @@ class Session extends Core
 
 	public function __construct($config = [])
 	{
-		/*
-		 * L'API (`api/…`) s'authentifie par clé, à chaque requête : elle n'a pas de
-		 * session. Sans cette exception, chaque appel en créait une, avec son cookie — un bot à
-		 * 120 requêtes par minute aurait laissé quelque 170 000 sessions par jour (mesuré le 2026-10-01).
-		 */
-		$api = (bool) preg_match('_^([a-z]{2}/)?api/_', (string) $this->url->request);
-
-		if ($this->url->cli || is_crawler() || $api || (isset($config['avoid']) && is_a($config['avoid'], 'closure') && $config['avoid']()))
+		if ($this->url->cli || is_crawler() || self::adresse_sans_session((string) $this->url->request) || (isset($config['avoid']) && is_a($config['avoid'], 'closure') && $config['avoid']()))
 		{
 			$this->_session = $this->model2('session');
 			$this->_data    = $this->array;
@@ -78,7 +71,7 @@ class Session extends Core
 			if (($jour = date('Y-m-d')) !== (string) $this->config->nf_menage_jour)
 			{
 				$this->config('nf_menage_jour', $jour);
-				$this->_menage_du_jour();
+				$this->db->a_part(fn () => $this->_menage_du_jour());
 			}
 
 			$cookie_name = $this->nom_du_cookie();
@@ -113,8 +106,7 @@ class Session extends Core
 				// l'historique des connexions montrait l'adresse de son choix (audit du 2026-10-09).
 				$this->set('session', [
 					'date'       => NeoFrag()->date(),
-					'ip_address' => $ip_address = (string) \NF\NeoFrag\Libraries\Rate_Limit::client_ip(),
-					'host_name'  => utf8_string(gethostbyaddr($ip_address)),
+					'ip_address' => (string) \NF\NeoFrag\Libraries\Rate_Limit::client_ip(),
 					'referer'    => isset($_SERVER['HTTP_REFERER'])                 ? utf8_htmlentities($_SERVER['HTTP_REFERER'])    : '',
 					'user_agent' => isset($_SERVER['HTTP_USER_AGENT'])              ? utf8_htmlentities($_SERVER['HTTP_USER_AGENT']) : ''
 				]);
@@ -146,6 +138,17 @@ class Session extends Core
 				->debug->bar('session', function(){
 					return $this->_data->__toArray();
 				});
+	}
+
+	/**
+	 * Les adresses qu'un programme appelle, et qui n'ont pas de session. L'API (`api/…`) s'authentifie par clé, à chaque
+	 * requête : chaque appel créait une session, avec son cookie — un bot à 120 requêtes par minute en aurait laissé quelque
+	 * 170 000 par jour (mesuré le 2026-10-01). Les notifications de paiement et de don se vérifient de même, par leur
+	 * signature ou leur jeton (2026-12-29).
+	 */
+	public static function adresse_sans_session(string $adresse): bool
+	{
+		return (bool) preg_match('_^([a-z]{2}/)?(api/|(payments|donations)/webhook(/|$))_', $adresse);
 	}
 
 	/**
@@ -289,12 +292,13 @@ class Session extends Core
 								->where('(locked_until IS NULL OR locked_until < NOW())')
 								->delete('nf_rate_limit'),
 			fn() => $this->db->where('created_at <', $this->date()->sub('395 days')->sql())->delete('nf_cookie_consent'),
-			fn() => $this->db	->where('status <>', 'pending')
-								->where('created_at <', $this->date()->sub('90 days')->sql())
-								->delete('nf_newsletter_queue'),
-			fn() => $this->db	->where('confirmed', 0)
-								->where('created_at <', $this->date()->sub('30 days')->sql())
-								->delete('nf_newsletter_subscribers'),
+			// Les tables viennent avec le module Newsletter, facultatif : sans lui, un refus de la base se notait chaque jour.
+			fn() => $this->db->table_exists('nf_newsletter_queue') && $this->db	->where('status <>', 'pending')
+																				->where('created_at <', $this->date()->sub('90 days')->sql())
+																				->delete('nf_newsletter_queue'),
+			fn() => $this->db->table_exists('nf_newsletter_subscribers') && $this->db	->where('confirmed', 0)
+																						->where('created_at <', $this->date()->sub('30 days')->sql())
+																						->delete('nf_newsletter_subscribers'),
 			fn() => $this->db->where('created_at <', $this->date()->sub('2 days')->sql())->delete('nf_user_email_change'),
 			// Le relevé des pages introuvables (nf_noter_introuvable()) : une adresse qu'on ne demande plus depuis 90 jours
 			// s'oublie, et pas plus de 2 000 en tout — un robot qui en essaie des milliers ne remplit pas la base.
@@ -356,7 +360,16 @@ class Session extends Core
 				}
 				catch (\Throwable $e)
 				{
-					error_log('[ménage du jour] '.$e->getMessage().' — '.$e->getFile().':'.$e->getLine());
+					error_log('[menage] '.$e->getMessage().' — '.$e->getFile().':'.$e->getLine());
+				}
+
+				try
+				{
+					$this->_nommer_les_hotes();
+				}
+				catch (\Throwable $e)
+				{
+					error_log('[menage] '.$e->getMessage().' — '.$e->getFile().':'.$e->getLine());
 				}
 			}),
 			function() use ($an) {
@@ -391,8 +404,46 @@ class Session extends Core
 			// Une purge qui échoue n'arrête pas les autres, mais se dit au journal : elle échouait sans un mot.
 			catch (\Throwable $e)
 			{
-				error_log('[ménage du jour] '.$e->getMessage().' — '.$e->getFile().':'.$e->getLine());
+				error_log('[menage] '.$e->getMessage().' — '.$e->getFile().':'.$e->getLine());
 			}
+		}
+	}
+
+	/**
+	 * Le nom d'hôte des connexions récentes, que l'historique montre au survol de l'adresse. Il se demandait à chaque visite
+	 * et à chaque connexion : un serveur de noms lent — celui de l'adresse, donc du visiteur — tenait la page en attente, et
+	 * un processus avec elle (audit du 2026-12-29). Une fois par jour, une fois la réponse partie, vingt secondes au plus :
+	 * sans PHP-FPM le visiteur attendrait encore, et le nom reste vide. Une adresse sans nom garde l'adresse elle-même,
+	 * comme avant : elle ne se redemande pas.
+	 */
+	private function _nommer_les_hotes(): void
+	{
+		if (!function_exists('fastcgi_finish_request'))
+		{
+			return;
+		}
+
+		$fin = time() + 20;
+
+		foreach ((array) $this->db	->select('ip_address')
+									->from('nf_session_history')
+									->where('host_name', '')
+									->group_by('ip_address')
+									->order_by('MAX(date) DESC')
+									->limit(50)
+									->get() as $adresse)
+		{
+			if (time() >= $fin)
+			{
+				return;
+			}
+
+			$nom = filter_var($adresse, FILTER_VALIDATE_IP) !== FALSE ? (string) @gethostbyaddr((string) $adresse) : '';
+
+			// Cent caractères, la largeur de la colonne : un nom plus long ferait refuser l'écriture.
+			$this->db	->where('ip_address', (string) $adresse)
+						->where('host_name', '')
+						->update('nf_session_history', ['host_name' => mb_substr(utf8_string($nom !== '' ? $nom : (string) $adresse), 0, 100)]);
 		}
 	}
 
@@ -446,13 +497,15 @@ class Session extends Core
 		// ID persiste aussi l'utilisateur qu'on vient de poser).
 		$this->_renew_id();
 
-		// La même adresse qu'à la création de session : jamais un en-tête que le navigateur choisit.
+		// La même adresse qu'à la création de session : jamais un en-tête que le navigateur choisit. Le nom d'hôte vient plus
+		// tard (_nommer_les_hotes()). Le référent et le navigateur se coupent à la largeur de leur colonne : plus longs, la
+		// base refusait la ligne, et la connexion manquait à l'historique.
 		$this	->model2('session_history')
 				->set('user',       $user)
-				->set('ip_address', $ip_address = (string) \NF\NeoFrag\Libraries\Rate_Limit::client_ip())
-				->set('host_name',  utf8_string(gethostbyaddr($ip_address)))
-				->set('referer',    (string)$this('session', 'referer'))
-				->set('user_agent', isset($_SERVER['HTTP_USER_AGENT']) ? utf8_htmlentities($_SERVER['HTTP_USER_AGENT']) : '')
+				->set('ip_address', (string) \NF\NeoFrag\Libraries\Rate_Limit::client_ip())
+				->set('host_name',  '')
+				->set('referer',    mb_substr((string)$this('session', 'referer'), 0, 100))
+				->set('user_agent', isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr(utf8_htmlentities($_SERVER['HTTP_USER_AGENT']), 0, 250) : '')
 				->set('auth',       $this('session', 'auth'))
 				->create();
 

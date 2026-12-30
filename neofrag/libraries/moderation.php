@@ -448,7 +448,7 @@ class Moderation extends Library
 	// === REPORTS ===
 
 	/**
-	 * Crée un signalement. Retourne l'id, ou 0 en cas de rate-limit / erreur.
+	 * Crée un signalement. Retourne l'id, 0 si la limite est atteinte, NULL si la base l'a refusé.
 	 *
 	 * Anti-abus :
 	 *   - rate-limit par user/IP via nf_rate_limit (5/h par défaut)
@@ -456,7 +456,7 @@ class Moderation extends Library
 	 */
 	public function report(string $target_type, string $target_id, ?int $reporter_id,
 	                       string $reason, string $comment = '', string $url = '',
-	                       ?int $target_user_id = NULL, ?string $content_snapshot = NULL): int
+	                       ?int $target_user_id = NULL, ?string $content_snapshot = NULL): ?int
 	{
 		$reporter_ip = \NF\NeoFrag\Libraries\Rate_Limit::client_ip(); // REMOTE_ADDR rendait l'adresse du relais (Cloudflare)
 		$valid_reasons = ['spam','harassment','illegal','nsfw','misinformation','duplicate','other'];
@@ -502,8 +502,13 @@ class Moderation extends Library
 			'status'           => $is_duplicate ? 'duplicate' : 'pending'
 		]);
 
+		if (!$id)
+		{
+			return NULL;
+		}
+
 		// Émet event "report.created" pour permettre aux modules d'écouter (notifs modos, etc.)
-		if ($id && !empty($this->events))
+		if (!empty($this->events))
 		{
 			try
 			{
@@ -585,14 +590,19 @@ class Moderation extends Library
 		{
 			return FALSE;
 		}
-		$this->db	->where('id', $report_id)
-					->update('nf_reports', [
-						'status'             => $status,
-						'handled_by'         => $handler_id,
-						'handled_at'         => date('Y-m-d H:i:s'),
-						'handled_note'       => $note,
-						'handled_action_id'  => $action_id
-					]);
+		$ecrit = $this->db	->where('id', $report_id)
+							->update('nf_reports', [
+								'status'             => $status,
+								'handled_by'         => $handler_id,
+								'handled_at'         => date('Y-m-d H:i:s'),
+								'handled_note'       => $note,
+								'handled_action_id'  => $action_id
+							]);
+
+		if ($ecrit === NULL)
+		{
+			return FALSE;
+		}
 
 		// Émet event pour notif reporter
 		if (!empty($this->events) && in_array($status, ['actioned', 'dismissed'], TRUE))
@@ -625,9 +635,9 @@ class Moderation extends Library
 	 *   'notify_user'        => 1|0
 	 * ]
 	 *
-	 * Retourne l'id de la sanction.
+	 * Retourne l'id de la sanction, 0 si elle est refusée (type, hiérarchie, soi-même), NULL si la base n'a pas pu l'écrire.
 	 */
-	public function sanction(int $user_id, string $type, array $opts): int
+	public function sanction(int $user_id, string $type, array $opts): ?int
 	{
 		$valid_types = ['warning','mute','ban_temp','ban_perm','restrict_upload','restrict_links',
 		                'restrict_avatar','restrict_signature','restrict_comment','shadow_ban'];
@@ -765,6 +775,13 @@ class Moderation extends Library
 			// D'où vient la sanction (m03b) : le site, ou Discord, rapportée par le bot.
 			'origine'           => ($opts['origine'] ?? 'site') === 'discord' ? 'discord' : 'site'
 		]);
+
+		// Refusée par la base : personne n'est sanctionné. Le membre était pourtant déconnecté de partout, et le journal
+		// d'audit annonçait une sanction inexistante (audit du 2026-12-29).
+		if (!$id)
+		{
+			return NULL;
+		}
 
 		// Invalide le cache pour ce user
 		unset(self::$_cache_active_sanctions[$user_id]);
@@ -945,13 +962,20 @@ class Moderation extends Library
 		// sixième ne durait plus qu'un jour.
 		$debut = time();
 
-		$this->db	->where('id', $sanction_id)
-					->update('nf_sanctions', [
-						'approved_by' => $admin_id,
-						'approved_at' => date('Y-m-d H:i:s', $debut),
-						'starts_at'   => date('Y-m-d H:i:s', $debut),
-						'expires_at'  => $s['type'] !== 'ban_perm' && (int) $s['duration_seconds'] > 0 ? date('Y-m-d H:i:s', $debut + (int) $s['duration_seconds']) : NULL
-					]);
+		$ecrite = $this->db	->where('id', $sanction_id)
+							->update('nf_sanctions', [
+								'approved_by' => $admin_id,
+								'approved_at' => date('Y-m-d H:i:s', $debut),
+								'starts_at'   => date('Y-m-d H:i:s', $debut),
+								'expires_at'  => $s['type'] !== 'ban_perm' && (int) $s['duration_seconds'] > 0 ? date('Y-m-d H:i:s', $debut + (int) $s['duration_seconds']) : NULL
+							]);
+
+		// Refusée par la base, la validation n'a pas eu lieu : ni sessions fermées, ni journal, ni Discord.
+		if ($ecrite === NULL)
+		{
+			return FALSE;
+		}
+
 		unset(self::$_cache_active_sanctions[(int)$s['user_id']]);
 		self::$_sous_shadow_ban = NULL;
 		$this->_fermer_sessions_si_banni((int) $s['user_id'], (string) $s['type'], (string) $s['scope']);
@@ -1037,12 +1061,18 @@ class Moderation extends Library
 		$s = $this->db->select('user_id')->from('nf_sanctions')->where('id', $sanction_id)->where('revoked_at', NULL)->row(FALSE);
 		if (!is_array($s) || empty($s)) return FALSE;
 
-		$this->db	->where('id', $sanction_id)
-					->update('nf_sanctions', [
-						'revoked_at'    => date('Y-m-d H:i:s'),
-						'revoked_by'    => $admin_id,
-						'revoke_reason' => $reason
-					]);
+		$ecrite = $this->db	->where('id', $sanction_id)
+							->update('nf_sanctions', [
+								'revoked_at'    => date('Y-m-d H:i:s'),
+								'revoked_by'    => $admin_id,
+								'revoke_reason' => $reason
+							]);
+
+		if ($ecrite === NULL)
+		{
+			return FALSE;
+		}
+
 		unset(self::$_cache_active_sanctions[(int)$s['user_id']]);
 		self::$_sous_shadow_ban = NULL;
 
@@ -1322,7 +1352,10 @@ class Moderation extends Library
 
 			// Premier message système expliquant le contexte
 			$intro = $this->lang('Bonjour. Cette discussion a été ouverte par un modérateur suite à un signalement (raison : %s). L\'objectif est de comprendre les deux points de vue et d\'arriver à une issue. Merci de rester courtois.', $raison);
-			$messagerie->send_message($talk_id, NULL, $intro);
+			if (!$messagerie->send_message($talk_id, NULL, $intro))
+			{
+				error_log('[moderation] discussion '.(int) $talk_id.' ouverte, son premier message refusé par la base');
+			}
 
 			// Audit log
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.mediation.opened', [
@@ -1341,7 +1374,7 @@ class Moderation extends Library
 		}
 		catch (\Throwable $e)
 		{
-			error_log('[moderation open_mediation] '.$e->getMessage());
+			error_log('[moderation] '.$e->getMessage());
 			return 0;
 		}
 	}

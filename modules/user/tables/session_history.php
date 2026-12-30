@@ -16,8 +16,10 @@ $this	->col(function($session_history){
 				return '—';
 			}
 
-			$ip_address = $session_history->ip_address;
-			return '<span data-bs-toggle="tooltip" title="'.nf_texte($session_history->host_name).'">'.nf_texte($ip_address).'</span>';
+			$ip_address = nf_texte($session_history->ip_address);
+
+			// Vide jusqu'au ménage du jour (Session::_nommer_les_hotes()).
+			return (string) $session_history->host_name !== '' ? '<span data-bs-toggle="tooltip" title="'.nf_texte($session_history->host_name).'">'.$ip_address.'</span>' : $ip_address;
 		})
 		->col($this->lang('Site référent'), function($session_history){
 			return nf_demo() ? '—' : (($referer = $session_history->referer) ? urltolink($referer) : $this->lang('Aucun'));

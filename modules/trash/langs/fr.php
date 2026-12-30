@@ -19,5 +19,6 @@ return [
 	'93714304' => 'Tout sélectionner',
 	'605a8679' => 'Purger définitivement la sélection ? Action irréversible.',
 	'124b47ce' => '%d élément(s) restauré(s).',
-	'58dca009' => '%d élément(s) purgé(s) définitivement.'
+	'58dca009' => '%d élément(s) purgé(s) définitivement.',
+	'6f4cb42a' => '%d élément(s) n’ont pas changé : ils restent dans la corbeille.',
 ];

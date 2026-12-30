@@ -60,50 +60,11 @@ class Ajax extends Controller_Module
 												})
 									)
 									->success(function($post) use ($topic_id, $forum_id){
-										$count_messages = $this->model()->count_messages($topic_id);
+										$modele = $this->model('forum');
 
-										$this->db->transaction();
-
-										try
+										if (!$modele instanceof \NF\Modules\Forum\Models\Forum || !$modele->move_topic((int) $topic_id, (int) $forum_id, (int) $post['forum_id']))
 										{
-											$this->db	->where('topic_id', $topic_id)
-														->update('nf_forum_topics', [
-															'forum_id' => $post['forum_id']
-														]);
-
-											$this->db	->where('forum_id', $forum_id)
-														->update('nf_forum', 'count_topics = count_topics - 1');
-
-											$this->db	->where('forum_id', $forum_id)
-														->update('nf_forum', 'count_messages = count_messages - '.$count_messages);
-
-											$last_message_id = $this->model()->get_last_message_id($forum_id);
-
-											$this->db	->where('forum_id', $forum_id)
-														->update('nf_forum', [
-															'last_message_id' => $last_message_id
-														]);
-
-											$this->db	->where('forum_id', $post['forum_id'])
-														->update('nf_forum', 'count_topics = count_topics + 1');
-
-											$this->db	->where('forum_id', $post['forum_id'])
-														->update('nf_forum', 'count_messages = count_messages + '.$count_messages);
-
-
-											$last_message_id = $this->model()->get_last_message_id($post['forum_id']);
-
-											$this->db	->where('forum_id', $post['forum_id'])
-														->update('nf_forum', [
-															'last_message_id' => $last_message_id
-														]);
-
-											$this->db->commit();
-										}
-										catch (\Throwable $e)
-										{
-											$this->db->rollback();
-											throw $e;
+											notify($this->lang('Rien n’a été enregistré : la base de données a refusé l’écriture.'), 'danger');
 										}
 
 										refresh();

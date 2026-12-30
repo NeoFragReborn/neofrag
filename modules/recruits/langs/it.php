@@ -194,4 +194,7 @@ return [
 	'2173f759' => 'Modifica il campo',
 	'a3a36296' => 'Scritto per %s. Cambia la lingua dell\'amministrazione per tradurre questa offerta; le altre lingue mantengono il loro testo.',
 	'6623e360' => 'Una nuova candidatura da esaminare',
+	'd6c758a8' => 'Questo testo è troppo lungo: va accorciato.',
+	'fe2c9eb3' => 'Non è stato salvato nulla: il database ha rifiutato la scrittura.',
+	'9a2aa6e3' => 'Non è stato possibile salvare la tua candidatura: riprova.',
 ];

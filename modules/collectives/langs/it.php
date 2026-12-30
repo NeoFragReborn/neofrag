@@ -60,4 +60,5 @@ return [
 	'14f90ca4' => 'Lascia il collettivo',
 	'0ea3b8c9' => 'Non fate parte di alcun collettivo. Un collettivo si crea nell’amministrazione, e il suo capo vi aggiunge i membri.',
 	'1b0bb8fa' => '%d membro|%d membri',
+	'fe2c9eb3' => 'Non è stato salvato nulla: il database ha rifiutato la scrittura.',
 ];

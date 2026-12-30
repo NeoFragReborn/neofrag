@@ -194,4 +194,7 @@ return [
 	'2173f759' => 'Feld bearbeiten',
 	'a3a36296' => 'Für %s geschrieben. Wechsle die Sprache der Verwaltung, um dieses Angebot zu übersetzen; die anderen Sprachen behalten ihren Text.',
 	'6623e360' => 'Eine neue Bewerbung zu prüfen',
+	'd6c758a8' => 'Dieser Text ist zu lang: Er muss gekürzt werden.',
+	'fe2c9eb3' => 'Nichts wurde gespeichert: Die Datenbank hat den Schreibvorgang abgelehnt.',
+	'9a2aa6e3' => 'Ihre Bewerbung konnte nicht gespeichert werden: Versuchen Sie es erneut.',
 ];

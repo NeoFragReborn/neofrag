@@ -82,7 +82,10 @@ const CONSTRUCTEURS_DE_CHAMP = ['form2', 'form_captcha'];
  * Les appels qui s'adressent au DÉVELOPPEUR : tout ce qui est écrit dedans, même à travers un
  * `sprintf()`, part aux journaux ou dans un diagnostic, jamais à l'écran d'un visiteur.
  */
-const APPELS_DEVELOPPEUR = ['trigger_error', 'error_log', 'debug', 'nf_refus', 'nf_journaliser_erreur'];
+const APPELS_DEVELOPPEUR = ['trigger_error', 'error_log', 'debug', 'nf_refus', 'nf_journaliser_erreur',
+    'erreur_sql',        // `new Erreur_SQL(…)` : une requête refusée, pour le journal ; l'écran dit sa propre phrase, traduite
+    '_sans_destination', // un don reçu et non enregistré : passe son motif à nf_journaliser_erreur()
+];
 
 /**
  * Les clés dont la valeur n'est pas un texte à passer par lang() ICI : une identité (`author`…), ou
@@ -129,6 +132,8 @@ const EXEMPTIONS = [
     // Les erreurs du client HTTP des services de connexion : une exception PSR-18, lue au journal (`[auth]`), jamais à l'écran.
     'neofrag/libraries/client_http.php|adresse refusée, HTTPS seulement :' => 'exception pour le journal',
     'neofrag/libraries/client_http.php|réponse de plus de 2 Mo :'          => 'exception pour le journal',
+    // La cause mise au journal quand la base refuse sans en donner.
+    'neofrag/drivers/mysqli.php|requête refusée par la base' => 'cause d\'un refus, pour le journal',
     // Le diagnostic d'un refus de checker, à l'écran du DÉVELOPPEUR seulement (NEOFRAG_DEBUG_BAR).
     'neofrag/core/output.php|extension d\'URL refusée par le checker (demandée :' => 'diagnostic pour le développeur',
     'neofrag/core/output.php|au lieu d\'un tableau de segments'                => 'diagnostic pour le développeur',

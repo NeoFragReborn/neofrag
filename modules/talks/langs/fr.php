@@ -140,4 +140,7 @@ return [
 	'db202fcf' => 'Écrit pour %s. Change la langue de l\'administration pour traduire ce salon ; les autres langues gardent leur texte.',
 	'eb78cff1' => 'Description',
 	'7cf7d9b6' => 'Tu ne peux pas écrire dans ce salon.',
+	'fe2c9eb3' => 'Rien n’a été enregistré : la base de données a refusé l’écriture.',
+	'9435be6c' => 'Rien n’a été supprimé : la base de données a refusé l’écriture.',
+	'd6c758a8' => 'Ce texte est trop long : il faut le raccourcir.',
 ];

@@ -144,4 +144,5 @@ return [
 	'79263869' => 'Nicht angemeldeter (anonymer) Benutzer.',
 	'90130d8a' => 'Aus der Gruppe nf_groups id 1 übernommene Rolle.',
 	'41b16ae1' => 'Aus der Gruppe nf_groups id 2 übernommene Rolle. Erbt von moderation_junior.',
+	'7f94752d' => 'Das Speichern ist fehlgeschlagen. Prüfe die Länge der Texte und versuche es noch einmal.',
 ];

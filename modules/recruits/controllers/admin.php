@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Recruits\Controllers;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Admin extends Controller_Module
@@ -95,8 +96,7 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus')
 				->add_back('admin/recruits');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post){
 			$this->model()->add_recruits(	$post['title'],
 											$post['introduction'],
 											$post['description'],
@@ -108,7 +108,8 @@ class Admin extends Controller_Module
 											in_array('on', $post['closed']),
 											$post['team_id'],
 											$post['image']);
-
+		}))
+		{
 			notify($this->lang('Offre de recrutement ajoutée avec succès'));
 
 			redirect_back('admin/recruits');
@@ -145,8 +146,7 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back('admin/recruits');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post, $recruit_id){
 			$this->model()->edit_recruits(	$recruit_id,
 											$post['title'],
 											$post['introduction'],
@@ -159,7 +159,8 @@ class Admin extends Controller_Module
 											in_array('on', $post['closed']),
 											$post['team_id'],
 											$post['image']);
-
+		}))
+		{
 			notify($this->lang('Offre de recrutement modifiée avec succès'));
 
 			redirect_back('admin/recruits');
@@ -203,7 +204,8 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_recruit($recruit_id);
+			// « OK » recharge la page : c'est elle qui dit un refus de la base.
+			$this->_ensemble(fn () => $this->model()->delete_recruit($recruit_id));
 
 			return 'OK';
 		}
@@ -517,43 +519,40 @@ class Admin extends Controller_Module
 							->add_submit($this->lang('Envoyer la réponse'), 'fas fa-paper-plane')
 							->save();
 
-		if ($reply_form->is_valid($post))
-		{
+		// La réponse et l'entrée dans l'équipe s'enregistrent ensemble ; le candidat l'apprend une fois que c'est fait.
+		if ($reply_form->is_valid($post) && $this->_ensemble(function() use ($post, $candidacy_id, $status, $user_id, $team_id, $team_name, $role){
 			$this->model()->update_candidacy(	$candidacy_id,
 												$post['reply'],
 												$post['status']);
 
-			$this->_prevenir_candidat($candidacy_id, $title, $post['reply'], $post['status']);
-
-			if ($post['status'] == 2)
+			if ($post['status'] != 2 || $status == 2 || !$team_id || !$user_id || !$this->model()->check_team($team_id, url_title($team_name))
+				|| !$this->db->from('nf_teams_users')->where('user_id', $user_id)->where('team_id', $team_id)->empty())
 			{
-				if ($team_id && $user_id && $this->model()->check_team($team_id, url_title($team_name)) && $status != 2 && $this->db->from('nf_teams_users')->where('user_id', $user_id)->where('team_id', $team_id)->empty())
-				{
-					if ($check_role = $this->model()->check_role($role))
-					{
-						$this->db->insert('nf_teams_users', [
-							'team_id' => $team_id,
-							'user_id' => $user_id,
-							'role_id' => $check_role['role_id']
-						]);
-					}
-					else
-					{
-						// Le nom d'un rôle vit dans nf_teams_roles_lang depuis m32 : le rôle n'a plus que son ordre, et son nom
-						// s'écrit dans la langue de l'administration, comme depuis l'écran des rôles. L'écrire dans
-						// nf_teams_roles faisait échouer l'acceptation d'une candidature sur un rôle encore inconnu (2026-10-15).
-						$role_id = (int) $this->db->insert('nf_teams_roles', ['order' => 0]);
-
-						$this->db->ecrire_lang('nf_teams_roles_lang', ['role_id' => $role_id, 'lang' => (string) $this->config->lang->info()->name], ['title' => (string) $role]);
-
-						$this->db->insert('nf_teams_users', [
-							'team_id' => $team_id,
-							'user_id' => $user_id,
-							'role_id' => $role_id
-						]);
-					}
-				}
+				return;
 			}
+
+			if ($check_role = $this->model()->check_role($role))
+			{
+				$role_id = (int) $check_role['role_id'];
+			}
+			else
+			{
+				// Le nom d'un rôle vit dans nf_teams_roles_lang depuis m32 : le rôle n'a plus que son ordre, et son nom
+				// s'écrit dans la langue de l'administration, comme depuis l'écran des rôles. L'écrire dans
+				// nf_teams_roles faisait échouer l'acceptation d'une candidature sur un rôle encore inconnu (2026-10-15).
+				$role_id = (int) $this->db->insert('nf_teams_roles', ['order' => 0]);
+
+				$this->db->ecrire_lang('nf_teams_roles_lang', ['role_id' => $role_id, 'lang' => (string) $this->config->lang->info()->name], ['title' => (string) $role]);
+			}
+
+			$this->db->insert('nf_teams_users', [
+				'team_id' => $team_id,
+				'user_id' => $user_id,
+				'role_id' => $role_id
+			]);
+		}))
+		{
+			$this->_prevenir_candidat($candidacy_id, $title, $post['reply'], $post['status']);
 
 			notify($this->lang('Réponse envoyée avec succès'));
 
@@ -605,25 +604,11 @@ class Admin extends Controller_Module
 							->add_submit($this->lang('Envoyer mon avis'), 'fas fa-paper-plane')
 							->save();
 
-		if ($vote_form->is_valid($post))
+		if ($vote_form->is_valid($post) && $this->_ensemble(fn () => $user_vote
+			? $this->model()->update_vote($this->user->id, $candidacy_id, $post['vote'], $post['comment'])
+			: $this->model()->send_vote($candidacy_id, $post['vote'], $post['comment'])))
 		{
-			if ($user_vote)
-			{
-				$this->model()->update_vote($this->user->id,
-											$candidacy_id,
-											$post['vote'],
-											$post['comment']);
-
-				notify($this->lang('Vote modifié avec succès'));
-			}
-			else
-			{
-				$this->model()->send_vote(	$candidacy_id,
-											$post['vote'],
-											$post['comment']);
-
-				notify($this->lang('Vote envoyé avec succès'));
-			}
+			notify($user_vote ? $this->lang('Vote modifié avec succès') : $this->lang('Vote envoyé avec succès'));
 
 			refresh();
 		}
@@ -704,7 +689,8 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_candidacy($candidacy_id);
+			// « OK » recharge la page : c'est elle qui dit un refus de la base.
+			$this->_ensemble(fn () => $this->model()->delete_candidacy($candidacy_id));
 
 			return 'OK';
 		}
@@ -751,12 +737,16 @@ class Admin extends Controller_Module
 							'',
 							[(int)$candidacy['user_id']]
 						);
-						if ($talk_id)
+
+						if (!$talk_id || !$talks->model()->send_message($talk_id, (int)$this->user->id, $message))
 						{
-							$talks->model()->send_message($talk_id, (int)$this->user->id, $message);
+							nf_journaliser_erreur('recruits', 'réponse à la candidature '.(int)$candidacy_id.' non envoyée par la messagerie');
 						}
 					}
-					catch (\Throwable $e) {}
+					catch (\Throwable $e)
+					{
+						nf_journaliser_erreur('recruits', 'réponse à la candidature '.(int)$candidacy_id.' non envoyée par la messagerie : '.$e->getMessage(), $e->getFile().':'.$e->getLine());
+					}
 				}
 			}
 
@@ -775,13 +765,19 @@ class Admin extends Controller_Module
 		}
 	}
 
+	/** La base refuse une question de plus de 200 caractères, mesurée comme elle s'enregistre : « & » y compte cinq caractères. */
+	private function _libelle_admis(): \Closure
+	{
+		return fn ($libelle) => mb_strlen((string) $libelle) <= 200 ? TRUE : $this->lang('Ce texte est trop long : il faut le raccourcir.');
+	}
+
 	public function _fields($recruit_id, $title)
 	{
 		$this	->title($this->lang('Personnaliser le formulaire'))
 				->subtitle($title)
 				->form()
 				->add_rules([
-					'label'    => ['label' => $this->lang('Libellé de la question'), 'type' => 'text', 'rules' => 'required',
+					'label'    => ['label' => $this->lang('Libellé de la question'), 'type' => 'text', 'rules' => 'required', 'check' => $this->_libelle_admis(),
 					               'description' => $this->lang('Écrit pour %s. Change la langue de l\'administration pour traduire les questions ; les autres langues gardent leur texte.', $this->config->lang->info()->title)],
 					'type'     => ['label' => $this->lang('Type de champ'), 'type' => 'select', 'values' => ['text' => $this->lang('Texte court'), 'textarea' => $this->lang('Texte long')], 'value' => 'text'],
 					'required' => ['label' => $this->lang('Obligatoire'), 'type' => 'checkbox', 'values' => ['1' => $this->lang('Réponse obligatoire')]]
@@ -789,9 +785,8 @@ class Admin extends Controller_Module
 				->add_back('admin/recruits/'.$recruit_id.'/'.url_title($title))
 				->add_submit($this->lang('Ajouter le champ'), 'fas fa-plus');
 
-		if ($this->form()->is_valid($post))
+		if ($this->form()->is_valid($post) && $this->_ensemble(fn () => $this->model()->add_field($recruit_id, $post['label'], $post['type'], in_array('1', $post['required'] ?? []))))
 		{
-			$this->model()->add_field($recruit_id, $post['label'], $post['type'], in_array('1', $post['required'] ?? []));
 			notify($this->lang('Champ ajouté.'));
 			redirect('admin/recruits/fields/'.$recruit_id.'/'.url_title($title));
 		}
@@ -843,7 +838,7 @@ class Admin extends Controller_Module
 				->subtitle($title)
 				->form()
 				->add_rules([
-					'label'    => ['label' => $this->lang('Libellé de la question'), 'type' => 'text', 'value' => $champ['label'], 'rules' => 'required',
+					'label'    => ['label' => $this->lang('Libellé de la question'), 'type' => 'text', 'value' => $champ['label'], 'rules' => 'required', 'check' => $this->_libelle_admis(),
 					               'description' => $this->lang('Écrit pour %s. Change la langue de l\'administration pour traduire les questions ; les autres langues gardent leur texte.', $this->config->lang->info()->title)],
 					'type'     => ['label' => $this->lang('Type de champ'), 'type' => 'select', 'values' => ['text' => $this->lang('Texte court'), 'textarea' => $this->lang('Texte long')], 'value' => $champ['type']],
 					'required' => ['label' => $this->lang('Obligatoire'), 'type' => 'checkbox', 'values' => ['1' => $this->lang('Réponse obligatoire')], 'checked' => ['1' => $champ['required']]]
@@ -851,9 +846,8 @@ class Admin extends Controller_Module
 				->add_back($retour)
 				->add_submit($this->lang('Enregistrer'));
 
-		if ($this->form()->is_valid($post))
+		if ($this->form()->is_valid($post) && $this->_ensemble(fn () => $this->model()->edit_field((int) $field_id, (string) $post['label'], (string) $post['type'], in_array('1', $post['required'] ?? []), $langue)))
 		{
-			$this->model()->edit_field((int) $field_id, (string) $post['label'], (string) $post['type'], in_array('1', $post['required'] ?? []), $langue);
 			notify($this->lang('Champ modifié.'));
 			redirect($retour);
 		}
@@ -869,8 +863,11 @@ class Admin extends Controller_Module
 		// Un lien qui modifie : son jeton (audit du 2026-10-09).
 		$this->check_csrf('admin/recruits');
 
-		$this->model()->delete_field($field_id, $recruit_id);
-		notify($this->lang('Champ supprimé.'));
+		if ($this->_ensemble(fn () => $this->model()->delete_field($field_id, $recruit_id)))
+		{
+			notify($this->lang('Champ supprimé.'));
+		}
+
 		redirect_back('admin/recruits');
 	}
 }

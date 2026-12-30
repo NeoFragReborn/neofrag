@@ -94,8 +94,7 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus')
 				->add_back('admin/pages');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post): void {
 			$this->model()->add_page(	$post['name'],
 										$post['title'],
 										in_array('on', $post['published']),
@@ -103,7 +102,8 @@ class Admin extends Controller_Module
 										$post['content'],
 										$post['layout'],
 										$post['date'] ?? '');
-
+		}))
+		{
 			notify($this->lang('Page ajoutée avec succès'));
 
 			redirect_back('admin/pages');
@@ -130,8 +130,7 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back('admin/pages');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($page_id, $post): void {
 			$this->model()->edit_page(	$page_id,
 										$post['name'],
 										$post['title'],
@@ -141,7 +140,8 @@ class Admin extends Controller_Module
 										$this->config->lang->info()->name,
 										$post['layout'],
 										$post['date'] ?? '');
-
+		}))
+		{
 			// Une page renommée laisse son ancienne adresse mener à la nouvelle.
 			if ((string) $post['name'] !== (string) $name)
 			{

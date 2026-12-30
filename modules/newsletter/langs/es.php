@@ -108,4 +108,6 @@ return [
 	'a06e1419' => 'Esta dirección de correo no es válida.',
 	'edc6b420' => 'No se ha podido enviar el correo de confirmación. Vuelve a intentarlo un poco más tarde.',
 	'ce6fdf8a' => 'Demasiadas solicitudes de suscripción recientes. Inténtalo de nuevo en %d minuto(s).',
+	'99ae570d' => 'El envío no pudo comenzar: la campaña sigue programada y saldrá en la próxima ejecución de la tarea programada.',
+	'7f94752d' => 'No se ha podido guardar. Comprueba la longitud de los textos y vuelve a intentarlo.',
 ];

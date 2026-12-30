@@ -265,8 +265,9 @@ class Url extends Core
 			// `{"redirect":"\/fr\/sitemap.xml"}` avec un code 200 — mesuré en production le 2026-09-20.
 			// Ils sont déjà routés vers ajax/settings/* plus haut : on les sert, sans détour.
 			// L'API (`api/…`) non plus : un programme ne suit pas une redirection de langue,
-			// et un POST redirigé perdrait son corps. Elle répond dans la langue par défaut du site.
-			else if (!defined('NEOFRAG_INSTALL') && !$this->cli && !preg_match('_^user/auth/|^api/_', $this->request)
+			// et un POST redirigé perdrait son corps. Elle répond dans la langue par défaut du site. De même les
+			// notifications de paiement : Stripe compte une redirection comme un échec, et rien n'était crédité.
+			else if (!defined('NEOFRAG_INSTALL') && !$this->cli && !preg_match('_^user/auth/|^api/|^(?:payments|donations)/webhook(?:/|$)_', $this->request)
 			                                     && !preg_match('_^(humans|robots|[a-f0-9]{32})\.txt$|^sitemap\.xml$|^favicon\.ico$|^manifest\.webmanifest$|^service-worker\.js$_', $this->request))
 			{
 				$this->on('config_lang_selected', function(){
@@ -510,12 +511,13 @@ class Url extends Core
 
 	/**
 	 * Ce qui reste ouvert pendant une maintenance : se connecter (un administrateur doit pouvoir revenir), le mot de passe
-	 * oublié, par un service relié (`user/auth/discord`, où il revient aussi), se déconnecter. L'adresse ENTIÈRE est jugée, avec son préfixe de langue : le motif se contentait d'y figurer
+	 * oublié, par un service relié (`user/auth/discord`, où il revient aussi), se déconnecter — et les
+	 * notifications de paiement, qu'un service n'envoie qu'un temps : l'argent, lui, est encaissé. L'adresse ENTIÈRE est jugée, avec son préfixe de langue : le motif se contentait d'y figurer
 	 * quelque part, et `forum/user/logout` passait (2026-12-29).
 	 */
 	public static function ouverte_en_maintenance(string $request): bool
 	{
-		return (bool) preg_match('#^(?:[a-z]{2}/)?(?:ajax/user/(?:login|auth|lost-password(?:/[a-z0-9]+)?)|user/lost-password/[a-z0-9]+|user/auth/(?!unlink$)[a-z0-9-]+|user/logout)$#', $request);
+		return (bool) preg_match('#^(?:[a-z]{2}/)?(?:ajax/user/(?:login|auth|lost-password(?:/[a-z0-9]+)?)|user/lost-password/[a-z0-9]+|user/auth/(?!unlink$)[a-z0-9-]+|user/logout|payments/webhook|donations/webhook/(?:kofi|helloasso|paypal))$#', $request);
 	}
 
 	public function query($query = [])

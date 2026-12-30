@@ -12,6 +12,9 @@ use NF\NeoFrag\Driver;
 class Mysqli extends Driver
 {
 	protected $db;
+	/** L'erreur de MySQL : « Data too long for column ». */
+	private const TROP_LONG = 1406;
+
 	protected $stmt = [];
 
 	public function connect()
@@ -135,6 +138,31 @@ class Mysqli extends Driver
 		return $this->db->rollback();
 	}
 
+	/** Une transaction dans une autre : un point où revenir, sans rien valider de la première. */
+	public function savepoint($nom)
+	{
+		return $this->db->query('SAVEPOINT `'.$nom.'`');
+	}
+
+	public function valider_savepoint($nom)
+	{
+		return $this->db->query('RELEASE SAVEPOINT `'.$nom.'`');
+	}
+
+	public function annuler_savepoint($nom)
+	{
+		return $this->db->query('ROLLBACK TO SAVEPOINT `'.$nom.'`');
+	}
+
+	/**
+	 * La requête refusée l'a-t-elle été par un conflit entre deux transactions ? La base annule alors TOUTE la transaction,
+	 * pas la seule requête : 1213 (interblocage), et 1020 (la ligne a changé depuis la lecture ; MariaDB 11).
+	 */
+	public function interblocage($request): bool
+	{
+		return in_array($request->errno ?? 0, [1213, 1020], TRUE);
+	}
+
 	public function lock($tables)
 	{
 		// Bug fix : Mysqldump passe un array associatif [table_name => action_bitmask].
@@ -202,13 +230,12 @@ class Mysqli extends Driver
 
 	public function execute($request)
 	{
-		if (!isset($this->stmt[$request->sql]))
+		// Seule une préparation réussie se garde : un refus gardé ne se représentait plus à la base, et la requête suivante,
+		// la même, passait pour réussie (audit du 2026-12-29).
+		if ($request->stmt = $this->stmt[$request->sql] ?? $this->db->prepare($request->sql))
 		{
-			$this->stmt[$request->sql] = $this->db->prepare($request->sql);
-		}
+			$this->stmt[$request->sql] = $request->stmt;
 
-		if ($request->stmt = $this->stmt[$request->sql])
-		{
 			if (!empty($request->bind))
 			{
 				$args = [];
@@ -233,9 +260,37 @@ class Mysqli extends Driver
 			{
 				return;
 			}
+
+			// « Trop long » : les formulaires rangent « é » en `&eacute;`, et un titre français de soixante lettres débordait d'une
+			// colonne de cent. On représente alors la ligne avec ses accents tels quels ; vraiment trop longue, elle est refusée.
+			if ($request->stmt->errno === self::TROP_LONG && !empty($bind))
+			{
+				$raccourci = FALSE;
+
+				foreach ($request->bind as $i => $value)
+				{
+					if ($i && is_string($value) && ($compact = nf_texte_compact($value)) !== $value)
+					{
+						$bind[$i]  = $compact; // lié par référence : la requête préparée lit cette valeur
+						$raccourci = TRUE;
+					}
+				}
+
+				if ($raccourci && $request->stmt->execute())
+				{
+					return;
+				}
+			}
 		}
 
-		$request->error = $this->db->error;
+		$this->_refusee($request);
+	}
+
+	/** Note le refus sur la requête, avec sa cause : celle de la requête préparée d'abord, la connexion ne la porte pas toujours. */
+	private function _refusee($request)
+	{
+		$request->errno = ($request->stmt ? $request->stmt->errno : 0) ?: $this->db->errno;
+		$request->error = ($request->stmt ? $request->stmt->error : '') ?: ($this->db->error ?: 'requête refusée par la base');
 	}
 
 	// Exécute un fichier SQL multi-statements (DDL d'install/désinstall d'addon).
@@ -388,6 +443,13 @@ class Mysqli extends Driver
 		call_user_func_array([$request->stmt, 'bind_result'], $params);
 
 		$return = $callback($request, $result);
+
+		// L'attente d'un verrou peut échouer pendant la LECTURE des lignes, après une exécution réussie : prise pour la fin
+		// des lignes, elle faisait croire la place libre. Core\Db la note et la fait lever.
+		if ($request->stmt->errno)
+		{
+			$this->_refusee($request);
+		}
 
 		if ($free_results)
 		{

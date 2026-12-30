@@ -79,4 +79,8 @@ return [
 	'd298327d' => 'Gestisci le pagine del wiki',
 	'032adbed' => 'Leggi la pagina',
 	'91913cac' => 'Scritto per %s. Cambia la lingua dell\'amministrazione per tradurre questa pagina; le altre lingue mantengono il loro testo, e la loro cronologia.',
+	'ed54616d' => 'Eliminazione non riuscita. Riprova tra un attimo.',
+	'4c8b0bc9' => 'Di questo indirizzo non resta alcun carattere: scrivilo con lettere senza accento, cifre e trattini.',
+	'ef9cbb30' => 'Questo indirizzo è già usato da un’altra pagina del wiki.',
+	'7f94752d' => 'Salvataggio non riuscito. Controlla la lunghezza dei testi, poi riprova.',
 ];

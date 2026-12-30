@@ -16,4 +16,5 @@ return [
 	'605a8679' => 'Auswahl endgültig löschen? Unwiderrufliche Aktion.',
 	'124b47ce' => '%d Element(e) wiederhergestellt.',
 	'58dca009' => '%d Element(e) endgültig gelöscht.',
+	'6f4cb42a' => '%d Element(e) wurden nicht geändert: Sie bleiben im Papierkorb.',
 ];

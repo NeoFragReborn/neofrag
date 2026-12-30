@@ -59,8 +59,13 @@ trait Publishable_Content
 			return FALSE;
 		}
 
-		// Marque AVANT d'émettre : empêche toute double émission (ré-entrance / passages cron concurrents).
-		$this->db->where($c['id'], $id)->update($c['table'], ['announced_at' => date('Y-m-d H:i:s')]);
+		// Marque AVANT d'émettre, et seulement ce qui ne l'est pas : de deux passages simultanés (cron, enregistrement),
+		// la base n'en laisse marquer qu'un. L'autre annonçait aussi — points, Discord et notifications en double
+		// (audit du 2026-12-29).
+		if (!$this->db->where($c['id'], $id)->where('announced_at', NULL)->update($c['table'], ['announced_at' => date('Y-m-d H:i:s')]))
+		{
+			return FALSE;
+		}
 
 		$title = (string)$row['title'];
 		$url   = $c['url_prefix'].'/'.$id.'/'.url_title($title);

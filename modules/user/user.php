@@ -110,11 +110,23 @@ class User extends Module
 	{
 		// `$this->email`, comme les autres modules (forum, modération) : l'inscription et le renvoi ont déjà
 		// leurs limites de débit (par adresse IP, par membre).
+		try
+		{
+			// Une adresse ABSOLUE : un lien relatif se résoudrait contre le domaine du client mail.
+			$adresse = absolute_url('user/validation/'.$user->token('validation'));
+		}
+		catch (\RuntimeException $e)
+		{
+			// Le compte est créé : l'écran sait dire que l'e-mail n'est pas parti, une page d'erreur non.
+			nf_journaliser_erreur('inscription', $e->getMessage(), $e->getFile().':'.$e->getLine());
+
+			return FALSE;
+		}
+
 		return (bool) $this	->email
 							->template('user.registration', [
 								'username'       => $user->username,
-								// Une adresse ABSOLUE : un lien relatif se résoudrait contre le domaine du client mail.
-								'validation_url' => absolute_url('user/validation/'.$user->token('validation')),
+								'validation_url' => $adresse,
 							])
 							->to($user->email)
 							->send();
@@ -221,7 +233,16 @@ class User extends Module
 									->limit(50)
 									->get(FALSE) as $membre)
 		{
-			$this->_effacer_donnees((int) $membre['id']);
+			// Un compte qui résiste n'arrête pas les suivants : il reste entier, et repassera demain.
+			try
+			{
+				$this->_effacer_donnees((int) $membre['id']);
+			}
+			catch (\Throwable $e)
+			{
+				nf_journaliser_erreur('menage', 'compte inactif '.(int) $membre['id'].' non effacé : '.$e->getMessage(), nf_chemin_relatif($e->getFile()).':'.$e->getLine());
+				continue;
+			}
 
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('user.inactif_efface', ['user_id' => (int) $membre['id'], 'username' => (string) $membre['username']]);
 		}
@@ -236,14 +257,18 @@ class User extends Module
 	 * envoyé À ELLE (Index::_adresse()), et l'ancienne adresse est prévenue de la demande — pas d'un simple renvoi du
 	 * lien. Une nouvelle demande remplace la précédente.
 	 *
-	 * @return bool le lien est parti
+	 * @return bool le lien est parti ; FALSE aussi quand la demande n'a pas pu s'écrire
 	 */
 	public function demander_adresse($user, string $email, bool $prevenir = TRUE): bool
 	{
 		$jeton = unique_id();
 
-		$this->db->where('user_id', (int) $user->id)->delete('nf_user_email_change');
-		$this->db->insert('nf_user_email_change', ['user_id' => (int) $user->id, 'email' => $email, 'token' => $jeton]);
+		// replace() : la demande précédente s'en va avec l'écriture de la nouvelle. Refusée par la base, rien ne part — le
+		// lien envoyé ne menait nulle part.
+		if ($this->db->replace('nf_user_email_change', ['user_id' => (int) $user->id, 'email' => $email, 'token' => $jeton]) === NULL)
+		{
+			return FALSE;
+		}
 
 		$parti = (bool) $this	->email
 								->template('user.email_change', [
@@ -308,6 +333,31 @@ class User extends Module
 
 		return $pseudo !== trim(html_entity_decode($actuel, ENT_QUOTES | ENT_HTML5, 'UTF-8'))
 			&& filter_var($pseudo, FILTER_VALIDATE_EMAIL) !== FALSE;
+	}
+
+	/**
+	 * Le membre que désigne ce pseudo (son id), ou 0. Il se cherche codé et ses accents tels quels (nf_ecritures()), puis se
+	 * COMPARE : la base confond « Zoé » et « Zoe », et le paiement, le message ou la place de l'un allait à l'autre (audit du
+	 * 2026-12-29). La casse ne compte pas.
+	 */
+	public static function membre_par_pseudo(string $pseudo, int $sauf = 0): int
+	{
+		$lu = static fn (string $texte): string => mb_strtolower(trim(nf_texte_brut($texte)));
+
+		if (($cherche = $lu($pseudo)) === '')
+		{
+			return 0;
+		}
+
+		foreach (NeoFrag()->db->select('id', 'username')->from('nf_user')->where('username', nf_ecritures(trim($pseudo)))->where('deleted', '0')->where('id <>', $sauf)->order_by('id')->get() as $membre)
+		{
+			if ($lu((string) $membre['username']) === $cherche)
+			{
+				return (int) $membre['id'];
+			}
+		}
+
+		return 0;
 	}
 
 	/**
@@ -566,7 +616,10 @@ class User extends Module
 
 			if ($modele instanceof \NF\Modules\Talks\Models\Talks && ($talk_id = $modele->create_conversation($auteur, 'direct', $titre, '', [$user_id])))
 			{
-				$modele->send_message($talk_id, $auteur, $texte);
+				if (!$modele->send_message($talk_id, $auteur, $texte))
+				{
+					nf_journaliser_erreur('bienvenue', 'message de bienvenue non envoyé au membre '.$user_id.' : la base l\'a refusé');
+				}
 			}
 		}
 		catch (\Throwable $e)

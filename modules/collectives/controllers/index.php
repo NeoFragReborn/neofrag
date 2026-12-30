@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Collectives\Controllers;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Index extends Controller_Module
@@ -88,11 +89,11 @@ class Index extends Controller_Module
 		{
 			notify($this->lang('Aucun membre ne porte ce pseudo.'), 'danger');
 		}
-		else if (!$modele->ajouter($id, $membre, $voulu, (int) $this->user->id))
+		else if ($modele->rang($id, $membre) !== NULL)
 		{
 			notify($this->lang('Ce membre fait déjà partie du collectif.'), 'warning');
 		}
-		else
+		else if ($this->_enregistre(fn () => $modele->ajouter($id, $membre, $voulu, (int) $this->user->id)))
 		{
 			if (($notifications = \NF\NeoFrag\Addons\Module::__load(\NeoFrag(), ['notifications'])) instanceof \NF\Modules\Notifications\Notifications)
 			{
@@ -124,8 +125,11 @@ class Index extends Controller_Module
 			redirect($retour);
 		}
 
-		$modele->changer_rang($id, (int) $user_id, $voulu);
-		notify($this->lang('Rang changé.'));
+		if ($this->_enregistre(fn () => $modele->changer_rang($id, (int) $user_id, $voulu)))
+		{
+			notify($this->lang('Rang changé.'));
+		}
+
 		redirect($retour);
 	}
 
@@ -145,8 +149,11 @@ class Index extends Controller_Module
 			redirect($retour);
 		}
 
-		$modele->retirer($id, (int) $user_id);
-		notify($this->lang('Membre retiré du collectif.'));
+		if ($this->_enregistre(fn () => $modele->retirer($id, (int) $user_id)))
+		{
+			notify($this->lang('Membre retiré du collectif.'));
+		}
+
 		redirect($retour);
 	}
 
@@ -166,9 +173,30 @@ class Index extends Controller_Module
 			redirect($retour);
 		}
 
-		$this->_modele()->retirer($id, (int) $this->user->id);
+		if (!$this->_enregistre(fn () => $this->_modele()->retirer($id, (int) $this->user->id)))
+		{
+			redirect($retour);
+		}
+
 		notify($this->lang('Vous avez quitté le collectif.'));
 		redirect('collectives');
+	}
+
+	/** Une réussite ne s'annonce qu'une fois écrite : la base qui refuse laisse tout en l'état, et l'écran le dit. */
+	private function _enregistre(callable $ecriture): bool
+	{
+		try
+		{
+			$ecriture();
+		}
+		catch (Erreur_SQL $e)
+		{
+			notify($this->lang('Rien n’a été enregistré : la base de données a refusé l’écriture.'), 'danger');
+
+			return FALSE;
+		}
+
+		return TRUE;
 	}
 
 	/**

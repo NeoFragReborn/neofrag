@@ -114,4 +114,6 @@ return [
 	'32795d48' => 'Draft',
 	'8fd9c7ef' => 'Save',
 	'ed1a0152' => 'A news item in a category I follow',
+	'7f94752d' => 'Saving failed. Check the length of your texts, then try again.',
+	'ed54616d' => 'Deletion failed. Try again in a moment.',
 ];

@@ -190,4 +190,7 @@ return [
 	'2173f759' => 'Modifier le champ',
 	'a3a36296' => 'Écrit pour %s. Change la langue de l\'administration pour traduire cette offre ; les autres langues gardent leur texte.',
 	'6623e360' => 'Une nouvelle candidature à examiner',
+	'd6c758a8' => 'Ce texte est trop long : il faut le raccourcir.',
+	'fe2c9eb3' => 'Rien n’a été enregistré : la base de données a refusé l’écriture.',
+	'9a2aa6e3' => 'Votre candidature n’a pas pu être enregistrée : réessayez.',
 ];

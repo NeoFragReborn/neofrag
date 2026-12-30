@@ -108,14 +108,28 @@ listings (`get_categories`/`get_forums_tree` → masquée). Les **administrateur
 
 `modules/payments/` — rail monétaire pour la **recharge de points** et les **packs VIP**.
 - Tables `nf_payment_packs` (catalogue : `points` ou `vip`, prix, devise) + `nf_payments`
-  (journal + **idempotence** via `event_id` unique).
-- Flux : `/payments` → **Stripe Checkout Session** (API cURL, métadonnées `user_id`/`kind`/`units`) →
+  (journal + **idempotence** via `event_id` unique ; `status` : `completed`, `to_review`, `refunded`, `disputed`).
+- **Le paiement et son crédit se valident ensemble** (`fulfill()`, une transaction qui retient d'abord la ligne du
+  membre) : deux notifications simultanées créditent une fois, et un crédit que la base refuse rend 503 — Stripe
+  représente l'événement.
+- Flux : `/payments` → **Stripe Checkout Session** (API cURL, métadonnées `user_id`/`kind`/`units`/`site`) →
   redirection paiement → **webhook** `checkout.session.completed` (crédit si `payment_status = paid`) ou, pour un
   moyen à encaissement différé (SEPA, virement), `checkout.session.async_payment_succeeded` une fois l'argent reçu.
-- **Webhook sécurisé** (`/payments/webhook`) : vérification **signature HMAC-SHA256 horodatée**
+- **Un compte Stripe pour plusieurs sites** : `site` dit d'où vient le paiement ; celui d'un autre site, ou d'un lien de
+  paiement sans rapport, est clos sans rien créditer.
+- **À vérifier** : un paiement sans membre correspondant, un remboursement complet (`charge.refunded`) ou une
+  contestation (`charge.dispute.created`) se montre dans Admin → Paiements. Rien n'est repris tout seul. Contestation
+  gagnée (`charge.dispute.closed`) : le paiement redevient normal ; ses jours, s'ils avaient été retirés, se rendent
+  par la même carte (`retablir()`).
+- **Retirer les jours** (`reprendre_adhesion()`) : chaque paiement d'adhésion note la période qu'il couvre (`covers_from`,
+  `covers_until`) ; on n'en reprend que la part à venir, une seule fois (`withdrawn_at`), et les périodes payées ensuite
+  avancent d'autant. Un remboursement arrivé avant le crédit laisse une marque : le paiement représenté ne crédite plus.
+- **Le site a changé d'adresse** entre l'achat et l'argent (un prélèvement met plusieurs jours) : le paiement est mis de
+  côté avec son membre (`pay_site_reperes`), à confirmer à la main — une copie du site aurait la même liste.
+- **Webhook sécurisé** (`/payments/webhook`, sans langue, ouvert pendant la maintenance) : vérification **signature HMAC-SHA256 horodatée**
   (anti-rejeu, tolérance 5 min, `hash_equals`) + **idempotence** (clé unique `event_id`) avant de créditer
   via `gamification->add_points` / `grant_vip`.
-- **Inerte sans clés** : `is_configured()` (⚠ ne PAS nommer `is_enabled()` — réservé au routage des addons,
+- **Inerte sans ses deux secrets** (clé secrète et secret du webhook) : `is_configured()` (⚠ ne PAS nommer `is_enabled()` — réservé au routage des addons,
   cf. `output.php`). Boutons « Indisponible », webhook → 400.
 - **Inerte sans Gamification** : le module la déclare dans `requires` (installée avec lui), et
   `vente_possible()` ferme la vente si elle manque ou est désactivée. Un paiement reçu dans ce cas n'est
@@ -127,11 +141,12 @@ listings (`get_categories`/`get_forums_tree` → masquée). Les **administrateur
 
 ### Activer Stripe (à faire, hors code)
 1. Admin → **Paiements** → coller les clés Stripe (commencer en **mode test**) + activer.
-2. Stripe Dashboard → créer un webhook sur `https://<site>/payments/webhook`, événement
-   `checkout.session.completed` et `checkout.session.async_payment_succeeded` → coller son **secret de signature**
+2. Stripe Dashboard → créer un webhook sur `https://<site>/payments/webhook`, événements
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`,
+   `charge.dispute.created` et `charge.dispute.closed` → coller son **secret de signature**
    dans l'admin.
-3. ⚠ **Revue sécu recommandée avant prod** (manipulation d'argent réel). Non testable E2E en dev local
-   (pas de clés ni d'URL de webhook publique).
+3. ⚠ **Revue sécu recommandée avant prod** (manipulation d'argent réel). Le parcours s’éprouve sans argent réel avec
+   les clés de test de Stripe (`sk_test_…`) et ses cartes d’essai.
 
 ## Tests d'intégration
 

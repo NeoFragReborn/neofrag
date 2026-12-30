@@ -194,4 +194,7 @@ return [
 	'2173f759' => 'Editar o campo',
 	'a3a36296' => 'Escrito para %s. Muda a língua da administração para traduzir esta oferta; as outras línguas mantêm o seu texto.',
 	'6623e360' => 'Uma nova candidatura para analisar',
+	'd6c758a8' => 'Este texto é demasiado longo: é preciso encurtá-lo.',
+	'fe2c9eb3' => 'Nada foi guardado: a base de dados recusou a escrita.',
+	'9a2aa6e3' => 'Não foi possível guardar a sua candidatura: tente novamente.',
 ];

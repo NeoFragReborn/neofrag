@@ -147,23 +147,64 @@ class Collectives extends Model
 
 	// ── Créer, modifier, supprimer (l'administration) ─────────────────────────
 
+	/**
+	 * Fait ces écritures ensemble, ou aucune, et rend ce qu'elles rendent. Un collectif créé à moitié laissait sa section
+	 * réservée ouverte à tous, ou fermait tout le forum ; un membre retiré à moitié gardait le droit de la lire (audit du
+	 * 2026-12-29).
+	 *
+	 * @throws \NF\NeoFrag\Erreur_SQL quand la base en refuse une : rien n'est alors écrit
+	 */
+	private function _ensemble(callable $ecritures): mixed
+	{
+		$this->db->transaction();
+
+		try
+		{
+			$rendu = $ecritures();
+			$this->db->commit();
+
+			return $rendu;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			// Les droits ont pu être relus en chemin, avec ceux qui viennent d'être annulés.
+			if (!$this->db->transactions())
+			{
+				$this->access->reload();
+			}
+
+			throw $e;
+		}
+	}
+
 	public function creer(string $nom, string $description, int $chef, bool $discord): int
 	{
-		$id = (int) $this->db->insert('nf_collectives', [
-			'name'        => $nom,
-			'description' => $description,
-			'discord'     => $discord ? 1 : 0,
-		]);
+		$id = $this->_ensemble(function() use ($nom, $description, $chef, $discord): int {
+			$id = (int) $this->db->insert('nf_collectives', [
+				'name'        => $nom,
+				'description' => $description,
+				'discord'     => $discord ? 1 : 0,
+			]);
 
-		[$role, $role_moderation] = $this->_poser_roles($id, $nom);
+			[$role, $role_moderation] = $this->_poser_roles($id, $nom);
 
-		$this->db->where('collective_id', $id)->update('nf_collectives', [
-			'role_id'            => $role,
-			'role_moderation_id' => $role_moderation,
-			'category_id'        => $this->_creer_section($nom, $role, $role_moderation),
-		]);
+			// La section d'abord : créée au milieu de la requête, elle en emportait la condition, et TOUS les collectifs
+			// prenaient les rôles et la section du dernier (2026-12-29).
+			$section = $this->_creer_section($nom, $role, $role_moderation);
 
-		$this->ajouter($id, $chef, 'chef', NULL);
+			$this->db->where('collective_id', $id)->update('nf_collectives', [
+				'role_id'            => $role,
+				'role_moderation_id' => $role_moderation,
+				'category_id'        => $section,
+			]);
+
+			$this->ajouter($id, $chef, 'chef', NULL);
+
+			return $id;
+		});
+
 		$this->_discord_a_change();
 
 		return $id;
@@ -178,36 +219,38 @@ class Collectives extends Model
 			return;
 		}
 
-		$this->db->where('collective_id', $id)->update('nf_collectives', ['name' => $nom, 'description' => $description, 'discord' => $discord ? 1 : 0]);
+		$this->_ensemble(function() use ($id, $nom, $description, $chef, $discord, $avant): void {
+			$this->db->where('collective_id', $id)->update('nf_collectives', ['name' => $nom, 'description' => $description, 'discord' => $discord ? 1 : 0]);
 
-		foreach ([(int) $avant['role_id'] => $this->lang('Collectif « %s »', $nom), (int) $avant['role_moderation_id'] => $this->lang('Collectif « %s » — modération', $nom)] as $role => $titre)
-		{
-			if ($role)
+			foreach ([(int) $avant['role_id'] => $this->lang('Collectif « %s »', $nom), (int) $avant['role_moderation_id'] => $this->lang('Collectif « %s » — modération', $nom)] as $role => $titre)
 			{
-				$this->db->where('role_id', $role)->update('nf_roles', ['title' => mb_substr((string) $titre, 0, 100)]);
+				if ($role)
+				{
+					$this->db->where('role_id', $role)->update('nf_roles', ['title' => mb_substr((string) $titre, 0, 100)]);
+				}
 			}
-		}
 
-		if (!empty($avant['category_id']) && $this->db->table_exists('nf_forum_categories'))
-		{
-			$this->db->where('category_id', (int) $avant['category_id'])->update('nf_forum_categories', ['title' => $nom]);
-		}
-
-		// Un nouveau chef : l'ancien devient administrateur du collectif, il n'en sort pas.
-		foreach ($this->membres($id) as $m)
-		{
-			if ($m['rank'] === 'chef' && (int) $m['user_id'] !== $chef)
+			if (!empty($avant['category_id']) && $this->db->table_exists('nf_forum_categories'))
 			{
-				$this->changer_rang($id, (int) $m['user_id'], 'admin');
+				$this->db->where('category_id', (int) $avant['category_id'])->update('nf_forum_categories', ['title' => $nom]);
 			}
-		}
 
-		$this->rang($id, $chef) === NULL ? $this->ajouter($id, $chef, 'chef', NULL) : $this->changer_rang($id, $chef, 'chef');
+			// Un nouveau chef : l'ancien devient administrateur du collectif, il n'en sort pas.
+			foreach ($this->membres($id) as $m)
+			{
+				if ($m['rank'] === 'chef' && (int) $m['user_id'] !== $chef)
+				{
+					$this->changer_rang($id, (int) $m['user_id'], 'admin');
+				}
+			}
 
-		if (!$discord && !empty($avant['discord']))
-		{
-			$this->oublier_discord($id);
-		}
+			$this->rang($id, $chef) === NULL ? $this->ajouter($id, $chef, 'chef', NULL) : $this->changer_rang($id, $chef, 'chef');
+
+			if (!$discord && !empty($avant['discord']))
+			{
+				$this->oublier_discord($id);
+			}
+		});
 
 		$this->_discord_a_change();
 	}
@@ -220,10 +263,12 @@ class Collectives extends Model
 	{
 		$membres = array_map('intval', array_column($this->membres($id), 'user_id'));
 
-		$this->oublier_discord($id);
-		$this->retirer_roles($id);
-		$this->db->where('collective_id', $id)->delete('nf_collectives');
-		$this->_groupes_changes($membres);
+		$this->_ensemble(function() use ($id, $membres): void {
+			$this->oublier_discord($id);
+			$this->retirer_roles($id);
+			$this->db->where('collective_id', $id)->delete('nf_collectives');
+			$this->_groupes_changes($membres);
+		});
 	}
 
 	// ── Les membres ───────────────────────────────────────────────────────────
@@ -235,9 +280,11 @@ class Collectives extends Model
 			return FALSE;
 		}
 
-		$this->db->insert('nf_collectives_members', ['collective_id' => $id, 'user_id' => $user_id, 'rank' => $rang, 'added_by' => $par]);
-		$this->_droits_du_membre($id, $user_id, $rang);
-		$this->_groupes_changes([$user_id]);
+		$this->_ensemble(function() use ($id, $user_id, $rang, $par): void {
+			$this->db->insert('nf_collectives_members', ['collective_id' => $id, 'user_id' => $user_id, 'rank' => $rang, 'added_by' => $par]);
+			$this->_droits_du_membre($id, $user_id, $rang);
+			$this->_groupes_changes([$user_id]);
+		});
 
 		return TRUE;
 	}
@@ -249,23 +296,25 @@ class Collectives extends Model
 			return;
 		}
 
-		$this->db->where('collective_id', $id)->where('user_id', $user_id)->update('nf_collectives_members', ['rank' => $rang]);
-		$this->_droits_du_membre($id, $user_id, $rang);
+		$this->_ensemble(function() use ($id, $user_id, $rang): void {
+			$this->db->where('collective_id', $id)->where('user_id', $user_id)->update('nf_collectives_members', ['rank' => $rang]);
+			$this->_droits_du_membre($id, $user_id, $rang);
+		});
 	}
 
 	public function retirer(int $id, int $user_id): void
 	{
-		$this->db->where('collective_id', $id)->where('user_id', $user_id)->delete('nf_collectives_members');
-		$this->_droits_du_membre($id, $user_id, NULL);
-		$this->_groupes_changes([$user_id]);
+		$this->_ensemble(function() use ($id, $user_id): void {
+			$this->db->where('collective_id', $id)->where('user_id', $user_id)->delete('nf_collectives_members');
+			$this->_droits_du_membre($id, $user_id, NULL);
+			$this->_groupes_changes([$user_id]);
+		});
 	}
 
 	/** Le membre que désigne ce pseudo, s'il existe et n'est pas effacé. */
 	public function membre_par_pseudo(string $pseudo): ?int
 	{
-		$id = $this->db->select('id')->from('nf_user')->where('username', trim($pseudo))->where('deleted', '0')->row();
-
-		return $id ? (int) $id : NULL;
+		return \NF\Modules\User\User::membre_par_pseudo($pseudo) ?: NULL;
 	}
 
 	// ── Les rôles du site ─────────────────────────────────────────────────────

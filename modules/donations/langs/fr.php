@@ -108,4 +108,7 @@ return [
 	'0ada9ed9' => 'Services reliés',
 	'fa2a1125' => 'Un don fait sur l’un de ces services s’enregistre de lui-même dans la campagne choisie, une seule fois. Les donateurs n’y apparaissent pas publiquement, sauf ceux de Ko-fi et de TipeeeStream qui l’ont voulu ; le total, lui, compte tous les dons.',
 	'3d5eef0c' => 'Campagnes de dons avec objectif, barre de progression et liste de donateurs. Les dons faits par PayPal, Ko-fi, HelloAsso ou TipeeeStream s’enregistrent d’eux-mêmes.',
+	'a3c8bf58' => 'Un don fait sur l’un de ces services s’enregistre de lui-même dans la campagne choisie, une seule fois. Les donateurs n’y apparaissent pas publiquement, sauf ceux de Ko-fi et de TipeeeStream qui l’ont voulu ; le total, lui, compte tous les dons de la devise de la campagne, et dit les autres à côté.',
+	'4c10c061' => 'Pour que ses dons s\'enregistrent d\'eux-mêmes, règle dans PayPal l\'adresse de notification (IPN) %s, et remplis aussi l\'e-mail PayPal ci-dessus.',
+	'91c66ef4' => 'Un montant au-dessus de zéro.',
 ];

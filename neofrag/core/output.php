@@ -60,6 +60,14 @@ class Output extends Core
 		$this	->on('output', function($output = ''){
 					$output = (string)$output;
 
+					// Une fenêtre de suppression répond « OK » et la page se recharge : elle dira le refus de la base.
+					if ($output === 'OK' && $this->db->refus())
+					{
+						notify('');
+					}
+
+					\NF\NeoFrag\Models\File::effacer_remplaces();
+
 					$this->trigger('output_loaded');
 
 					echo $output;

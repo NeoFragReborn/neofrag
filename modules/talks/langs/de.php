@@ -142,4 +142,7 @@ return [
 	'db202fcf' => 'Für %s geschrieben. Wechsle die Sprache der Verwaltung, um diesen Raum zu übersetzen; die anderen Sprachen behalten ihren Text.',
 	'eb78cff1' => 'Beschreibung',
 	'7cf7d9b6' => 'Du kannst in diesem Kanal nicht schreiben.',
+	'fe2c9eb3' => 'Nichts wurde gespeichert: Die Datenbank hat den Schreibvorgang abgelehnt.',
+	'9435be6c' => 'Nichts wurde gelöscht: Die Datenbank hat den Schreibvorgang abgelehnt.',
+	'd6c758a8' => 'Dieser Text ist zu lang: Er muss gekürzt werden.',
 ];

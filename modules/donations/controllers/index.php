@@ -16,7 +16,7 @@ class Index extends Controller_Module
 				->icon('fas fa-hand-holding-heart')
 				->css('donations');
 
-		$campaigns = $this->model()->get_active_campaigns();
+		$campaigns = $this->_modele()->get_active_campaigns();
 
 		// Si exactement 1 campagne, on redirige vers son URL canonique
 		// (et non un appel direct à _campaign qui exigerait segments[1]).
@@ -32,7 +32,7 @@ class Index extends Controller_Module
 		}
 
 		return $this->view('index', [
-			'campaigns' => array_map([$this, '_enrich'], $campaigns)
+			'campaigns' => array_map(fn (array $c): array => $this->_modele()->avec_total($c), $campaigns)
 		]);
 	}
 
@@ -40,7 +40,7 @@ class Index extends Controller_Module
 	{
 		// Route returns the campaign columns as args; just take the slug from URL segments.
 		$name = $this->url->segments[1] ?? '';
-		$campaign = $this->model()->get_campaign($name);
+		$campaign = $this->_modele()->get_campaign($name);
 
 		if (!$campaign)
 		{
@@ -57,42 +57,64 @@ class Index extends Controller_Module
 		$this->breadcrumb($this->lang('Dons'), 'donations');
 		$this->breadcrumb($campaign['title']);
 
-		$campaign  = $this->_enrich($campaign);
-		$donations = $this->model()->get_donations($campaign['id'], TRUE);
+		$campaign  = $this->_modele()->avec_total($campaign);
+		$donations = $this->_modele()->get_donations($campaign['id'], TRUE);
 
 		return $this->view('campaign', [
 			'c'         => $campaign,
 			'donations' => $donations,
-			'donate_url'=> $this->_paypal_url($campaign)
+			'donate_url'=> $this->_modele()->adresse_paypal($campaign)
 		]);
-	}
-
-	private function _enrich($c)
-	{
-		$totals = $this->model()->get_total($c['id']);
-		$c['raised']     = $totals['total'];
-		$c['count']      = $totals['count'];
-		$c['percentage'] = $c['goal_amount'] > 0 ? min(100, round($c['raised'] / $c['goal_amount'] * 100, 1)) : 0;
-		return $c;
 	}
 
 	/**
 	 * Les notifications des services de dons (m16, 2026-10-16) : …/donations/webhook/{kofi|helloasso|paypal}. Sans
 	 * session : le service appelle de lui-même. Chacune se VÉRIFIE avant qu'un don ne s'enregistre — le jeton de Ko-fi,
 	 * la commande relue par l'API d'HelloAsso, la notification confirmée par PayPal —, et un don ne s'enregistre
-	 * qu'une fois. Une réponse 503 dit au service de réessayer plus tard (le nôtre n'a pas pu vérifier) ; une 403, que
-	 * la notification n'est pas la nôtre.
+	 * qu'une fois. Une réponse 503 dit au service de réessayer plus tard (le nôtre n'a pas pu vérifier, ou enregistrer) ;
+	 * une 403, que la notification n'est pas la nôtre ; une 429, qu'il en arrive trop pour rien.
 	 */
 	public function _webhook($service)
 	{
-		$modele = $this->model();
-		$code   = $modele instanceof \NF\Modules\Donations\Models\Donations ? match ((string) $service)
+		$modele  = $this->_modele();
+		$service = (string) $service;
+		$code    = 404;
+
+		if ($modele instanceof \NF\Modules\Donations\Models\Donations && in_array($service, ['kofi', 'helloasso', 'paypal'], TRUE))
 		{
-			'kofi'      => $this->_kofi($modele),
-			'helloasso' => $this->_helloasso($modele),
-			'paypal'    => $this->_paypal($modele),
-			default     => 404,
-		} : 404;
+			// Vérifier une notification appelle HelloAsso ou PayPal : un inconnu faisait travailler le site, et ces services en son
+			// nom, autant qu'il voulait (audit du 2026-12-29). Ne compte que ce qui n'a rien donné ; le blocage est court, un vrai
+			// service peut partager l'adresse d'un relais mal déclaré.
+			$cle  = 'don-webhook:'.$service.':'.\NF\NeoFrag\Libraries\Rate_Limit::bloc_ip();
+			$code = 429;
+
+			if ($this->rate_limit->check($cle)['allowed'])
+			{
+				$brut = (string) file_get_contents('php://input', FALSE, NULL, 0, 65537);
+
+				try
+				{
+					$utile = FALSE;
+					$code  = strlen($brut) > 65536 ? 413 : match ($service)
+					{
+						'kofi'      => $this->_kofi($modele, $utile),
+						'helloasso' => $this->_helloasso($modele, $brut, $utile),
+						'paypal'    => $this->_paypal($modele, $brut, $utile),
+					};
+				}
+				catch (\Throwable $e)
+				{
+					nf_journaliser_erreur('donations', 'notification '.$service.' non enregistrée, le service la renverra : '.$e->getMessage(), $e->getFile().':'.$e->getLine());
+					$code  = 503;
+					$utile = TRUE;
+				}
+
+				if (!$utile && $code !== 404)
+				{
+					$this->rate_limit->hit($cle, 30, 60, 120);
+				}
+			}
+		}
 
 		http_response_code($code);
 		header('Content-Type: text/plain; charset=utf-8');
@@ -100,18 +122,31 @@ class Index extends Controller_Module
 		exit;
 	}
 
-	private function _kofi(\NF\Modules\Donations\Models\Donations $modele): int
+	/** Un paiement vérifié qui n'a pas trouvé sa place : il ne laissait aucune trace. Jamais le nom ni l'adresse du payeur. */
+	private function _sans_destination(string $service, array $don, string $pourquoi): void
 	{
-		$don = \NF\Modules\Donations\Lib\Fournisseurs::kofi($_POST, $this->config->nf_donations_kofi_token ? $modele->secret('nf_donations_kofi_token') : '');
+		nf_journaliser_erreur('donations', 'paiement '.$service.' '.$don['external_id'].' ('.$don['amount'].' '.$don['currency'].') reçu et non enregistré : '.$pourquoi);
+	}
+
+	private function _kofi(\NF\Modules\Donations\Models\Donations $modele, bool &$utile): int
+	{
+		$don = \NF\Modules\Donations\Lib\Fournisseurs::kofi($_POST, $modele->secret('nf_donations_kofi_token'));
 
 		if ($don === FALSE)
 		{
 			return 403;
 		}
 
-		if ($don !== NULL && ($campagne = $modele->campagne_du_service('kofi')))
+		if ($don !== NULL)
 		{
-			$modele->enregistrer_externe('kofi', $campagne, $don);
+			if ($campagne = $modele->campagne_du_service('kofi'))
+			{
+				$utile = $modele->enregistrer_externe('kofi', $campagne, $don);
+			}
+			else
+			{
+				$this->_sans_destination('kofi', $don, 'aucune campagne n\'est reliée à Ko-fi');
+			}
 		}
 
 		return 200;
@@ -119,23 +154,41 @@ class Index extends Controller_Module
 
 	/**
 	 * HelloAsso : un don va à la campagne choisie ; une adhésion rend le payeur adhérent (module Paiements) si son
-	 * adresse est celle d'un membre — une seule fois par commande, comme un paiement en ligne.
+	 * adresse est celle d'un membre — une seule fois par commande, comme un paiement en ligne. Sinon l'administration
+	 * l'attribue. Un paiement rendu ou contesté se relit de même, et le don ne compte plus.
 	 *
 	 * couplage(payments): facultatif — `module('payments')` rend NULL sans le module, et l'adhésion n'est pas accordée.
 	 */
-	private function _helloasso(\NF\Modules\Donations\Models\Donations $modele): int
+	private function _helloasso(\NF\Modules\Donations\Models\Donations $modele, string $brut, bool &$utile): int
 	{
 		if ((string) $this->config->nf_donations_helloasso_client_id === '' || (string) $this->config->nf_donations_helloasso_secret === '')
 		{
 			return 404;
 		}
 
-		$notification = json_decode((string) file_get_contents('php://input'), TRUE);
-		$numero       = is_array($notification) ? \NF\Modules\Donations\Lib\Fournisseurs::helloasso_numero($notification) : NULL;
+		$notification = json_decode($brut, TRUE);
+		$notification = is_array($notification) ? $notification : [];
+		$numero       = \NF\Modules\Donations\Lib\Fournisseurs::helloasso_numero($notification);
 
 		if ($numero === NULL)
 		{
 			return 200; // un autre événement (un formulaire publié, un paiement seul) : rien à enregistrer
+		}
+
+		$paiements = $this->module('payments');
+		$paiements = $paiements instanceof \NF\Modules\Payments\Payments ? $paiements : NULL;
+		$evenement = 'helloasso:'.$numero;
+
+		// Une contestation gagnée se réannonce comme un paiement reçu : le don, qui ne comptait plus, compte de nouveau.
+		// Pas celui que l'association a mis elle-même à « Remboursé » : l'échéance suivante le faisait recompter.
+		$etait_rendu = !$this->db->from('nf_donations')->where('source', 'helloasso')->where('external_id', $numero)->where('status', 'refunded')->where('provider_refund', TRUE)->empty()
+			|| ($paiements !== NULL && !$this->db->from('nf_payments')->where('event_id', $evenement)->where('status', ['refunded', 'disputed'])->empty());
+		$connue      = $modele->deja_enregistre('helloasso', $numero) || ($paiements !== NULL && !$this->db->from('nf_payments')->where('event_id', $evenement)->empty());
+
+		// Déjà connue : inutile de redemander la commande à HelloAsso.
+		if ($connue && !$etait_rendu && !\NF\Modules\Donations\Lib\Fournisseurs::helloasso_rendu($notification))
+		{
+			return 200;
 		}
 
 		$commande = $modele->helloasso_commande($numero);
@@ -152,34 +205,100 @@ class Index extends Controller_Module
 
 		$don = \NF\Modules\Donations\Lib\Fournisseurs::helloasso($commande);
 
-		if ($don === NULL)
+		if ($don === NULL || $don['external_id'] !== $numero)
 		{
 			return 200;
 		}
 
-		if ($don['type'] === 'don' && ($campagne = $modele->campagne_du_service('helloasso')))
+		if ($don['rendu'])
 		{
-			$modele->enregistrer_externe('helloasso', $campagne, $don);
+			$don['type'] === 'don' ? $modele->marquer_rendu('helloasso', $numero) : $paiements?->signaler('event_id', $evenement, $don['conteste'] ? 'disputed' : 'refunded');
+
+			return 200;
 		}
-		else if ($don['type'] === 'adhesion' && ($jours = (int) $this->config->nf_donations_helloasso_days) > 0 && $don['email'] !== ''
-			&& ($paiements = $this->module('payments')) instanceof \NF\Modules\Payments\Payments
-			&& ($membre = $this->db->select('id')->from('nf_user')->where('email', $don['email'])->where('deleted', '0')->row()))
+
+		// Une échéance sur plusieurs : le reste est gardé, et le montant se corrige à la main, comme pour PayPal. Aussi quand la
+		// commande, tout entière rendue jusque-là, se remet à compter : son montant revient entier.
+		if ($connue && $don['en_partie'])
 		{
-			$paiements->fulfill('helloasso:'.$don['external_id'], '', (int) $membre, 'adhesion', $jours);
+			nf_journaliser_erreur('donations', 'commande helloasso '.$numero.' remboursée ou contestée en partie : ce qu\'elle a donné est à corriger dans l\'administration');
+		}
+
+		if ($etait_rendu)
+		{
+			$don['type'] === 'don' ? $modele->marquer_rendu('helloasso', $numero, FALSE) : $paiements?->retablir('event_id', $evenement);
+
+			return 200;
+		}
+
+		if ($connue)
+		{
+			return 200;
+		}
+
+		// La notification n'est pas signée : qui connaît le numéro de sa vieille commande se faisait offrir une année d'adhésion
+		// (audit du 2026-12-29). Seules comptent les commandes passées depuis que le service est relié.
+		if ($don['date'] === 0 || $don['date'] < $modele->helloasso_depuis())
+		{
+			$this->_sans_destination('helloasso', $don, $don['date'] === 0 ? 'la commande ne dit pas sa date' : 'elle date d\'avant la liaison avec HelloAsso');
+
+			return 200;
+		}
+
+		if ($don['type'] === 'don')
+		{
+			if ($campagne = $modele->campagne_du_service('helloasso'))
+			{
+				$utile = $modele->enregistrer_externe('helloasso', $campagne, $don);
+			}
+			else
+			{
+				$this->_sans_destination('helloasso', $don, 'aucune campagne n\'est reliée à HelloAsso');
+			}
+		}
+		// Une durée réglée à 0 est un choix : pas d'adhésion sur le site.
+		else if (($jours = (int) $this->config->nf_donations_helloasso_days) > 0)
+		{
+			$detail = ['amount_cents' => (int) round($don['amount'] * 100), 'currency' => $don['currency']];
+			$membre = $don['email'] !== '' ? $this->db->select('id')->from('nf_user')->where('email', $don['email'])->where('deleted', '0')->row() : NULL;
+			$utile  = $paiements !== NULL;
+
+			if ($paiements === NULL)
+			{
+				$this->_sans_destination('helloasso', $don, 'une adhésion demande le module Paiements');
+			}
+			else if ($membre)
+			{
+				$paiements->fulfill($evenement, '', (int) $membre, 'adhesion', $jours, 'helloasso', $detail);
+			}
+			else
+			{
+				$paiements->mettre_de_cote($evenement, 'helloasso', 'adhesion', $jours, 'member', $detail);
+			}
 		}
 
 		return 200;
 	}
 
-	private function _paypal(\NF\Modules\Donations\Models\Donations $modele): int
+	private function _paypal(\NF\Modules\Donations\Models\Donations $modele, string $brut, bool &$utile): int
 	{
 		if (!$this->config->nf_donations_paypal_ipn)
 		{
 			return 404;
 		}
 
-		$brut = (string) file_get_contents('php://input');
 		parse_str($brut, $champs);
+
+		// Une notification de paiement porte toujours ces deux champs : sans eux, PayPal n'est pas dérangé.
+		if (!is_string($champs['txn_id'] ?? NULL) || !is_string($champs['payment_status'] ?? NULL))
+		{
+			return 200;
+		}
+
+		if ($champs['payment_status'] === 'Completed' && $modele->deja_enregistre('paypal', $champs['txn_id']))
+		{
+			return 200;
+		}
 
 		$confirme = $modele->paypal_confirme($brut);
 
@@ -193,6 +312,13 @@ class Index extends Controller_Module
 			return 403;
 		}
 
+		if ($rendu = \NF\Modules\Donations\Lib\Fournisseurs::paypal_rendu($champs))
+		{
+			$modele->marquer_rendu('paypal', $rendu['origine'], $rendu['rendu'], $rendu['rendu'] ? $rendu['montant'] : NULL);
+
+			return 200;
+		}
+
 		$don = \NF\Modules\Donations\Lib\Fournisseurs::paypal($champs);
 
 		if ($don === NULL)
@@ -200,17 +326,18 @@ class Index extends Controller_Module
 			return 200;
 		}
 
-		// La campagne que le bouton a nommée, si l'argent est bien allé à SON adresse ; sinon celle dont c'est l'adresse.
-		$adresse_de = fn (array $c): string => mb_strtolower(trim((string) ($c['paypal_email'] ?: $this->config->nf_donations_paypal_email)));
-		$campagne   = $don['campagne'] ? $modele->get_campaign($don['campagne']) : NULL;
+		// La campagne que le bouton a nommée, si l'argent est bien allé à SON adresse ; sinon celle dont c'est l'adresse. Une
+		// campagne sans adresse n'en reconnaît aucune.
+		$est_la_sienne = fn (array $c): bool => ($adresse = mb_strtolower(trim((string) ($c['paypal_email'] ?: $this->config->nf_donations_paypal_email)))) !== '' && in_array($adresse, $don['destinataires'], TRUE);
+		$campagne      = $don['campagne'] ? $modele->get_campaign($don['campagne']) : NULL;
 
-		if (!$campagne || $adresse_de($campagne) !== $don['destinataire'])
+		if (!$campagne || !$est_la_sienne($campagne))
 		{
 			$campagne = NULL;
 
 			foreach ($modele->get_campaigns('active') as $c)
 			{
-				if ($adresse_de($c) === $don['destinataire'])
+				if ($est_la_sienne($c))
 				{
 					$campagne = $c;
 					break;
@@ -218,33 +345,22 @@ class Index extends Controller_Module
 			}
 		}
 
-		if ($campagne && $don['destinataire'] !== '')
+		if ($campagne)
 		{
-			$modele->enregistrer_externe('paypal', (int) $campagne['id'], $don);
+			$utile = $modele->enregistrer_externe('paypal', (int) $campagne['id'], $don);
+		}
+		else
+		{
+			$this->_sans_destination('paypal', $don, 'aucune campagne ne porte l\'adresse PayPal qui l\'a reçu');
 		}
 
 		return 200;
 	}
 
-	private function _paypal_url($campaign)
+	private function _modele(): \NF\Modules\Donations\Models\Donations
 	{
-		// Hosted button takes priority if set
-		if (!empty($campaign['paypal_button_id']))
-		{
-			return 'https://www.paypal.com/donate?hosted_button_id='.urlencode($campaign['paypal_button_id']);
-		}
-		$email = $campaign['paypal_email'] ?: $this->config->nf_donations_paypal_email;
-		if (!$email) return NULL;
-		// L'enregistrement automatique (m16) : PayPal prévient le site, en nommant la campagne (`custom`).
-		$automatique = $this->config->nf_donations_paypal_ipn ? ['custom' => (string) (int) $campaign['id'], 'notify_url' => absolute_url('donations/webhook/paypal')] : [];
+		$modele = $this->model('donations');
 
-		return 'https://www.paypal.com/donate?'.http_build_query([
-			'business'      => $email,
-			'item_name'     => $campaign['title'].' — '.$this->config->nf_name,
-			'currency_code' => $campaign['currency'] ?: 'EUR',
-			'no_recurring'  => '0',
-			'no_shipping'   => '1',
-			'cmd'           => '_donations'
-		] + $automatique);
+		return $modele instanceof \NF\Modules\Donations\Models\Donations ? $modele : throw new \RuntimeException('Le modèle du module Dons est introuvable.');
 	}
 }

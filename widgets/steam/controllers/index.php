@@ -85,23 +85,22 @@ class Index extends Controller_Widget
 			}
 			else
 			{
-				$raw = @$this->network($endpoint, ['timeout' => 5])->get();
+				$raw = @$this->network($endpoint, ['timeout' => 5])->type('text')->get();
+				$xml = is_string($raw) && $raw !== '' ? @simplexml_load_string($raw) : NULL;
 
 				if (!is_dir($cache_dir)) @mkdir($cache_dir, 0775, TRUE);
 
-				if (!$raw)
+				if ($xml && !empty($xml->groupDetails) && (string)$xml->groupDetails->groupName !== '')
 				{
-					@touch($fail_file);
-					$xml = is_file($cache_file) ? @simplexml_load_string(file_get_contents($cache_file)) : NULL;
+					@unlink($fail_file);
+					@file_put_contents($cache_file, $raw);
 				}
 				else
 				{
-					$xml = @simplexml_load_string($raw);
-					if ($xml && !empty($xml->groupDetails) && (string)$xml->groupDetails->groupName !== '')
-					{
-						@unlink($fail_file);
-						@file_put_contents($cache_file, $raw);
-					}
+					// Injoignable, groupe introuvable ou réponse illisible : la même attente avant de redemander. Un groupe
+					// inexistant refaisait la requête à chaque page (audit du 2026-12-29). La dernière version connue reste.
+					@touch($fail_file);
+					$xml = is_file($cache_file) ? @simplexml_load_string(file_get_contents($cache_file)) : NULL;
 				}
 			}
 		}

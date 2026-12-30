@@ -12,6 +12,12 @@ $this	->rule($this->form_image('image', 'gallery')
 		)
 		->rule($this->form_text('title')
 					->title('Titre de l\'image')
+					->check(function($data){
+						if (mb_strlen(nf_texte_compact((string) $data['title'])) > 100)
+						{
+							return NeoFrag()->lang('Ce texte est trop long : %d caractères au plus.', 100);
+						}
+					})
 		)
 		->rule($this->form_textarea('description')
 					->title('Description')

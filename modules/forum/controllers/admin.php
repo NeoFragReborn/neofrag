@@ -7,10 +7,14 @@ declare(strict_types=1);
 
 namespace NF\Modules\Forum\Controllers;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Admin extends Controller_Module
 {
+	/** Ce que le dossier des pièces jointes du forum contient d'autre : l'image des catégories. */
+	private const AUTRES_FICHIERS = ['nf_forum_categories' => 'image_id'];
+
 	public function index()
 	{
 		$this	->subtitle($this->lang('Liste des forums'))
@@ -86,8 +90,7 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus')
 				->add_back('admin/forum');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post){
 			$forum_id = $this->model()->add_forum(	$post['title'],
 													$post['category'],
 													$post['description'],
@@ -95,7 +98,8 @@ class Admin extends Controller_Module
 
 			$this->_modele_forum()->enregistrer_traductions('forum', (int) $forum_id, $this->_traductions($post));
 			$this->db->where('forum_id', (int) $forum_id)->update('nf_forum', ['icon' => (string) ($post['icon'] ?? '')]);
-
+		}))
+		{
 			notify($this->lang('Forum ajouté avec succès'));
 
 			redirect_back('admin/forum');
@@ -115,18 +119,20 @@ class Admin extends Controller_Module
 					'category_id'  => ($is_subforum ? 'f' : '').$parent_id,
 					'categories'   => $this->model()->get_categories_list($forum_id),
 					'url'          => $url,
-					'icon'         => (string) $this->db->select('icon')->from('nf_forum')->where('forum_id', (int) $forum_id)->row(),
+					'icon'         => (string) ($this->db->select('icon')->from('nf_forum')->where('forum_id', (int) $forum_id)->row() ?: ''),
 					'traductions'  => $this->_modele_forum()->traductions('forum', (int) $forum_id)
 				])
 				->add_submit($this->lang('Enregistrer'))
 				->add_back('admin/forum');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post, $forum_id, $url){
+			$is_subforum = FALSE;
+			$parent_id   = $this->model()->get_parent_id($post['category'], $is_subforum);
+
 			$this->db	->where('forum_id', $forum_id)
 						->update('nf_forum', [
 							'title'       => $post['title'],
-							'parent_id'   => $this->model()->get_parent_id($post['category'], $is_subforum),
+							'parent_id'   => $parent_id,
 							'is_subforum' => $is_subforum,
 							'description' => $post['description'],
 							'icon'        => (string) ($post['icon'] ?? '')
@@ -156,7 +162,8 @@ class Admin extends Controller_Module
 				$this->db	->where('forum_id', $forum_id)
 							->delete('nf_forum_url');
 			}
-
+		}))
+		{
 			notify($this->lang('Forum édité avec succès'));
 
 			redirect_back('admin/forum');
@@ -174,7 +181,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_forum($forum_id);
+			$this->_ensemble(fn () => $this->_modele_forum()->delete_forum($forum_id));
 
 			return 'OK';
 		}
@@ -206,12 +213,12 @@ class Admin extends Controller_Module
 				->add_back('admin/forum')
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post){
 			$category_id = $this->model()->add_category($post['title'], $post['image'], in_array('on', (array)$post['vip_only']));
 
 			$this->_modele_forum()->enregistrer_traductions('category', (int) $category_id, $this->_traductions($post));
-
+		}))
+		{
 			notify($this->lang('Catégorie ajoutée avec succès'));
 
 			redirect_back('admin/forum');
@@ -236,12 +243,12 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back('admin/forum');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post, $category_id){
 			$this->model()->edit_category($category_id, $post['title'], $post['image'], in_array('on', (array)$post['vip_only']));
 
 			$this->_modele_forum()->enregistrer_traductions('category', (int) $category_id, $this->_traductions($post));
-
+		}))
+		{
 			notify($this->lang('Catégorie éditée avec succès'));
 
 			redirect_back('admin/forum');
@@ -259,7 +266,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_category($category_id);
+			$this->_ensemble(fn () => $this->_modele_forum()->delete_category($category_id));
 
 			return 'OK';
 		}
@@ -478,8 +485,9 @@ class Admin extends Controller_Module
 		// Action delete attachment(s)
 		if (!empty($_POST['delete_attachment']) && is_array($_POST['delete_attachment']))
 		{
-			$count = 0;
-			$locked = [];
+			$count   = 0;
+			$refuses = 0;
+			$locked  = [];
 			foreach (array_map('intval', $_POST['delete_attachment']) as $aid)
 			{
 				$result = $this->model()->delete_attachment($aid);
@@ -491,8 +499,13 @@ class Admin extends Controller_Module
 				{
 					$count++;
 				}
+				else
+				{
+					$refuses++;
+				}
 			}
 			if ($count > 0) notify($this->lang('%d pièce(s) jointe(s) supprimée(s)', $count));
+			if ($refuses > 0) notify($this->lang('%d pièce(s) jointe(s) n’ont pas pu être supprimées.', $refuses), 'danger');
 			foreach ($locked as $l)
 			{
 				notify($this->lang('PJ #%d non supprimée : signalement #%d en cours. Tranche le report d\'abord.', $l['aid'], $l['report']), 'warning');
@@ -503,12 +516,12 @@ class Admin extends Controller_Module
 		// Les fichiers orphelins, montrés puis effacés sur demande : seulement ceux qui le sont encore (ligne 0.36).
 		if (!empty($_POST['purger_orphelins']) && is_array($_POST['purger_orphelins']))
 		{
-			notify($this->lang('%d fichier(s) orphelin(s) effacé(s).', nf_effacer_orphelins('forum', 'nf_forum_attachments', array_map('strval', $_POST['purger_orphelins']))));
+			notify($this->lang('%d fichier(s) orphelin(s) effacé(s).', nf_effacer_orphelins('forum', 'nf_forum_attachments', array_map('strval', $_POST['purger_orphelins']), self::AUTRES_FICHIERS)));
 			refresh();
 		}
 
 		$stats   = $this->model()->get_attachments_stats();
-		$orphans = nf_fichiers_orphelins('forum', 'nf_forum_attachments');
+		$orphans = nf_fichiers_orphelins('forum', 'nf_forum_attachments', self::AUTRES_FICHIERS);
 
 		return $this->admin_card('fas fa-paperclip', $this->lang('Pièces jointes du forum'), $this->view('admin/attachments', [
 				'attachments' => $attachments,
@@ -526,27 +539,34 @@ class Admin extends Controller_Module
 		// Action : restore
 		if (!empty($_POST['restore']) && is_array($_POST['restore']))
 		{
-			foreach (array_map('intval', $_POST['restore']) as $mid)
-			{
-				$this->model()->restore_message($mid);
-			}
-			notify($this->lang('Message(s) restauré(s)'));
+			$faits = count(array_filter($choisis = array_unique(array_map('intval', $_POST['restore'])), fn (int $mid): bool => $this->_modele_forum()->restore_message($mid)));
+
+			if ($faits) notify($this->lang('%d message(s) restauré(s)', $faits));
+			$this->_dire_les_refus(count($choisis) - $faits);
 			refresh();
 		}
 
 		// Action : purge (hard delete)
 		if (!empty($_POST['purge']) && is_array($_POST['purge']))
 		{
-			foreach (array_map('intval', $_POST['purge']) as $mid)
-			{
-				$this->model()->hard_delete_message($mid);
-			}
-			notify($this->lang('Message(s) supprimé(s) définitivement'), 'warning');
+			$faits = count(array_filter($choisis = array_unique(array_map('intval', $_POST['purge'])), fn (int $mid): bool => $this->_modele_forum()->hard_delete_message($mid)));
+
+			if ($faits) notify($this->lang('%d message(s) supprimé(s) définitivement', $faits), 'warning');
+			$this->_dire_les_refus(count($choisis) - $faits);
 			refresh();
 		}
 
 		return $this->admin_card('fas fa-trash-alt', $this->lang('Corbeille du forum'), $this->view('admin/trash', ['trashed' => $trashed]))
 			.(string)$this->module->pagination->get_pagination();
+	}
+
+	/** Les messages de la corbeille qui n'ont pas suivi : annoncés restaurés ou supprimés, ils y étaient encore. */
+	private function _dire_les_refus(int $combien): void
+	{
+		if ($combien > 0)
+		{
+			notify($this->lang('%d message(s) n’ont pas changé : ils ne sont plus dans la corbeille, ils ouvrent un sujet, ou la base de données a refusé l’écriture.', $combien), 'danger');
+		}
 	}
 
 	/** Les préfixes de sujet (2026-10-01). */
@@ -591,9 +611,11 @@ class Admin extends Controller_Module
 	{
 		$this->check_csrf('admin/forum/prefixes');
 
-		$this->_modele_forum()->delete_prefix((int) $prefix['prefix_id']);
+		if ($this->_ensemble(fn () => $this->_modele_forum()->delete_prefix((int) $prefix['prefix_id'])))
+		{
+			notify($this->lang('Préfixe supprimé.'));
+		}
 
-		notify($this->lang('Préfixe supprimé.'));
 		redirect('admin/forum/prefixes');
 	}
 
@@ -611,8 +633,7 @@ class Admin extends Controller_Module
 				->add_submit($prefix ? $this->lang('Éditer') : $this->lang('Ajouter'))
 				->add_back('admin/forum/prefixes');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post, $prefix){
 			$couleurs = ['primary', 'success', 'warning', 'danger', 'info', 'secondary', 'dark'];
 			$couleur  = in_array($post['color'] ?? '', $couleurs, TRUE) ? (string) $post['color'] : 'secondary';
 
@@ -627,7 +648,8 @@ class Admin extends Controller_Module
 			}
 
 			$this->_modele_forum()->enregistrer_traductions('prefix', $id, $this->_traductions($post));
-
+		}))
+		{
 			notify($prefix ? $this->lang('Préfixe modifié.') : $this->lang('Préfixe ajouté.'));
 			redirect('admin/forum/prefixes');
 		}

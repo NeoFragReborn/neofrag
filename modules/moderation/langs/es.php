@@ -347,4 +347,6 @@ return [
 	'2b7e2332' => 'Acepto la mediación',
 	'9886e305' => 'Rechazo',
 	'6b56cd18' => 'Impuesta en Discord, comunicada por el bot',
+	'53e0cb4b' => 'No se ha podido guardar: no ha cambiado nada, inténtalo de nuevo.',
+	'7cfb3851' => 'El reporte, en cambio, no se pudo cerrar: ciérralo a mano.',
 ];

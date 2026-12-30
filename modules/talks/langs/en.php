@@ -144,4 +144,7 @@ return [
 	'db202fcf' => 'Written for %s. Switch the admin language to translate this room; the other languages keep their text.',
 	'eb78cff1' => 'Description',
 	'7cf7d9b6' => 'You can’t write in this channel.',
+	'fe2c9eb3' => 'Nothing was saved: the database refused the write.',
+	'9435be6c' => 'Nothing was deleted: the database refused the write.',
+	'd6c758a8' => 'This text is too long: it must be shortened.',
 ];

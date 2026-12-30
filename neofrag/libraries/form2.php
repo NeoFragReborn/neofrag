@@ -157,10 +157,30 @@ class Form2 extends Library
 					if (method_exists($rule, 'check'))
 					{
 						$success = $rule->check($post, $data) && $success;
+
+						// Plus long que sa colonne, un seul champ faisait refuser toute la ligne, sans un mot (audit du 2026-12-29).
+						// Un mot de passe ne se range pas : sa colonne garde son empreinte, et ne dit rien de sa longueur.
+						if ($rule instanceof Forms\Labelable && !$rule instanceof Forms\Password && $this->_values instanceof \NF\NeoFrag\Loadables\Model2
+							&& is_string($saisie = $data[$nom = (string) $rule->name()] ?? NULL)
+							&& ($limite = $this->_values->limite($nom)) !== NULL && mb_strlen(nf_texte_compact($saisie)) > $limite)
+						{
+							$rule->refuser($this->lang('Ce texte est trop long : %d caractères au plus.', $limite));
+							$success = FALSE;
+						}
 					}
 				}
 
-				if ($success)
+				if (!$success)
+				{
+					foreach ($this->_rules as $rule)
+					{
+						if ($rule instanceof Forms\File)
+						{
+							$rule->abandonner();
+						}
+					}
+				}
+				else
 				{
 					$filters($data, $session);
 

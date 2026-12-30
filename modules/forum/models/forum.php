@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Forum\Models;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Model;
 
 class Forum extends Model
@@ -136,8 +137,19 @@ class Forum extends Model
 	/** Supprime un préfixe : les sujets qui le portaient n'en ont plus, ils ne disparaissent pas. */
 	public function delete_prefix(int $prefix_id): void
 	{
-		$this->db->where('prefix_id', $prefix_id)->update('nf_forum_topics', ['prefix_id' => NULL]);
-		$this->db->where('prefix_id', $prefix_id)->delete('nf_forum_prefixes');
+		$this->db->transaction();
+
+		try
+		{
+			$this->db->where('prefix_id', $prefix_id)->update('nf_forum_topics', ['prefix_id' => NULL]);
+			$this->db->where('prefix_id', $prefix_id)->delete('nf_forum_prefixes');
+			$this->db->commit();
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
 	}
 
 	/**
@@ -157,7 +169,7 @@ class Forum extends Model
 
 		if (is_array($sujet) && $sujet && (int) $sujet['prefix_id'] !== (int) $prefix_id)
 		{
-			$this->events->fire('forum.topic.prefixed', ['topic_id' => $topic_id, 'forum_id' => (int) $sujet['forum_id'], 'prefix_id' => $prefix_id ?: NULL]);
+			$this->db->apres_validation(fn () => $this->events->fire('forum.topic.prefixed', ['topic_id' => $topic_id, 'forum_id' => (int) $sujet['forum_id'], 'prefix_id' => $prefix_id ?: NULL]));
 		}
 	}
 
@@ -289,7 +301,7 @@ class Forum extends Model
 		}
 
 		// La comparaison ignore la casse : la colonne est en interclassement *_ci.
-		if ($this->db->select('id')->from('nf_user')->where('username', $nom)->where('deleted', FALSE)->row())
+		if ($this->db->select('id')->from('nf_user')->where('username', nf_ecritures($nom))->where('deleted', FALSE)->row())
 		{
 			return ['ok' => FALSE, 'erreur' => 'name_taken'];
 		}
@@ -849,7 +861,7 @@ class Forum extends Model
 			return FALSE;
 		}
 
-		if (!$categorie['vip_only'] || (string) $this->db->select('admin')->from('nf_user')->where('id', $user_id)->row() === '1')
+		if (!$categorie['vip_only'] || (string) ($this->db->select('admin')->from('nf_user')->where('id', $user_id)->row() ?: '') === '1')
 		{
 			return TRUE;
 		}
@@ -1023,32 +1035,28 @@ class Forum extends Model
 
 		try
 		{
-			$topic_id = $this->_ecrit($this->db	->ignore_foreign_keys()
-												->insert('nf_forum_topics', [
-													'forum_id' => (int)$forum_id,
-													'title'    => $title,
-													'status'   => $announce
-												]));
+			$topic_id = $this->db	->ignore_foreign_keys()
+									->insert('nf_forum_topics', [
+										'forum_id' => (int)$forum_id,
+										'title'    => $title,
+										'status'   => $announce
+									]);
 
-			$message_id = $this->_ecrit($this->db->insert('nf_forum_messages', [
+			$message_id = $this->db->insert('nf_forum_messages', [
 				'topic_id'    => $topic_id,
 				'user_id'     => $uid,
 				'identity_id' => $auteur['identity_id'],
 				'message'     => $message
-			]));
+			]);
 
-			$count_topics = $this->db->select('count_topics')->from('nf_forum')->where('forum_id', $forum_id)->row();
+			// Le compteur s'augmente dans la requête : lu puis réécrit, deux sujets simultanés n'en comptaient qu'un.
+			$this->db	->where('forum_id', $forum_id)
+						->update('nf_forum', sprintf('last_message_id = %d, count_topics = count_topics + 1', $message_id));
 
-			$this->_ecrit($this->db	->where('forum_id', $forum_id)
-									->update('nf_forum', [
-										'last_message_id' => $message_id,
-										'count_topics'    => $count_topics + 1
-									]));
-
-			$this->_ecrit($this->db	->where('topic_id', $topic_id)
-									->update('nf_forum_topics', [
-										'message_id' => $message_id
-									]));
+			$this->db	->where('topic_id', $topic_id)
+						->update('nf_forum_topics', [
+							'message_id' => $message_id
+						]);
 
 			if ($uid)
 			{
@@ -1060,7 +1068,7 @@ class Forum extends Model
 
 			$this->db->commit();
 		}
-		catch (\UnexpectedValueException $e)
+		catch (Erreur_SQL $e)
 		{
 			$this->db->rollback();
 			return FALSE;
@@ -1131,8 +1139,7 @@ class Forum extends Model
 	{
 		$auteur = $this->_auteur($auteur);
 		$uid    = $auteur['user_id'];
-		$topic = $this->db->select('count_messages', 'forum_id')->from('nf_forum_topics')->where('topic_id', $topic_id)->row();
-		$count_messages = $this->db->select('count_messages')->from('nf_forum')->where('forum_id', $topic['forum_id'])->row();
+		$forum_id = (int) $this->db->select('forum_id')->from('nf_forum_topics')->where('topic_id', $topic_id)->row();
 
 		$parent_id = $this->_validate_parent($parent_id, $topic_id);
 
@@ -1140,6 +1147,13 @@ class Forum extends Model
 
 		try
 		{
+			// Le sujet vient d'être supprimé ou déplacé : l'auteur réessaie.
+			if (!$this->_retenir([(int)$topic_id => $forum_id]))
+			{
+				$this->db->rollback();
+				return FALSE;
+			}
+
 			$insert = [
 				'topic_id'    => (int)$topic_id,
 				'user_id'     => $uid,
@@ -1152,35 +1166,18 @@ class Forum extends Model
 				$insert['parent_id'] = $parent_id;
 			}
 
-			$message_id = $this->_ecrit($this->db->insert('nf_forum_messages', $insert));
+			$message_id = $this->db->insert('nf_forum_messages', $insert);
+			$compte     = sprintf('last_message_id = %d, count_messages = count_messages + 1', $message_id);
 
-			$this->_ecrit($this->db	->where('forum_id', $topic['forum_id'])
-									->update('nf_forum', [
-										'last_message_id' => $message_id,
-										'count_messages'  => $count_messages + 1
-									]));
+			$this->db	->where('forum_id', $forum_id)
+						->update('nf_forum', $compte);
 
-			$this->_ecrit($this->db	->where('topic_id', $topic_id)
-									->update('nf_forum_topics', [
-										'last_message_id' => $message_id,
-										'count_messages'  => $topic['count_messages'] + 1
-									]));
-
-			if ($uid)
-			{
-				$this->db	->where('user_id', $uid)
-							->where('topic_id', $topic_id)
-							->delete('nf_forum_topics_read');
-
-				$this->db	->insert('nf_forum_topics_read', [
-								'topic_id' => $topic_id,
-								'user_id'  => $uid
-							]);
-			}
+			$this->db	->where('topic_id', $topic_id)
+						->update('nf_forum_topics', $compte);
 
 			$this->db->commit();
 		}
-		catch (\UnexpectedValueException $e)
+		catch (Erreur_SQL $e)
 		{
 			$this->db->rollback();
 			return FALSE;
@@ -1191,13 +1188,23 @@ class Forum extends Model
 			throw $e;
 		}
 
+		// Après la validation : une marque de lecture refusée, parce que la page du sujet s'ouvrait au même instant, annulait
+		// la réponse avec elle.
+		if ($uid)
+		{
+			$this->db->replace('nf_forum_topics_read', [
+				'topic_id' => $topic_id,
+				'user_id'  => $uid
+			]);
+		}
+
 		// Enregistrer les @mentions — d'un membre seulement (cf. add_topic)
 		$mentioned_users = $uid ? $this->record_mentions($message_id, $uid, $message) : [];
 
 		$this->events->fire('forum.post.created', [
 			'message_id'      => $message_id,
 			'topic_id'        => (int)$topic_id,
-			'forum_id'        => (int)$topic['forum_id'],
+			'forum_id'        => $forum_id,
 			'user_id'         => $uid,
 			'identity_id'     => $auteur['identity_id'],
 			'author_name'     => $auteur['name'],
@@ -1206,20 +1213,71 @@ class Forum extends Model
 			'mentioned_users' => $mentioned_users
 		]);
 
-		$this->get_topics($topic['forum_id']);
+		$this->get_topics($forum_id);
 
 		return $message_id;
 	}
 
+	/**
+	 * Réécrit un message ; celui qui ouvre le sujet en change aussi le titre et le préfixe. FALSE si la base a refusé : rien
+	 * n'a changé.
+	 *
+	 * @param string|null $title  le titre du sujet, NULL pour une réponse
+	 */
+	public function edit_message(int $message_id, int $topic_id, string $message, ?string $title = NULL, ?int $prefix_id = NULL): bool
+	{
+		$this->db->transaction();
+
+		try
+		{
+			if ($title !== NULL)
+			{
+				$this->db	->where('topic_id', $topic_id)
+							->update('nf_forum_topics', ['title' => $title]);
+
+				$this->set_prefix($topic_id, $prefix_id);
+			}
+
+			$this->db	->where('message_id', $message_id)
+						->update('nf_forum_messages', ['message' => $message]);
+
+			$this->db->commit();
+		}
+		catch (Erreur_SQL $e)
+		{
+			$this->db->rollback();
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
+
+		return TRUE;
+	}
+
 	public function add_category($title, $image_id = NULL, $vip_only = FALSE)
 	{
-		$category_id = $this->db->insert('nf_forum_categories', [
-			'title'    => $title,
-			'image_id' => $image_id ?: NULL,
-			'vip_only' => $vip_only ? 1 : 0
-		]);
+		$this->db->transaction();
 
-		$this->access->init('forum', 'category', $category_id);
+		try
+		{
+			$category_id = $this->db->insert('nf_forum_categories', [
+				'title'    => $title,
+				'image_id' => $image_id ?: NULL,
+				'vip_only' => $vip_only ? 1 : 0
+			]);
+
+			$this->access->init('forum', 'category', $category_id);
+
+			$this->db->commit();
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
 
 		return $category_id;
 	}
@@ -1272,8 +1330,15 @@ class Forum extends Model
 
 		try
 		{
+			$image_id = (int) $this->db->select('image_id')->from('nf_forum_categories')->where('category_id', $category_id)->row();
+
 			$this->db	->where('category_id', $category_id)
 						->delete('nf_forum_categories');
+
+			if ($image_id)
+			{
+				NeoFrag()->model2('file', $image_id)->delete();
+			}
 
 			foreach ($this->db->select('forum_id')->from('nf_forum')->where('parent_id', $category_id)->where('is_subforum', FALSE)->get() as $forum_id)
 			{

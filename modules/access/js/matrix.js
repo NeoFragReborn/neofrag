@@ -50,6 +50,9 @@ NF.ready(function(){
 			body: new URLSearchParams({ role_id: roleId, permission: perm, scope_id: scopeId, value: newValue })
 		}).then(function(resp){
 			if (!resp.ok){ throw resp.status; }
+			return resp.json();
+		}).then(function(data){
+			if (!data || !data.ok){ throw 503; } // la base a refusé : l'ancien réglage vaut toujours
 			cell.classList.remove('matrix-cell-loading');
 			cell.classList.add('matrix-cell-saved');
 			cell.setAttribute('data-current', newValue);

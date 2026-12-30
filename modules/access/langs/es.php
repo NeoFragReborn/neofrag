@@ -144,4 +144,5 @@ return [
 	'79263869' => 'Usuario no autenticado (anónimo).',
 	'90130d8a' => 'Rol migrado desde el grupo nf_groups id 1.',
 	'41b16ae1' => 'Rol migrado desde el grupo nf_groups id 2. Hereda de moderation_junior.',
+	'7f94752d' => 'No se ha podido guardar. Comprueba la longitud de los textos y vuelve a intentarlo.',
 ];

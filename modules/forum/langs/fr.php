@@ -318,4 +318,11 @@ return [
 	'496e4f81' => 'Tu publies trop vite sur le forum. Réessaye dans %d minute(s).',
 	'cdebc8c0' => 'Ce titre est trop long : raccourcis-le.',
 	'3a611ada' => 'Rien n\'a été publié : le site n\'a pas pu enregistrer ton message. Ton texte est gardé, réessaie.',
+	'4eef0c03' => '%d pièce(s) jointe(s) n’ont pas pu être supprimées.',
+	'88100a5a' => '%d message(s) restauré(s)',
+	'99b5aa49' => '%d message(s) supprimé(s) définitivement',
+	'6869768f' => '%d message(s) n’ont pas changé : ils ne sont plus dans la corbeille, ils ouvrent un sujet, ou la base de données a refusé l’écriture.',
+	'fe2c9eb3' => 'Rien n’a été enregistré : la base de données a refusé l’écriture.',
+	'9435be6c' => 'Rien n’a été supprimé : la base de données a refusé l’écriture.',
+	'd6c758a8' => 'Ce texte est trop long : il faut le raccourcir.',
 ];

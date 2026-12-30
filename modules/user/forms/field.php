@@ -30,12 +30,14 @@ $rules = [
 		// Le libellé d'un champ s'écrit dans la langue où l'on travaille (m32, 2026-10-15) : on le dit.
 		'description' => $this->lang('Écrit pour %s. Change la langue de l\'administration pour traduire ce champ ; les autres langues gardent leur texte. La liste d\'options, elle, reste commune : une option est enregistrée telle quelle dans la réponse du membre.', $this->config->lang->info()->title),
 		'value' => $this->form()->value('label'),
+		'check' => static fn ($texte) => mb_strlen(nf_texte_compact((string) $texte)) > 200 ? NeoFrag()->lang('Ce texte est trop long : %d caractères au plus.', 200) : NULL,
 		'rules' => 'required'
 	],
 	'description' => [
 		'label'       => $this->lang('Aide affichée sous le champ'),
 		'description' => $this->lang('Facultatif.'),
-		'value'       => $this->form()->value('description')
+		'value'       => $this->form()->value('description'),
+		'check'       => static fn ($texte) => mb_strlen(nf_texte_compact((string) $texte)) > 255 ? NeoFrag()->lang('Ce texte est trop long : %d caractères au plus.', 255) : NULL
 	],
 	'type' => [
 		'label'  => $this->lang('Type'),

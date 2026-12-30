@@ -121,4 +121,7 @@ return [
 	'd9035f7e' => 'MB',
 	'73ae9de7' => 'Volver al álbum %s',
 	'8fd9c7ef' => 'Guardar',
+	'ed54616d' => 'No se ha podido eliminar. Vuelve a intentarlo en un momento.',
+	'beea1ab4' => 'No se ha podido guardar la imagen. Inténtalo de nuevo en un momento.',
+	'f4c4b7ca' => 'Esta imagen pesa demasiado: %s como máximo.',
 ];

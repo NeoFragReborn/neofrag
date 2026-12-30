@@ -36,6 +36,12 @@ class Field
 		return $this;
 	}
 
+	/** Combien de caractères ce champ garde en base, NULL s'il ne le dit pas. */
+	public function limite(): ?int
+	{
+		return ($this->_fields['text'] ?? NULL) instanceof Fields\Text ? $this->_fields['text']->limite() : NULL;
+	}
+
 	public function null()
 	{
 		$this->_nullable = TRUE;

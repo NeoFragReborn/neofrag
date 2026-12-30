@@ -146,14 +146,15 @@ foreach ($verrouilles as $module)
 }
 
 // ── 4 à 6. Les secrets que l'instantané n'emporte pas (tools/lib/demo.php) ──
-// Les réglages que le code nomme : lus (`config->nom`) ou écrits (`config('nom'`, `_poser('nom'`).
+// Les réglages que le code nomme : lus (`config->nom`, `->secret('nom')` pour un secret chiffré) ou écrits (`config('nom'`,
+// `_poser('nom'`).
 // Les commentaires ne comptent pas : un `@property` ne prouve pas qu'un code s'en sert.
 $noms_du_code = [];
 $sources      = nf_fichiers(['neofrag', 'modules', 'widgets', 'themes', 'addons'], ['php']) + ['index.php' => $racine.'/index.php'];
 
 foreach ($sources as $chemin)
 {
-    preg_match_all('/(?:config\(\s*|_poser\(\s*)[\'"]([a-z][a-z0-9_]+)[\'"]|config->([a-z][a-z0-9_]+)/',
+    preg_match_all('/(?:config\(\s*|_poser\(\s*|->secret\(\s*)[\'"]([a-z][a-z0-9_]+)[\'"]|config->([a-z][a-z0-9_]+)/',
         nf_sans_commentaires((string) file_get_contents($chemin)), $m, PREG_SET_ORDER);
 
     foreach ($m as $x)

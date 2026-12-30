@@ -19,5 +19,6 @@ return [
 	'93714304' => 'Select all',
 	'605a8679' => 'Permanently purge the selection? This cannot be undone.',
 	'124b47ce' => '%d item(s) restored.',
-	'58dca009' => '%d item(s) permanently purged.'
+	'58dca009' => '%d item(s) permanently purged.',
+	'6f4cb42a' => '%d item(s) did not change: they remain in the trash.',
 ];

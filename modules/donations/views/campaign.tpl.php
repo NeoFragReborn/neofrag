@@ -1,3 +1,8 @@
+<?php
+/**
+ * @var array<string, mixed> $c une campagne, avec ce qu'elle a reçu (Donations::avec_total)
+ */
+?>
 <div class="row">
 	<div class="col-lg-8">
 		<div class="card">
@@ -12,6 +17,9 @@
 					<div class="donation-progress-meta">
 						<div>
 							<div class="donation-amount"><?php echo number_format($c['raised'], 2, ',', ' ') ?> <span class="donation-currency"><?php echo nf_texte($c['currency']) ?></span></div>
+							<?php if ($c['autres'] !== ''): ?>
+							<div class="donation-goal">+ <?php echo nf_texte($c['autres']) ?></div>
+							<?php endif ?>
 							<div class="donation-goal"><?php echo $this->lang('sur %s d\'objectif', '<strong>'.number_format($c['goal_amount'], 2, ',', ' ').' '.nf_texte($c['currency']).'</strong>') ?></div>
 						</div>
 						<div class="donation-pct"><?php echo $c['percentage'] ?>%</div>

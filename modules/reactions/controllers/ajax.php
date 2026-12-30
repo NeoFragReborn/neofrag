@@ -40,7 +40,6 @@ class Ajax extends Controller_Module
 								->row();
 
 		$added = FALSE;
-		$mine  = NULL;
 
 		if ($existing && $existing['reaction'] === $reaction)
 		{
@@ -49,19 +48,26 @@ class Ajax extends Controller_Module
 		else if ($existing)
 		{
 			$this->db->where('id', $existing['id'])->update('nf_reactions', ['reaction' => $reaction]);
-			$mine = $reaction;
 		}
 		else
 		{
-			$this->db->insert('nf_reactions', [
+			// Un double clic envoie deux fois la même : la base refuse la seconde, qui ne doit ni notifier ni payer.
+			$added = (bool) $this->db->insert('nf_reactions', [
 				'user_id'      => $user_id,
 				'content_type' => $type,
 				'content_id'   => $id,
 				'reaction'     => $reaction
 			]);
-			$added = TRUE;
-			$mine  = $reaction;
 		}
+
+		// Ce qui est enregistré, et non ce qui était demandé : l'autre envoi a pu passer avant.
+		$mine = $this->db	->select('reaction')
+							->from('nf_reactions')
+							->where('user_id', $user_id)
+							->where('content_type', $type)
+							->where('content_id', $id)
+							->row();
+		$mine = is_string($mine) ? $mine : NULL;
 
 		// Comptes par emoji + total.
 		$counts = [];
@@ -93,13 +99,20 @@ class Ajax extends Controller_Module
 		{
 			$gam->on_reaction($type, $id);
 
-			if ($added)
-			{
-				$gam->earn($user_id, 'reaction_given');
+			$owner = $gam->content_owner($type, $id);
 
-				if ($owner = $gam->content_owner($type, $id))
+			// Réagir à son propre contenu ne rapporte rien, et une réaction ne paie qu'une fois : retirée puis remise en
+			// boucle, elle donnait des points sans fin (audit du 2026-12-29). Le motif porte la table, et non le type
+			// demandé, qui a des alias (« article », « articles ») ; et l'auteur de la réaction.
+			if ($added && $owner !== $user_id)
+			{
+				$motif = (Reactions::content_types()[$type]['table'] ?? $type).':'.$id.':'.$user_id;
+
+				$gam->earn($user_id, 'reaction_given', $motif, TRUE);
+
+				if ($owner)
 				{
-					$gam->earn($owner, 'reaction_received');
+					$gam->earn($owner, 'reaction_received', $motif, TRUE);
 				}
 			}
 		}

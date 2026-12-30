@@ -17,7 +17,7 @@
 			</div>
 
 			<div class="d-flex justify-content-between donation-stats">
-				<span><strong><?php echo number_format($c['raised'], 2, ',', ' ') ?> <?php echo nf_texte($c['currency']) ?></strong> / <?php echo number_format($c['goal_amount'], 2, ',', ' ') ?> <?php echo nf_texte($c['currency']) ?></span>
+				<span><strong><?php echo number_format($c['raised'], 2, ',', ' ') ?> <?php echo nf_texte($c['currency']) ?></strong> / <?php echo number_format($c['goal_amount'], 2, ',', ' ') ?> <?php echo nf_texte($c['currency']) ?><?php if ($c['autres'] !== ''): ?><br><small class="text-muted">+ <?php echo nf_texte($c['autres']) ?></small><?php endif ?></span>
 				<span class="text-muted"><i class="fas fa-users"></i> <?php echo $c['count'] ?> <?php echo $this->lang($c['count'] > 1 ? 'donateurs' : 'donateur') ?></span>
 			</div>
 

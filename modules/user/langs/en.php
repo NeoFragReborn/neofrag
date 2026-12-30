@@ -442,4 +442,5 @@ return [
 	'be667f32' => 'Your browser goes through its push service (Google, Mozilla, Apple or Microsoft); the message is encrypted, the service cannot read it.',
 	'71b90504' => 'Your browser\'s push service no longer recognises this device: it has been unsubscribed, turn it on again.',
 	'bc0d9a9d' => 'A username cannot be an email address',
+	'bdb91963' => 'This text is too long: %d characters at most.',
 ];

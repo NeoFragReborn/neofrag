@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Events\Models;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Model;
 
 // couplage(games): le mode de jeu d'un match, joint seulement si Matches::possibles() (m17)
@@ -23,6 +24,9 @@ class Events extends Model
 	 * @var list<string>
 	 */
 	const SERIES_FIELDS = ['title', 'type_id', 'description', 'private_description', 'location', 'image_id', 'published'];
+
+	/** Celles qui vivent dans `nf_events_lang`, écrites dans la langue où l'on travaille. @var list<string> */
+	const SERIES_TEXTE = ['title', 'description', 'private_description', 'location'];
 
 	public function check_event($event_id, $title)
 	{
@@ -137,7 +141,7 @@ class Events extends Model
 			'type_id'             => $type_id,
 			'date'                => $date,
 			'date_end'            => $date_end ?: NULL,
-			'image_id'            => $image_id,
+			'image_id'            => $image_id ?: NULL,
 			'published'           => $published,
 			'publish_date'        => $publish_date ?: NULL
 		]);
@@ -147,18 +151,36 @@ class Events extends Model
 		return $event_id;
 	}
 
+	/** D'autres événements montrent-ils la même image ? Celle d'une série est commune à toutes ses séances. */
+	public function image_partagee(int $event_id, mixed $image_id): bool
+	{
+		return $image_id && !$this->db->from('nf_events')->where('image_id', (int) $image_id)->where('event_id <>', $event_id)->empty();
+	}
+
+	/** L'image que plus aucun événement ne montre s'en va, avec son fichier. */
+	private function _liberer_image(mixed $image_id): void
+	{
+		if ($image_id && $this->db->from('nf_events')->where('image_id', (int) $image_id)->empty())
+		{
+			NeoFrag()->model2('file', (int) $image_id)->delete();
+		}
+	}
+
 	public function edit($event_id, $title, $type_id, $date, $date_end, $description, $private_description, $location, $image_id, $published, $publish_date = '')
 	{
+		$ancienne = $this->db->select('image_id')->from('nf_events')->where('event_id', $event_id)->row();
+
 		$this->db	->where('event_id', $event_id)
 					->update('nf_events', [
 						'type_id'             => $type_id,
 						'date'                => $date,
 						'date_end'            => $date_end ?: NULL,
-						'image_id'            => $image_id,
+						'image_id'            => $image_id ?: NULL,
 						'published'           => $published,
 						'publish_date'        => $publish_date ?: NULL
 					]);
 
+		$this->_liberer_image($ancienne);
 		$this->ecrire_texte((int) $event_id, $title, $description, $private_description, $location);
 	}
 
@@ -194,17 +216,22 @@ class Events extends Model
 		return is_array($ligne) && $ligne ? $ligne : NULL;
 	}
 
-	public function delete($event_id)
+	public function delete($event_id): bool
 	{
-		NeoFrag()->model2('file', $this->db->select('image_id')->from('nf_events')->where('event_id', $event_id)->row())->delete();
+		return $this->_ensemble(function() use ($event_id): void {
+			$image_id = $this->db->select('image_id')->from('nf_events')->where('event_id', $event_id)->row();
 
-		if ($comments = $this->module('comments'))
-		{
-			$comments->delete('events', $event_id);
-		}
+			if ($comments = $this->module('comments'))
+			{
+				$comments->delete('events', $event_id);
+			}
 
-		$this->db	->where('event_id', $event_id)
-					->delete('nf_events');
+			$this->db	->where('event_id', $event_id)
+						->delete('nf_events');
+
+			// Supprimer une séance effaçait l'image de toute la série (audit du 2026-12-29).
+			$this->_liberer_image($image_id);
+		});
 	}
 
 	/** Relie une liste d'occurrences en série (series_id = la 1re). No-op si < 2 occurrences. */
@@ -220,12 +247,15 @@ class Events extends Model
 	}
 
 	/** Supprime toutes les occurrences d'une série (réutilise delete() : image + commentaires + ligne). */
-	public function delete_series($series_id)
+	public function delete_series($series_id): bool
 	{
-		foreach ($this->db->select('event_id')->from('nf_events')->where('series_id', (int) $series_id)->get() as $event_id)
-		{
-			$this->delete((int) $event_id);
-		}
+		return $this->_ensemble(function() use ($series_id): void {
+			foreach ($this->db->select('event_id')->from('nf_events')->where('series_id', (int) $series_id)->get() as $event_id)
+			{
+				// Une séance qui résiste retient toute la série : à moitié supprimée, elle se dirait supprimée.
+				$this->delete((int) $event_id) || throw new Erreur_SQL('La séance '.(int) $event_id.' n\'a pas pu être supprimée.');
+			}
+		});
 	}
 
 	/** Nombre d'occurrences d'une série. 0 si l'identifiant est vide — un événement isolé n'en a pas. */
@@ -253,7 +283,34 @@ class Events extends Model
 			return 0;
 		}
 
-		$this->db->where('series_id', (int) $series_id)->update('nf_events', $champs);
+		if (array_key_exists('image_id', $champs))
+		{
+			$champs['image_id'] = $champs['image_id'] ?: NULL;
+		}
+
+		$anciennes = $this->db->select('DISTINCT image_id')->from('nf_events')->where('series_id', (int) $series_id)->where('image_id <>', NULL)->get();
+		// Le texte vit dans `nf_events_lang` depuis m31 : écrit avec le reste, il faisait refuser TOUTE l'édition, et l'écran
+		// annonçait la série mise à jour (audit du 2026-12-29).
+		$texte  = array_intersect_key($champs, array_flip(self::SERIES_TEXTE));
+		$champs = array_diff_key($champs, $texte);
+
+		if ($champs)
+		{
+			$this->db->where('series_id', (int) $series_id)->update('nf_events', $champs);
+		}
+
+		if ($texte)
+		{
+			foreach ($this->db->select('event_id')->from('nf_events')->where('series_id', (int) $series_id)->get() as $event_id)
+			{
+				$this->db->ecrire_lang('nf_events_lang', ['event_id' => (int) $event_id, 'lang' => (string) $this->config->lang->info()->name], $texte);
+			}
+		}
+
+		foreach ($anciennes as $image_id)
+		{
+			$this->_liberer_image($image_id);
+		}
 
 		return $this->count_series($series_id);
 	}
@@ -336,5 +393,31 @@ class Events extends Model
 									->get();
 
 		return array_values(array_filter($participants, fn ($user_id): bool => (bool) $this->access('events', 'access_events_type', $type_id, NULL, (int) $user_id)));
+	}
+
+	/** Fait ces écritures ensemble, ou aucune. FALSE quand la base en refuse une : l'écran le dit, et rien n'est à moitié supprimé. */
+	private function _ensemble(callable $ecritures): bool
+	{
+		$this->db->transaction();
+
+		try
+		{
+			$ecritures();
+			$this->db->commit();
+		}
+		catch (Erreur_SQL)
+		{
+			$this->db->rollback();
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			throw $e;
+		}
+
+		return TRUE;
 	}
 }

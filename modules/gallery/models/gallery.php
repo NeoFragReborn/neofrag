@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Gallery\Models;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Model;
 
 class Gallery extends Model
@@ -101,7 +102,7 @@ class Gallery extends Model
 	{
 		$gallery_id = 	$this->db->insert('nf_gallery', array_merge([
 							'category_id' => $category_id,
-							'image_id'    => $image_id,
+							'image_id'    => $image_id ?: NULL,
 							'name'        => url_title($title),
 							'published'   => $published
 						], $date ? ['date' => $date] : []));
@@ -123,7 +124,7 @@ class Gallery extends Model
 		$this->db	->where('gallery_id', $gallery_id)
 					->update('nf_gallery', array_merge([
 						'category_id' => $category_id,
-						'image_id'    => $image_id,
+						'image_id'    => $image_id ?: NULL,
 						'name'        => url_title($title),
 						'published'   => $published
 					], $date ? ['date' => $date] : []));
@@ -144,24 +145,27 @@ class Gallery extends Model
 					]);
 	}
 
-	public function restore_gallery($gallery_id)
+	/** FALSE quand la base refuse : la corbeille le dit, au lieu de compter l'élément comme restauré. */
+	public function restore_gallery($gallery_id): bool
 	{
-		$this->db	->where('gallery_id', $gallery_id)
-					->update('nf_gallery', 'deleted_at = NULL, deleted_by = NULL');
+		return $this->db->where('gallery_id', $gallery_id)
+						->update('nf_gallery', 'deleted_at = NULL, deleted_by = NULL') !== NULL;
 	}
 
 	// Purge : suppression définitive (image de couverture + images + lignes).
-	public function purge_gallery($gallery_id)
+	public function purge_gallery($gallery_id): bool
 	{
-		NeoFrag()->model2('file', $this->db->select('image_id')->from('nf_gallery')->where('gallery_id', $gallery_id)->row())->delete();
+		return $this->_ensemble(function() use ($gallery_id): void {
+			NeoFrag()->model2('file', $this->db->select('image_id')->from('nf_gallery')->where('gallery_id', $gallery_id)->row())->delete();
 
-		foreach ($this->db->select('image_id')->from('nf_gallery_images')->where('gallery_id', $gallery_id)->get() as $image_id)
-		{
-			$this->delete_image($image_id);
-		}
+			foreach ($this->db->select('image_id')->from('nf_gallery_images')->where('gallery_id', $gallery_id)->get() as $image_id)
+			{
+				$this->delete_image($image_id) || throw new Erreur_SQL('L\'image '.(int) $image_id.' n\'a pas pu être supprimée.');
+			}
 
-		$this->db	->where('gallery_id', $gallery_id)
-					->delete('nf_gallery');
+			$this->db	->where('gallery_id', $gallery_id)
+						->delete('nf_gallery');
+		});
 	}
 
 	public function get_images($gallery_id)
@@ -216,7 +220,8 @@ class Gallery extends Model
 		}
 	}
 
-	public function add_image($file_id, $gallery_id, $title, $description = '')
+	/** L'image reçue, sa vignette et son original, ensemble ou pas du tout. FALSE quand la base refuse : ses deux copies repartent. */
+	public function add_image($file_id, $gallery_id, $title, $description = ''): bool
 	{
 		$file = $this->db	->select('name', 'path')
 							->from('nf_file')
@@ -225,26 +230,61 @@ class Gallery extends Model
 
 		dir_create('upload/gallery/thumbnails', 'upload/gallery/originals');
 
-		copy($file['path'], $thumbnail = str_replace('upload/gallery/', 'upload/gallery/thumbnails/', $file['path']));
-		copy($file['path'], $original  = str_replace('upload/gallery/', 'upload/gallery/originals/', $file['path']));
+		$thumbnail = str_replace('upload/gallery/', 'upload/gallery/thumbnails/', $file['path']);
+		$original  = str_replace('upload/gallery/', 'upload/gallery/originals/', $file['path']);
+		$ajoutee   = FALSE;
 
-		list($thumbnail_width, $thumbnail_height, $thumbnail_type, $thumbnail_attr) = getimagesize($thumbnail);
+		// `finally` : refusées par la base ou arrêtées en chemin, les copies restaient sur le disque, sans rien pour les
+		// retrouver (audit du 2026-12-29).
+		try
+		{
+			copy($file['path'], $thumbnail);
+			copy($file['path'], $original);
 
-		image_resize($thumbnail, 300);
-		image_resize($file['path'], 1250);
+			if (!image_resize($thumbnail, 300) || !image_resize($file['path'], 1250))
+			{
+				return FALSE;
+			}
 
-		// Un titre s'enregistre codé, comme ceux des formulaires : le nom du fichier envoyé, que le membre choisit, sortait
-		// brut en titre de la page, de la fenêtre et du carrousel (audit du 2026-11-02).
-		$title = empty($title) ? utf8_htmlentities(basename((string) $file['name'])) : $title;
+			// Un titre s'enregistre codé, comme ceux des formulaires : le nom du fichier envoyé, que le membre choisit, sortait
+			// brut en titre de la page, de la fenêtre et du carrousel (audit du 2026-11-02).
+			$title   = $this->_titre(empty($title) ? utf8_htmlentities(basename((string) $file['name'])) : (string) $title);
+			$ajoutee = $this->_ensemble(function() use ($thumbnail, $original, $file_id, $gallery_id, $title, $description): void {
+				$this->db->insert('nf_gallery_images', [
+					'thumbnail_file_id' => NeoFrag()->model2('file')->static_add($thumbnail, $title)->id,
+					'original_file_id'  => NeoFrag()->model2('file')->static_add($original, $title)->id,
+					'file_id'           => $file_id,
+					'gallery_id'        => $gallery_id,
+					'title'             => $title,
+					'description'       => $description
+				]);
+			});
+		}
+		finally
+		{
+			foreach ($ajoutee ? [] : [$thumbnail, $original] as $copie)
+			{
+				if (is_file($copie))
+				{
+					@unlink($copie);
+				}
+			}
+		}
 
-		$this->db->insert('nf_gallery_images', [
-			'thumbnail_file_id' => NeoFrag()->model2('file')->static_add($thumbnail, $title)->id,
-			'original_file_id'  => NeoFrag()->model2('file')->static_add($original, $title)->id,
-			'file_id'           => $file_id,
-			'gallery_id'        => $gallery_id,
-			'title'             => $title,
-			'description'       => $description
-		]);
+		return $ajoutee;
+	}
+
+	/** Un titre qui tient dans sa colonne : le nom d'un fichier peut dépasser cent caractères. Une entité n'est jamais coupée. */
+	private function _titre(string $titre): string
+	{
+		$texte = utf8_html_entity_decode($titre);
+
+		for ($n = 100; mb_strlen(nf_texte_compact($titre)) > 100; $n--)
+		{
+			$titre = utf8_htmlentities(mb_substr($texte, 0, $n));
+		}
+
+		return $titre;
 	}
 
 	public function edit_image($image_id, $title, $description)
@@ -256,12 +296,14 @@ class Gallery extends Model
 					]);
 	}
 
-	public function delete_image($image_id)
+	public function delete_image($image_id): bool
 	{
-		foreach ($this->db->select('file_id', 'thumbnail_file_id', 'original_file_id')->from('nf_gallery_images')->where('image_id', $image_id)->row() as $file_id)
-		{
-			NeoFrag()->model2('file', $file_id)->delete();
-		}
+		return $this->_ensemble(function() use ($image_id): void {
+			foreach ($this->db->select('file_id', 'thumbnail_file_id', 'original_file_id')->from('nf_gallery_images')->where('image_id', $image_id)->row() as $file_id)
+			{
+				NeoFrag()->model2('file', $file_id)->delete();
+			}
+		});
 	}
 
 	public function check_category($category_id, $name, $lang = 'default')
@@ -310,8 +352,8 @@ class Gallery extends Model
 	{
 		$category_id = $this->db->insert('nf_gallery_categories', [
 			'name'        => url_title($title),
-			'image_id'    => $image,
-			'icon_id'     => $icon
+			'image_id'    => $image ?: NULL,
+			'icon_id'     => $icon ?: NULL
 		]);
 
 		$this->db->insert('nf_gallery_categories_lang', [
@@ -325,8 +367,8 @@ class Gallery extends Model
 	{
 		$this->db	->where('category_id', $category_id)
 					->update('nf_gallery_categories', [
-						'image_id' => $image_id,
-						'icon_id'  => $icon_id,
+						'image_id' => $image_id ?: NULL,
+						'icon_id'  => $icon_id ?: NULL,
 						'name'     => url_title($title)
 					]);
 
@@ -335,16 +377,49 @@ class Gallery extends Model
 			['title' => $title]);
 	}
 
-	public function delete_category($category_id)
+	public function delete_category($category_id): bool
 	{
-		NeoFrag()->model2('file', $this->db->select('image_id')->from('nf_gallery_categories')->where('category_id', $category_id)->row())->delete();
+		return $this->_ensemble(function() use ($category_id): void {
+			foreach ((array) $this->db->select('image_id', 'icon_id')->from('nf_gallery_categories')->where('category_id', $category_id)->row() as $file_id)
+			{
+				NeoFrag()->model2('file', $file_id)->delete();
+			}
 
-		foreach ($this->db->select('gallery_id')->from('nf_gallery')->where('category_id', $category_id)->get() as $gallery_id)
+			// La base efface les albums avec leur catégorie, corbeille comprise : leurs images restaient sur le disque, sans rien
+			// pour les retrouver (audit du 2026-12-29).
+			foreach ($this->db->select('gallery_id')->from('nf_gallery')->where('category_id', $category_id)->get() as $gallery_id)
+			{
+				$this->purge_gallery($gallery_id) || throw new Erreur_SQL('L\'album '.(int) $gallery_id.' n\'a pas pu être supprimé.');
+			}
+
+			$this->db	->where('category_id', $category_id)
+						->delete('nf_gallery_categories');
+		});
+	}
+
+	/** Fait ces écritures ensemble, ou aucune. FALSE quand la base en refuse une : l'écran le dit, et rien n'est à moitié supprimé. */
+	private function _ensemble(callable $ecritures): bool
+	{
+		$this->db->transaction();
+
+		try
 		{
-			$this->delete_gallery($gallery_id);
+			$ecritures();
+			$this->db->commit();
+		}
+		catch (Erreur_SQL)
+		{
+			$this->db->rollback();
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			throw $e;
 		}
 
-		$this->db	->where('category_id', $category_id)
-					->delete('nf_gallery_categories');
+		return TRUE;
 	}
 }

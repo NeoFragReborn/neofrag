@@ -65,13 +65,15 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus')
 				->add_back('admin/games');
 
-		if ($this->form()->is_valid($post))
-		{
+		$game_id = NULL;
+
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post, &$game_id): void {
 			$game_id = $this->model()->add_game($post['title'],
 												$post['parent_id'],
 												$post['image'],
 												$post['icon']);
-
+		}))
+		{
 			notify($this->lang('Jeu ajouté avec succès'));
 			redirect('admin/games/'.$game_id.'/'.url_title($post['title']));
 		}
@@ -121,14 +123,14 @@ class Admin extends Controller_Module
 						->pagination(FALSE)
 						->display();
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($game_id, $post): void {
 			$this->model()->edit_game(	$game_id,
 										$post['title'],
 										$post['parent_id'],
 										$post['image'],
 										$post['icon']);
-
+		}))
+		{
 			notify($this->lang('Jeu édité avec succès'));
 
 			redirect_back('admin/games/'.$game_id.'/'.url_title($post['title']));
@@ -161,7 +163,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_game($game_id);
+			$this->_ensemble(fn () => $this->model()->delete_game($game_id));
 
 			return 'OK';
 		}
@@ -180,11 +182,9 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus')
 				->add_back('admin/games');
 
-		if ($this->form()->is_valid($post))
+		if ($this->form()->is_valid($post) && $this->_ensemble(fn () => $this->model('maps')->add_map($game_id ?: $post['game_id'], $post['title'], $post['image'])))
 		{
-			$this->model('maps')->add_map(	$game_id = $game_id ?: $post['game_id'],
-											$post['title'],
-											$post['image']);
+			$game_id = $game_id ?: $post['game_id'];
 
 			redirect_back('admin/games/'.$game_id.'/'.($game ?: $this->db->select('name')->from('nf_games')->where('game_id', $game_id)->row()));
 		}
@@ -212,13 +212,13 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back($back = 'admin/games/'.$game_id.'/'.$game);
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($map_id, $post): void {
 			$this->model('maps')->edit_map(	$map_id,
 											$post['game_id'],
 											$post['title'],
 											$post['image']);
-
+		}))
+		{
 			redirect_back($back);
 		}
 
@@ -236,7 +236,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model('maps')->delete_map($map_id);
+			$this->_ensemble(fn () => $this->model('maps')->delete_map($map_id));
 
 			return 'OK';
 		}
@@ -252,10 +252,10 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus')
 				->add_back($back = 'admin/games/'.$game_id.'/'.$game);
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($game_id, $post): void {
 			$this->model('modes')->add_mode($game_id, $post['title']);
-
+		}))
+		{
 			redirect_back($back);
 		}
 
@@ -279,10 +279,10 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back($back = 'admin/games/'.$game_id.'/'.$game);
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($mode_id, $post): void {
 			$this->model('modes')->edit_mode($mode_id, $post['title']);
-
+		}))
+		{
 			redirect_back($back);
 		}
 

@@ -473,9 +473,11 @@ class Moderation extends Module
 
 		$issue = $this->sanctionner((int) $report['target_user_id'], $post, $report_id);
 
-		if ($issue['ok'])
+		if ($issue['ok'] && !$this->moderation->update_report_status($report_id, 'actioned', (int)$this->user->id, NULL, $issue['sanction_id']))
 		{
-			$this->moderation->update_report_status($report_id, 'actioned', (int)$this->user->id, NULL, $issue['sanction_id']);
+			// La sanction est prononcée : le dire, sans laisser croire le signalement traité — un second modérateur
+			// sanctionnerait le membre une deuxième fois.
+			$issue['message'] .= ' '.$this->lang('Le signalement, lui, n’a pas pu être classé : classe-le à la main.');
 		}
 
 		return ['ok' => $issue['ok'], 'message' => $issue['message']];
@@ -516,6 +518,12 @@ class Moderation extends Module
 			'notify_user'       => !empty($post['notify_user']) ? 1 : 0
 		]);
 
+		// NULL : la base l'a refusée. Le rang n'y est pour rien, et le modérateur peut recommencer.
+		if ($sanction_id === NULL)
+		{
+			return ['ok' => FALSE, 'message' => (string) $this->lang('L’enregistrement a échoué : rien n’a changé, réessaie.'), 'sanction_id' => 0];
+		}
+
 		if (!$sanction_id)
 		{
 			return ['ok' => FALSE, 'message' => (string) $this->lang('Échec de la création de la sanction (permissions hiérarchiques ou auto-protection).'), 'sanction_id' => 0];
@@ -538,7 +546,10 @@ class Moderation extends Module
 			return ['ok' => FALSE, 'message' => $refus];
 		}
 
-		$this->moderation->update_report_status($report_id, 'dismissed', (int)$this->user->id, trim($note));
+		if (!$this->moderation->update_report_status($report_id, 'dismissed', (int)$this->user->id, trim($note)))
+		{
+			return ['ok' => FALSE, 'message' => (string) $this->lang('L’enregistrement a échoué : rien n’a changé, réessaie.')];
+		}
 
 		return ['ok' => TRUE, 'message' => (string) $this->lang('Signalement classé sans suite.')];
 	}
@@ -581,10 +592,14 @@ class Moderation extends Module
 			return ['ok' => FALSE, 'message' => (string) $this->lang('La médiation demande la messagerie, qui n’est pas installée.')];
 		}
 
-		$this->db->where('id', $report_id)->update('nf_reports', [
+		// Sans cette écriture, le lien envoyé à celui qui a signalé ne mènerait à aucune proposition.
+		if ($this->db->where('id', $report_id)->update('nf_reports', [
 			'mediation_par' => (int) $this->user->id,
 			'mediation_le'  => date('Y-m-d H:i:s'),
-		]);
+		]) === NULL)
+		{
+			return ['ok' => FALSE, 'message' => (string) $this->lang('L’enregistrement a échoué : rien n’a changé, réessaie.')];
+		}
 
 		(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('moderation.mediation.proposed', [
 			'target_type' => 'report',
@@ -649,7 +664,7 @@ class Moderation extends Module
 		}
 
 		// L'adresse de la conversation porte son titre : la messagerie le vérifie.
-		$adresse = $talk_id ? 'talks/'.$talk_id.'/'.url_title((string) $this->db->select('COALESCE(tl.name, t.name) AS name')->from('nf_talks t')->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')->where('t.talk_id', $talk_id)->row()) : '';
+		$adresse = $talk_id ? 'talks/'.$talk_id.'/'.url_title((string) ($this->db->select('COALESCE(tl.name, t.name) AS name')->from('nf_talks t')->join_lang('nf_talks_lang tl', 'talk_id', 't.talk_id', NULL, 'LEFT')->where('t.talk_id', $talk_id)->row() ?: '')) : '';
 
 		if ($moderateur_id && ($notifications = \NF\NeoFrag\Addons\Module::__load(\NeoFrag(), ['notifications'])))
 		{

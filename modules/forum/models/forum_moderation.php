@@ -7,24 +7,49 @@ declare(strict_types=1);
 
 namespace NF\Modules\Forum\Models;
 
+use NF\NeoFrag\Erreur_SQL;
+
 /** Modération avancée (split / merge / trash, Phase 7-bis) — extrait du modèle Forum. */
 trait Forum_Moderation
 {
 	/**
-	 * Une écriture dont dépend la suite de la transaction : la base qui la refuse rend NULL sans lever d'exception, et
-	 * tout ce qui suivait était validé quand même — compteurs gonflés, sujet vide (audit du 2026-12-29).
+	 * Retient des sujets et leurs forums jusqu'à la fin de la transaction : à faire avant toute autre requête, et toujours
+	 * les forums d'abord. Deux réponses simultanées au même sujet s'attendaient l'une l'autre, et la base en annulait une
+	 * (audit du 2026-12-29).
 	 *
-	 * @return mixed le résultat de l'écriture
-	 * @throws \UnexpectedValueException quand la base l'a refusée ; à rattraper par un rollback()
+	 * @param array<int, int> $sujets  le forum de chaque sujet
+	 * @param int ...$forums           d'autres forums à retenir : celui où va le sujet
+	 * @return bool  FALSE si l'un des sujets a été supprimé ou déplacé entre-temps
 	 */
-	private function _ecrit($resultat)
+	private function _retenir(array $sujets, int ...$forums): bool
 	{
-		if ($resultat === NULL)
-		{
-			throw new \UnexpectedValueException('Écriture refusée par la base.');
-		}
+		$this->db	->select('forum_id')
+					->from('nf_forum')
+					->where('forum_id', array_values(array_unique([...array_values($sujets), ...$forums])))
+					->order_by('forum_id')
+					->for_update()
+					->get();
 
-		return $resultat;
+		$retenus = $this->db->select('topic_id', 'forum_id')
+							->from('nf_forum_topics')
+							->where('topic_id', array_keys($sujets))
+							->order_by('topic_id')
+							->for_update()
+							->get();
+
+		return array_map('intval', array_column($retenus, 'forum_id', 'topic_id')) == $sujets;
+	}
+
+	/**
+	 * Un forum gagne ou perd des sujets et des réponses, et retrouve son dernier message. Jamais sous zéro : la base refuse
+	 * un compteur négatif, et un compteur décalé interdirait toute suppression dans ce forum.
+	 */
+	private function _recompter_forum(int $forum_id, int $sujets, int $reponses): void
+	{
+		$dernier = (int) $this->get_last_message_id($forum_id);
+
+		$this->db	->where('forum_id', $forum_id)
+					->update('nf_forum', sprintf('count_topics = GREATEST(CAST(count_topics AS SIGNED) + (%d), 0), count_messages = GREATEST(CAST(count_messages AS SIGNED) + (%d), 0), last_message_id = %s', $sujets, $reponses, $dernier ?: 'NULL'));
 	}
 
 	/** Un titre que la base refuserait : 255 caractères, dans la forme ENREGISTRÉE, où « & » en compte cinq. */
@@ -78,31 +103,36 @@ trait Forum_Moderation
 
 		try
 		{
+			if (!$this->_retenir([(int)$source_topic_id => (int)$source['forum_id']]))
+			{
+				$this->db->rollback();
+				return FALSE;
+			}
+
 			// Le titre est obligatoire en base : écrit après coup, il faisait refuser la création, et la scission échouait
 			// en gonflant le compteur de sujets (audit du 2026-12-29).
-			$new_topic_id = (int) $this->_ecrit($this->db->ignore_foreign_keys()->insert('nf_forum_topics', [
+			$new_topic_id = (int) $this->db->ignore_foreign_keys()->insert('nf_forum_topics', [
 				'forum_id'   => (int)$source['forum_id'],
 				'message_id' => $new_starter_id,
 				'title'      => (string)$new_title,
 				'status'     => '0'
-			]));
+			]);
 
 			// Déplace les messages sélectionnés vers le nouveau topic
 			$ids_csv = implode(',', $message_ids);
-			$this->_ecrit($this->db	->where('message_id IN ('.$ids_csv.')')
-									->update('nf_forum_messages', ['topic_id' => $new_topic_id]));
+			$this->db	->where('message_id IN ('.$ids_csv.')')
+						->update('nf_forum_messages', ['topic_id' => $new_topic_id]);
 
 			// Le sujet d'origine d'abord : `last_message_id` est unique, le nouveau reprend le sien.
 			$this->_recompter_sujet((int)$source_topic_id);
 			$this->_recompter_sujet($new_topic_id);
 
 			// Un sujet de plus, et une réponse de moins : le premier message déplacé devient l'ouverture du nouveau sujet.
-			$this->_ecrit($this->db	->where('forum_id', (int)$source['forum_id'])
-									->update('nf_forum', 'count_topics = count_topics + 1, count_messages = GREATEST(CAST(count_messages AS SIGNED) - 1, 0)'));
+			$this->_recompter_forum((int)$source['forum_id'], 1, -1);
 
 			$this->db->commit();
 		}
-		catch (\UnexpectedValueException $e)
+		catch (Erreur_SQL $e)
 		{
 			$this->db->rollback();
 			return FALSE;
@@ -129,11 +159,11 @@ trait Forum_Moderation
 		$reponses = $this->count_messages($topic_id);
 		$dernier  = $this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', $topic_id)->order_by('message_id DESC')->row();
 
-		$this->_ecrit($this->db	->where('topic_id', $topic_id)
-								->update('nf_forum_topics', [
-									'count_messages'  => max(0, $reponses),
-									'last_message_id' => $dernier ?: NULL
-								]));
+		$this->db	->where('topic_id', $topic_id)
+					->update('nf_forum_topics', [
+						'count_messages'  => max(0, $reponses),
+						'last_message_id' => $dernier ?: NULL
+					]);
 	}
 
 	public function merge_topics($source_topic_id, $target_topic_id)
@@ -161,16 +191,22 @@ trait Forum_Moderation
 
 		try
 		{
+			if (!$this->_retenir([(int)$source_topic_id => (int)$source['forum_id'], (int)$target_topic_id => (int)$target['forum_id']]))
+			{
+				$this->db->rollback();
+				return FALSE;
+			}
+
 			// Déplacer tous les messages du source vers le target
-			$deplaces = (int) $this->_ecrit($this->db	->where('topic_id', (int)$source_topic_id)
-														->update('nf_forum_messages', ['topic_id' => (int)$target_topic_id]));
+			$deplaces = (int) $this->db	->where('topic_id', (int)$source_topic_id)
+										->update('nf_forum_messages', ['topic_id' => (int)$target_topic_id]);
 
 			// Supprimer le source topic (mais garder ses messages déjà déplacés)
 			// On set message_id et last_message_id NULL avant pour éviter FK violation
-			$this->_ecrit($this->db	->where('topic_id', (int)$source_topic_id)
-									->update('nf_forum_topics', ['message_id' => NULL, 'last_message_id' => NULL]));
-			$this->_ecrit($this->db	->where('topic_id', (int)$source_topic_id)
-									->delete('nf_forum_topics'));
+			$this->db	->where('topic_id', (int)$source_topic_id)
+						->update('nf_forum_topics', ['message_id' => NULL, 'last_message_id' => NULL]);
+			$this->db	->where('topic_id', (int)$source_topic_id)
+						->delete('nf_forum_topics');
 
 			$this->_recompter_sujet((int)$target_topic_id);
 
@@ -178,35 +214,18 @@ trait Forum_Moderation
 			// réponse, l'ancienne ouverture, emportait le sujet entier.
 			if ($ouverture = $this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', (int)$target_topic_id)->where('deleted_at', NULL)->order_by('message_id')->row())
 			{
-				$this->_ecrit($this->db	->where('topic_id', (int)$target_topic_id)
-										->update('nf_forum_topics', ['message_id' => (int)$ouverture]));
+				$this->db	->where('topic_id', (int)$target_topic_id)
+							->update('nf_forum_topics', ['message_id' => (int)$ouverture]);
 			}
 
 			// Le forum d'origine perd un sujet et ses réponses ; celui de la cible gagne tous les messages, l'ouverture du
 			// sujet fusionné devenant une réponse. Le même forum gagne donc une réponse (audit du 2026-12-29).
-			foreach ([
-				[(int)$source['forum_id'], -1, 1 - $deplaces],
-				[(int)$target['forum_id'],  0, $deplaces]
-			] as [$forum_id, $sujets, $reponses])
-			{
-				$this->_ecrit($this->db	->where('forum_id', $forum_id)
-										->update('nf_forum', sprintf('count_topics = GREATEST(CAST(count_topics AS SIGNED) + (%d), 0), count_messages = GREATEST(CAST(count_messages AS SIGNED) + (%d), 0)', $sujets, $reponses)));
-			}
-
-			if ((int)$source['forum_id'] !== (int)$target['forum_id'])
-			{
-				foreach ([(int)$source['forum_id'], (int)$target['forum_id']] as $forum_id)
-				{
-					$dernier = $this->get_last_message_id($forum_id);
-
-					$this->_ecrit($this->db	->where('forum_id', $forum_id)
-											->update('nf_forum', ['last_message_id' => $dernier]));
-				}
-			}
+			$this->_recompter_forum((int)$source['forum_id'], -1, 1 - $deplaces);
+			$this->_recompter_forum((int)$target['forum_id'], 0, $deplaces);
 
 			$this->db->commit();
 		}
-		catch (\UnexpectedValueException $e)
+		catch (Erreur_SQL $e)
 		{
 			$this->db->rollback();
 			return FALSE;
@@ -224,6 +243,134 @@ trait Forum_Moderation
 		]);
 
 		return TRUE;
+	}
+
+	/** Range un sujet dans un autre forum. FALSE si le sujet n'y est plus, ou si la base a refusé : rien n'a bougé. */
+	public function move_topic(int $topic_id, int $de, int $vers): bool
+	{
+		$this->db->transaction();
+
+		try
+		{
+			if (!$this->_retenir([$topic_id => $de], $vers))
+			{
+				$this->db->rollback();
+				return FALSE;
+			}
+
+			$reponses = max(0, $this->count_messages($topic_id));
+
+			$this->db	->where('topic_id', $topic_id)
+						->update('nf_forum_topics', ['forum_id' => $vers]);
+
+			$this->_recompter_forum($de, -1, -$reponses);
+			$this->_recompter_forum($vers, 1, $reponses);
+
+			$this->db->commit();
+		}
+		catch (Erreur_SQL $e)
+		{
+			$this->db->rollback();
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
+
+		return TRUE;
+	}
+
+	/** Supprime un sujet et toutes ses réponses, sans corbeille. FALSE si rien n'a été supprimé. */
+	public function delete_topic(int $topic_id, int $forum_id): bool
+	{
+		$this->db->transaction();
+
+		try
+		{
+			if (!$this->_retenir([$topic_id => $forum_id]))
+			{
+				$this->db->rollback();
+				return FALSE;
+			}
+
+			$reponses = max(0, $this->count_messages($topic_id));
+
+			$this->db	->where('topic_id', $topic_id)
+						->delete('nf_forum_topics');
+
+			$this->_recompter_forum($forum_id, -1, -$reponses);
+
+			$this->db->commit();
+		}
+		catch (Erreur_SQL $e)
+		{
+			$this->db->rollback();
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
+
+		return TRUE;
+	}
+
+	/**
+	 * Supprime une réponse. La dernière du sujet disparaît ; une autre part à la corbeille et garde sa place dans le fil
+	 * (« Message supprimé »).
+	 *
+	 * @return bool|null  TRUE si elle a disparu, FALSE si elle garde sa place, NULL si rien n'a été supprimé
+	 */
+	public function delete_reply(int $message_id, int $topic_id, int $forum_id, int $par, string $motif): ?bool
+	{
+		$this->db->transaction();
+
+		try
+		{
+			if (!$this->_retenir([$topic_id => $forum_id]))
+			{
+				$this->db->rollback();
+				return NULL;
+			}
+
+			$derniere = (int) $this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', $topic_id)->order_by('message_id DESC')->row() === $message_id;
+
+			if ($derniere)
+			{
+				$this->db	->where('message_id', $message_id)
+							->delete('nf_forum_messages');
+
+				$this->_recompter_sujet($topic_id);
+				$this->_recompter_forum($forum_id, 0, -1);
+			}
+			else
+			{
+				$this->db	->where('message_id', $message_id)
+							->update('nf_forum_messages', [
+								'message'        => NULL,
+								'deleted_at'     => date('Y-m-d H:i:s'),
+								'deleted_by'     => $par,
+								'deleted_reason' => $motif
+							]);
+			}
+
+			$this->db->commit();
+		}
+		catch (Erreur_SQL $e)
+		{
+			$this->db->rollback();
+			return NULL;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
+
+		return $derniere;
 	}
 
 	public function get_trashed_messages($limit = 100)
@@ -266,44 +413,47 @@ trait Forum_Moderation
 
 		// On ne restaure pas le message text (NULL) car on l'a perdu au soft-delete legacy
 		// Mais on enlève les flags deleted_*
-		$this->db	->where('message_id', (int)$message_id)
-					->update('nf_forum_messages', 'deleted_at = NULL, deleted_by = NULL, deleted_reason = NULL');
-
-		return TRUE;
+		return $this->db->where('message_id', (int)$message_id)
+						->update('nf_forum_messages', 'deleted_at = NULL, deleted_by = NULL, deleted_reason = NULL') !== NULL;
 	}
 
+	/** Efface un message pour de bon. FALSE s'il n'existe plus, s'il ouvre un sujet, ou si la base a refusé. */
 	public function hard_delete_message($message_id)
 	{
+		$message = $this->db->select('m.topic_id', 't.forum_id')
+							->from('nf_forum_messages m')
+							->join('nf_forum_topics t', 't.topic_id = m.topic_id')
+							->where('m.message_id', (int)$message_id)
+							->row();
+
+		if (!$message)
+		{
+			return FALSE;
+		}
+
 		$this->db->transaction();
 
 		try
 		{
-			$msg = $this->db	->select('topic_id')
-								->from('nf_forum_messages')
-								->where('message_id', (int)$message_id)
-								->row();
-
 			// Le message qui ouvre un sujet emporterait avec lui toutes ses réponses (clés étrangères en cascade).
-			if (!$msg || $this->db->select('topic_id')->from('nf_forum_topics')->where('message_id', (int)$message_id)->row())
+			if (!$this->_retenir([(int)$message['topic_id'] => (int)$message['forum_id']])
+				|| $this->db->select('topic_id')->from('nf_forum_topics')->where('message_id', (int)$message_id)->row()
+				|| !$this->db->where('message_id', (int)$message_id)->where('topic_id', (int)$message['topic_id'])->delete('nf_forum_messages'))
 			{
 				$this->db->rollback();
 				return FALSE;
 			}
 
-			$this->db	->where('message_id', (int)$message_id)
-						->delete('nf_forum_messages');
-
-			// Update topic count
-			$count = $this->db->from('nf_forum_messages')->where('topic_id', (int)$msg)->count() - 1;
-			$last  = $this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', (int)$msg)->order_by('message_id DESC')->row();
-
-			$this->db	->where('topic_id', (int)$msg)
-						->update('nf_forum_topics', [
-							'count_messages'  => max(0, $count),
-							'last_message_id' => $last ?: NULL
-						]);
+			// Le forum aussi : seul le sujet perdait sa réponse, et le compteur du forum restait trop haut (2026-12-29).
+			$this->_recompter_sujet((int)$message['topic_id']);
+			$this->_recompter_forum((int)$message['forum_id'], 0, -1);
 
 			$this->db->commit();
+		}
+		catch (Erreur_SQL $e)
+		{
+			$this->db->rollback();
+			return FALSE;
 		}
 		catch (\Throwable $e)
 		{

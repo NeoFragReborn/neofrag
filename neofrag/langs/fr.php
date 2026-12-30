@@ -556,4 +556,7 @@ return [
 	'1a2edad4' => 'Compte inactif effacé',
 	'f0c06ee7' => 'Courriel de mot de passe oublié non parti',
 	'7952f184' => 'Le site est en maintenance : réessayez plus tard.',
+	'fe2c9eb3' => 'Rien n’a été enregistré : la base de données a refusé l’écriture.',
+	'b9ec8bb8' => 'Tout n’a pas été enregistré : la base de données a refusé une écriture. Vérifie ta saisie, puis réessaie.',
+	'bdb91963' => 'Ce texte est trop long : %d caractères au plus.',
 ];

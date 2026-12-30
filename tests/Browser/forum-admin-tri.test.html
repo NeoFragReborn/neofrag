@@ -12,7 +12,8 @@
   Ici, SortableJS est remplacé par un double qui retient ce que le script lui demande, et
   `window.fetch` par un double qui retient ce qu'il envoie. On éprouve le CONTRAT du script :
   quelles listes il rend triables, avec quelles poignées, et ce qu'il POSTe quand un élément
-  change de place — y compris quand il change de catégorie ou de forum. Le fichier visé est le
+  change de place — y compris quand il change de catégorie ou de forum. Et quand le serveur refuse :
+  l'élément retourne à sa place, et l'échec remonte jusqu'au message général du gabarit. Le fichier visé est le
   VRAI (/src/modules/forum/js/forum.js) et le balisage est repris de views/admin.tpl.php.
 -->
 
@@ -53,10 +54,12 @@
 var instances = [];
 window.Sortable = function (el, options) { instances.push({ el: el, options: options }); };
 
-// Le double de fetch : retient chaque appel.
+// Le double de fetch : retient chaque appel, et refuse quand `panne` est levé.
 var appels = [];
+var panne  = false;
 window.fetch = function (url, init) {
 	appels.push({ url: url, init: init });
+	if (panne) { return Promise.resolve({ ok: false, status: 500 }); }
 	return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve('OK'); }, json: function () { return Promise.resolve({}); } });
 };
 
@@ -72,8 +75,10 @@ function instance(el) {
 
 function fin(inst, item, to, newIndex) {
 	// Déplace réellement le nœud, comme SortableJS l'aurait fait, puis annonce la fin du geste.
+	var from = item.parentNode;
+	var oldIndex = Array.prototype.indexOf.call(from.children, item);
 	to.appendChild(item);
-	inst.options.onEnd({ item: item, to: to, from: item.parentNode, newIndex: newIndex });
+	inst.options.onEnd({ item: item, to: to, from: from, oldIndex: oldIndex, newIndex: newIndex });
 }
 </script>
 
@@ -116,11 +121,33 @@ NF.ready(function () {
 		NFTest.verifie('sous-forum réordonné : parent_id = son forum (11)', 'parent_id=11&forum_id=111&position=0', corps(appels[3]));
 
 		NFTest.verifie('quatre gestes, quatre appels, pas un de plus', 4, appels.length);
+
+		// 6. Le serveur refuse : le forum revient d'où il vient, à son rang, et l'erreur n'est pas avalée.
+		var ids    = function (ul) { return Array.prototype.map.call(ul.children, function (li) { return li.id; }); };
+		var liste1 = document.getElementById('liste1');
+		var liste2 = document.getElementById('liste2');
+		var avant  = [ids(liste1), ids(liste2)];
+
+		var attente = setTimeout(function () {
+			NFTest.echec('refus du serveur : aucune erreur n\'est remontée');
+			NFTest.fini();
+		}, 2000);
+
+		window.addEventListener('unhandledrejection', function (ev) {
+			ev.preventDefault();
+			clearTimeout(attente);
+			NFTest.verifie('refus du serveur : l\'erreur remonte au message général, avec son statut', [true, 500], [ev.reason.nfAjax, ev.reason.status]);
+			NFTest.verifie('… et le forum est revenu à sa place', avant, [ids(liste1), ids(liste2)]);
+			NFTest.fini();
+		});
+
+		panne = true;
+		fin(l2, document.getElementById('forum21'), liste1, 1);
+		NFTest.verifie('avant la réponse, il est à sa nouvelle place', ['forum11', 'forum21'], ids(liste1));
 	}
 	catch (e) {
 		NFTest.echec('exception : ' + (e && e.message || e));
+		NFTest.fini();
 	}
-
-	NFTest.fini();
 });
 </script>

@@ -42,6 +42,9 @@ NF.ready(function(){
 			body: new URLSearchParams(params)
 		}).then(function(resp){
 			if (!resp.ok){ throw resp.status; }
+			return resp.json();
+		}).then(function(data){
+			if (!data || !data.ok){ throw 503; } // la base a refusé : rien n'a changé
 			cell.classList.remove('matrix-cell-loading');
 			cell.classList.add('matrix-cell-saved');
 			cell.classList.toggle('matrix-cell-allow', checked);

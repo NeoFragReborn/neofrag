@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Talks\Models;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Model;
 
 class Talks extends Model
@@ -79,16 +80,55 @@ class Talks extends Model
 		return FALSE;
 	}
 
+	/**
+	 * Fait ces écritures ensemble, ou aucune, et rend ce qu'elles rendent.
+	 *
+	 * @throws Erreur_SQL quand la base en refuse une : rien n'est alors écrit
+	 */
+	private function _ensemble(callable $ecritures): mixed
+	{
+		$this->db->transaction();
+
+		try
+		{
+			$rendu = $ecritures();
+			$this->db->commit();
+
+			return $rendu;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			// Les droits du salon annulé ont été relus en chemin.
+			if (!$this->db->transactions())
+			{
+				$this->access->reload();
+			}
+
+			throw $e;
+		}
+	}
+
+	/** Un nom que la base accepte (150 caractères) : celui d'une conversation ouverte par le site porte un titre, qui peut être long. */
+	public static function nom_admis(string $nom): string
+	{
+		// Coupé au milieu d'un caractère codé (« &amp; »), il en montrerait un bout.
+		return mb_strlen($nom = trim($nom)) <= 150 ? $nom : (string) preg_replace('/&#?\w*$/', '', mb_substr($nom, 0, 150));
+	}
+
 	public function add_talk($title, $description = '')
 	{
-		$talk_id = $this->db->insert('nf_talks', [
-			'name'        => $title,
-			'type'        => 'public',
-			'description' => (string) $description
-		]);
-		$this->ecrire_texte((int) $talk_id, (string) $title, (string) $description);
-		$this->access->init('talks', 'talk', $talk_id);
-		return $talk_id;
+		return $this->_ensemble(function() use ($title, $description){
+			$talk_id = $this->db->insert('nf_talks', [
+				'name'        => $title,
+				'type'        => 'public',
+				'description' => (string) $description
+			]);
+			$this->ecrire_texte((int) $talk_id, (string) $title, (string) $description);
+			$this->access->init('talks', 'talk', $talk_id);
+			return $talk_id;
+		});
 	}
 
 	public function edit_talk($talk_id, $title, $description = NULL)
@@ -105,16 +145,18 @@ class Talks extends Model
 
 		// Le nom commun d'un salon public est son secours : il suit le français. Écrit dans chaque langue, un salon
 		// renommé en italien prenait l'italien pour secours (recette, 2026-10-16).
-		if (!$public || (string) $this->config->lang->info()->name === 'fr')
-		{
-			$this->db	->where('talk_id', (int)$talk_id)
-						->update('nf_talks', $base);
-		}
+		$this->_ensemble(function() use ($talk_id, $title, $description, $base, $public){
+			if (!$public || (string) $this->config->lang->info()->name === 'fr')
+			{
+				$this->db	->where('talk_id', (int)$talk_id)
+							->update('nf_talks', $base);
+			}
 
-		if ($public)
-		{
-			$this->ecrire_texte((int) $talk_id, (string) $title, $description === NULL ? NULL : (string) $description);
-		}
+			if ($public)
+			{
+				$this->ecrire_texte((int) $talk_id, (string) $title, $description === NULL ? NULL : (string) $description);
+			}
+		});
 	}
 
 	/** Le nom et la description d'un salon public TELS QU'ILS SONT ÉCRITS dans une langue, vides sinon. */
@@ -281,7 +323,7 @@ class Talks extends Model
 		$moi      = $this->user() && $user_id === (int) $this->user->id;
 		$is_admin ??= $moi
 			? (bool) $this->access->effective_admin()
-			: (string) $this->db->select('admin')->from('nf_user')->where('id', $user_id)->row() === '1';
+			: (string) ($this->db->select('admin')->from('nf_user')->where('id', $user_id)->row() ?: '') === '1';
 
 		if (($talk['audience'] ?? 'all') === 'staff')
 		{
@@ -312,17 +354,29 @@ class Talks extends Model
 
 	/**
 	 * Un message supprimé : son texte et ses pièces jointes s'effacent, sa place reste dans le fil (« Message supprimé »).
-	 * Une pièce retenue par un signalement en cours reste, pour la modération (delete_attachment()).
+	 * Une pièce retenue par un signalement en cours reste, pour la modération (delete_attachment()). FALSE si la base a
+	 * refusé : le message reste entier.
 	 */
-	public function supprimer_message(int $message_id, int $par): void
+	public function supprimer_message(int $message_id, int $par): bool
 	{
-		foreach ($this->db->select('attachment_id')->from('nf_talks_attachments')->where('message_id', $message_id)->get() as $piece)
+		try
 		{
-			$this->delete_attachment((int) $piece);
+			$this->_ensemble(function() use ($message_id, $par){
+				foreach ($this->db->select('attachment_id')->from('nf_talks_attachments')->where('message_id', $message_id)->get() as $piece)
+				{
+					$this->delete_attachment((int) $piece);
+				}
+
+				$this->db	->where('message_id', $message_id)
+							->update('nf_talks_messages', ['message' => '', 'deleted_at' => date('Y-m-d H:i:s'), 'deleted_by' => $par]);
+			});
+		}
+		catch (Erreur_SQL $e)
+		{
+			return FALSE;
 		}
 
-		$this->db	->where('message_id', $message_id)
-					->update('nf_talks_messages', ['message' => '', 'deleted_at' => date('Y-m-d H:i:s'), 'deleted_by' => $par]);
+		return TRUE;
 	}
 
 	public function get_conversation($talk_id)
@@ -385,6 +439,11 @@ class Talks extends Model
 		return $this->db->get();
 	}
 
+	/**
+	 * Ouvre une conversation avec ses participants, et rend son numéro.
+	 *
+	 * @throws Erreur_SQL quand la base refuse : aucune conversation n'est créée
+	 */
 	public function create_conversation($creator_id, $type, $name, $description = '', $participant_ids = [])
 	{
 		if (!in_array($type, ['public', 'group', 'direct'], TRUE))
@@ -392,12 +451,10 @@ class Talks extends Model
 			$type = 'group';
 		}
 
-		$this->db->transaction();
-
-		try
-		{
+		$name    = self::nom_admis((string) $name);
+		$talk_id = $this->_ensemble(function() use ($creator_id, $type, $name, $description, $participant_ids){
 			$talk_id = $this->db->insert('nf_talks', [
-				'name'        => trim((string)$name),
+				'name'        => $name,
 				'type'        => $type,
 				'creator_id'  => (int)$creator_id,
 				'description' => trim((string)$description)
@@ -424,26 +481,17 @@ class Talks extends Model
 				]);
 			}
 
-			// Un salon PUBLIC a son texte dans la langue de son créateur (m32) ; une conversation de membres, non.
+			// Un salon PUBLIC a son texte dans la langue de son créateur (m32) ; une conversation de membres, non. Et ses
+			// droits (lire, écrire, supprimer un message) : une conversation privée n'en a pas, seule la participation
+			// l'ouvre. Le type s'appelait « talks », qui n'existe pas : rien n'était posé (2026-12-29).
 			if ($type === 'public')
 			{
-				$this->ecrire_texte((int) $talk_id, trim((string)$name), trim((string)$description));
-			}
-
-			// Les droits du salon (lire, écrire, supprimer un message). Une conversation privée n'en a pas : seule la
-			// participation l'ouvre. Le type s'appelait « talks », qui n'existe pas : rien n'était posé (2026-12-29).
-			if ($type === 'public')
-			{
+				$this->ecrire_texte((int) $talk_id, $name, trim((string)$description));
 				$this->access->init('talks', 'talk', $talk_id);
 			}
 
-			$this->db->commit();
-		}
-		catch (\Throwable $e)
-		{
-			$this->db->rollback();
-			throw $e;
-		}
+			return $talk_id;
+		});
 
 		$this->events->fire('talks.conversation.created', [
 			'talk_id'    => $talk_id,
@@ -457,26 +505,23 @@ class Talks extends Model
 
 	/**
 	 * Inscrit un membre, ou le fait revenir : qui avait archivé la conversation, ou l'avait supprimée pour lui, garde sa
-	 * ligne, et une seconde ne peut pas s'écrire. « Rejoindre » ne faisait alors rien (2026-12-29).
+	 * ligne, et une seconde ne peut pas s'écrire. « Rejoindre » ne faisait alors rien (2026-12-29). FALSE si la base a
+	 * refusé.
 	 */
 	public function add_participant($talk_id, $user_id, $role = 'member')
 	{
 		if ($this->db->from('nf_talks_participants')->where('talk_id', (int)$talk_id)->where('user_id', (int)$user_id)->empty())
 		{
-			$this->db->insert('nf_talks_participants', [
+			return $this->db->insert('nf_talks_participants', [
 				'talk_id' => (int)$talk_id,
 				'user_id' => (int)$user_id,
 				'role'    => $role
-			]);
-		}
-		else
-		{
-			$this->db	->where('talk_id', (int)$talk_id)
-						->where('user_id', (int)$user_id)
-						->update('nf_talks_participants', ['archived_at' => NULL, 'deleted_at' => NULL]);
+			]) !== NULL;
 		}
 
-		return TRUE;
+		return $this->db->where('talk_id', (int)$talk_id)
+						->where('user_id', (int)$user_id)
+						->update('nf_talks_participants', ['archived_at' => NULL, 'deleted_at' => NULL]) !== NULL;
 	}
 
 	public function remove_participant($talk_id, $user_id)
@@ -564,6 +609,7 @@ class Talks extends Model
 		return empty($row['deleted_at']) ? $row['role'] : FALSE;
 	}
 
+	/** @return int|false  le numéro du message, FALSE s'il est vide ou si la base l'a refusé : personne n'est alors prévenu */
 	public function send_message($talk_id, $user_id, $content, $parent_id = NULL)
 	{
 		$content = trim((string)$content);
@@ -579,6 +625,12 @@ class Talks extends Model
 			'message'   => $content,
 			'parent_id' => $parent_id ? (int)$parent_id : NULL
 		]);
+
+		// Refusé, il était annoncé quand même : la cloche et un courriel pour un message qui n'existe pas (audit du 2026-12-29).
+		if (!$message_id)
+		{
+			return FALSE;
+		}
 
 		// Update updated_at du talk pour ranking
 		$this->db	->where('talk_id', (int)$talk_id)
@@ -766,6 +818,7 @@ class Talks extends Model
 		return $kb * 1024;
 	}
 
+	/** @throws Erreur_SQL quand la base refuse : la pièce et son fichier restent */
 	public function delete_attachment($attachment_id)
 	{
 		// Lock anti-delete : si l'attachment est référencé par un report pending/reviewed,
@@ -784,10 +837,7 @@ class Talks extends Model
 			return FALSE;
 		}
 
-		$this->db->transaction();
-
-		try
-		{
+		$this->_ensemble(function() use ($attachment_id, $attachment){
 			$this->db	->where('attachment_id', (int)$attachment_id)
 						->delete('nf_talks_attachments');
 
@@ -795,14 +845,7 @@ class Talks extends Model
 			{
 				$file->delete();
 			}
-
-			$this->db->commit();
-		}
-		catch (\Throwable $e)
-		{
-			$this->db->rollback();
-			throw $e;
-		}
+		});
 
 		return TRUE;
 	}

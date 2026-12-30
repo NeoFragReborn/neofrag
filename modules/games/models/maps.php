@@ -51,7 +51,7 @@ class Maps extends Model
 	{
 		$map_id = (int) $this->db->insert('nf_games_maps', [
 			'game_id'  => $game_id,
-			'image_id' => $image
+			'image_id' => $image ?: NULL
 		]);
 
 		$this->ecrire_titre($map_id, (string) $title);
@@ -64,7 +64,7 @@ class Maps extends Model
 		$this->db	->where('map_id', $map_id)
 					->update('nf_games_maps', [
 						'game_id'  => $game_id,
-						'image_id' => $image
+						'image_id' => $image ?: NULL
 					]);
 
 		$this->ecrire_titre((int) $map_id, (string) $title);

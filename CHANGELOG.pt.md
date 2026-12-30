@@ -13,6 +13,67 @@ Michaël BILCOT e Jérémy VALENTIN — um projeto de código aberto com licenç
 
 ---
 
+## [1.2.59] — 2026-12-30
+
+### Segurança
+
+- **Pagamentos Stripe**: um pagamento e o que ele concede guardam-se juntos, ou não se guardam. Duas notificações chegadas no
+  mesmo instante podiam creditar duas vezes; um crédito recusado pela base perdia-se, porque o Stripe já tinha recebido «ok».
+- **Uma conta Stripe ligada a dois sites**: cada pagamento creditava também o membro com o mesmo número no outro site. Traz agora
+  o endereço do site que o abriu.
+- **HelloAsso**: o número de uma encomenda antiga, reenviado ao site, concedia uma nova adesão. Só contam as encomendas feitas
+  desde que o serviço está ligado.
+- **Notificações de donativos**: o seu número é limitado por rede quando nada trazem, tal como as respostas inventadas aos
+  captchas, os retornos de um serviço de ligação e o relé de imagens.
+- **Pontos**: uma reação só paga uma vez, e nunca sobre o próprio conteúdo; o bónus do dia já não se recebe vinte vezes abrindo
+  vinte páginas ao mesmo tempo; um objeto «um por membro» já não se compra duas vezes.
+
+### Adicionado
+
+- **Pagamentos a verificar**, em *Monetização → Pagamentos*: um pagamento que não corresponde a nenhum membro atribui-se em dois
+  cliques; um pagamento reembolsado ou contestado é aí assinalado, e o que resta dos dias pagos retira-se com um botão, uma só
+  vez e sem tocar nos outros pagamentos do membro. Nada é retirado sozinho. Uma contestação ganha devolve
+  os dias retirados, com o seu acordo. Para receber estes avisos, acrescente no Stripe
+  os eventos `charge.refunded`, `charge.dispute.created` e `charge.dispute.closed` ao seu webhook.
+
+### Corrigido
+
+- **Um registo recusado pela base já não se anuncia como conseguido**, e já não deixa nada a meio: notícias, blogue, wiki,
+  sondagens, fórum, mensagens, candidaturas, loja, eventos, galeria, lixo, permissões de um grupo, autenticação dupla,
+  eliminação de uma conta. O ecrã di-lo, e guarda o que foi escrito.
+- **Stripe sem o segredo do webhook**: o site recebia e nada creditava. A venda fica fechada enquanto faltar, e a administração
+  di-lo. Um lote vazio, ou abaixo de 0,50, já não se guarda.
+- **Endereço das notificações** (Stripe, Ko-fi, HelloAsso): mostrado sem idioma, continua válido quando o site muda o seu. Responde
+  também durante uma manutenção.
+- **Donativos**: o total de uma campanha já não mistura moedas; um donativo PayPal recebido no endereço secundário da conta conta,
+  e guarda os acentos do doador; um donativo reembolsado já não conta, uma encomenda HelloAsso recebida mais tarde conta; um
+  donativo eliminado não volta; um donativo corrigido já não se conta duas vezes; os montantes com cêntimos guardam-se; o
+  botão PayPal do widget regista os seus donativos como o da página.
+- **Eventos**: «Aplicar a todas as ocorrências» já não guardava nada e mesmo assim anunciava a série como atualizada; eliminar uma sessão
+  apagava a imagem de todas as outras.
+- **Retirar a imagem** de um palmarés eliminava o palmarés. Num álbum, num evento, numa equipa, num jogo ou num parceiro, toda a
+  alteração se perdia, e o ecrã dizia-a guardada.
+- **Uma imagem substituída** — avatar, logótipo, capa, ilustração — só é apagada quando a nova está guardada; uma recusa fazia-a
+  perder-se. A imagem enviada para uma vista do diaporama era ignorada.
+- **Textos acentuados**: um título ou um nome era recusado muito antes do seu limite, porque cada «é» contava como oito
+  caracteres. Um perfil demasiado longo di-lo agora por baixo do campo, em vez de anunciar «Perfil atualizado».
+- **Anexo recusado** nas mensagens: o ecrã diz porquê, e já não envia uma mensagem «[Anexo]» vazia.
+- **Eliminar uma categoria** da galeria, das notícias ou do fórum, uma equipa, um jogo ou um tipo de evento, ou eliminar
+  definitivamente um artigo, já não deixa ficheiros nem comentários órfãos.
+- **«Publicar» várias notícias ou artigos de uma vez** deixava-os em rascunho.
+- **Newsletter**: duas execuções simultâneas da tarefa agendada já não enviam a carta duas vezes.
+- **Um serviço externo que não responde** (rede social, servidor de nomes, grupo Steam) já não retém a página.
+- **Janela de confirmação de uma eliminação**: o motivo de uma recusa aparece aí; o botão parecia morto.
+- **Enviar várias imagens para um álbum**: uma imagem recusada desaparecia como as outras, sem uma palavra. Agora fica no ecrã com
+  o motivo, e um nome de ficheiro demasiado longo é encurtado.
+- **Nomes de utilizador acentuados**: um membro inscrito pelo Discord com um nome acentuado não conseguia entrar com o seu nome de
+  utilizador, e um coletivo não encontrava «Zoé».
+- **Anexos órfãos do fórum**: a imagem de uma categoria em uso aparecia na lista e era apagada com os outros.
+- **Galeria**: nenhuma imagem com mais de 300 píxeis de largura passava, fotografias incluídas. Uma imagem cortada ou demasiado
+  pesada é recusada com o motivo, e uma foto de telemóvel já não aparece deitada.
+- **Menções do fórum**: escrever «@» no editor propõe os membros; a lista nunca se abria. «@Zoé» designa mesmo Zoé, e um nome com
+  espaço fica entre aspas.
+
 ## [1.2.58] — 2026-12-29
 
 ### Segurança

@@ -87,15 +87,25 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid($post))
 		{
-			$role_id = $this->model()->add_role($post['name'], $post['title'], [
+			// Un nom déjà pris est refusé par la base : l'écran annonçait quand même une création réussie.
+			if ($this->db->select('role_id')->from('nf_roles')->where('name', $post['name'])->row(FALSE))
+			{
+				$this->form()->error($this->lang('Le nom "%s" existe déjà, choisis-en un autre', $post['name']), 'name');
+			}
+			else if ($this->model()->add_role($post['name'], $post['title'], [
 				'description'    => $post['description'] ?: NULL,
 				'color'          => $post['color']       ?: 'secondary',
 				'icon'           => $post['icon']        ?: 'fas fa-user-shield',
 				'parent_role_id' => !empty($post['parent_role_id']) ? (int)$post['parent_role_id'] : NULL
-			]);
-
-			notify($this->lang('Rôle "%s" créé', $post['title']));
-			redirect_back('admin/access/roles');
+			]))
+			{
+				notify($this->lang('Rôle "%s" créé', $post['title']));
+				redirect_back('admin/access/roles');
+			}
+			else
+			{
+				$this->form()->error($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'title');
+			}
 		}
 
 		return $this->admin_back('admin/access/roles', $this->lang('Rôles'))
@@ -140,9 +150,13 @@ class Admin extends Controller_Module
 				notify($this->lang('Rôle "%s" mis à jour', $post['title']));
 				redirect_back('admin/access/roles');
 			}
-			else
+			else if ($role['built_in'])
 			{
 				notify($this->lang('Impossible de modifier ce rôle (built-in ou inexistant)'), 'danger');
+			}
+			else
+			{
+				$this->form()->error($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'title');
 			}
 		}
 

@@ -28,17 +28,29 @@ $this	->compact()
 			// Une saisie en forme d'adresse désigne d'abord le compte qui porte cette adresse : un membre qui la prenait pour
 			// pseudo recevait les essais de son propriétaire, qui ne pouvait plus entrer (2026-12-29).
 			$adresse = filter_var($data['login'], FILTER_VALIDATE_EMAIL) !== FALSE;
-			$user    = $this->db	->collection('user')
-									->where('deleted', FALSE)
-									->where($adresse ? 'email' : 'username', $data['login'])
-									->row();
+			$user    = NULL;
 
-			if (!$user())
+			foreach ($adresse ? ['email', 'username'] : ['username', 'email'] as $colonne)
 			{
-				$user = $this->db	->collection('user')
-									->where('deleted', FALSE)
-									->where($adresse ? 'username' : 'email', $data['login'])
-									->row();
+				// Le membre de ce pseudo exact d'abord (« Zoé » n'est pas « Zoe »), puis ce que la base tient pour égal.
+				if ($colonne === 'username' && ($exact = \NF\Modules\User\User::membre_par_pseudo((string) $data['login'])))
+				{
+					$user = $this->db->collection('user')->where('deleted', FALSE)->where('_.id', $exact)->row();
+					break;
+				}
+
+				foreach (nf_ecritures((string) $data['login']) as $ecriture)
+				{
+					$user = $this->db	->collection('user')
+										->where('deleted', FALSE)
+										->where($colonne, $ecriture)
+										->row();
+
+					if ($user())
+					{
+						break 2;
+					}
+				}
 			}
 
 			// Les essais se comptent par COMPTE (audit du 2026-10-09) : compter par saisie laissait cinq essais de plus

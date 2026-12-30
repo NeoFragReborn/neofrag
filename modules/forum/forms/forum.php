@@ -5,12 +5,17 @@ declare(strict_types=1);
  * @author: Michaël BILCOT <michael.bilcot@neofr.ag>
  */
 
+// La base refuse un texte plus long que sa colonne, mesuré comme il s'enregistre : « & » y compte cinq caractères.
+$au_plus = fn (int $maximum, bool $titre = FALSE): \Closure => fn ($valeur) => mb_strlen((string) $valeur) <= $maximum ? TRUE
+	: ($titre ? $this->lang('Ce titre est trop long : raccourcis-le.') : $this->lang('Ce texte est trop long : il faut le raccourcir.'));
+
 $rules = [
 	'title' => [
 		'label'       => $this->lang('Titre'),
 		'value'       => $this->form()->value('title'),
 		'type'        => 'text',
 		'rules'       => 'required',
+		'check'       => $au_plus(100, TRUE),
 		'description' => $this->lang('Affiché dans toutes les langues qui n’ont pas leur traduction ci-dessous.')
 	],
 	'category' => [
@@ -23,18 +28,21 @@ $rules = [
 	'description' => [
 		'label' => $this->lang('Description'),
 		'value' => $this->form()->value('description'),
-		'type'  => 'text'
+		'type'  => 'text',
+		'check' => $au_plus(255)
 	],
 	'icon' => [
 		'label'       => $this->lang('Icône'),
 		'value'       => $this->form()->value('icon'),
 		'type'        => 'iconpicker',
+		'check'       => $au_plus(60),
 		'description' => $this->lang('Laisser vide pour l’icône par défaut.')
 	],
 	'url' => [
 		'label' => $this->lang('Rediriger vers'),
 		'value' => $this->form()->value('url'),
-		'type'  => 'url'
+		'type'  => 'url',
+		'check' => $au_plus(500)
 	]
 ];
 
@@ -52,12 +60,14 @@ foreach (is_iterable($this->config->langs ?? NULL) ? $this->config->langs : [] a
 	$rules['title_'.$code] = [
 		'label' => $this->lang('Titre — %s', $langue->info()->title),
 		'value' => $traduction['title'] ?? '',
-		'type'  => 'text'
+		'type'  => 'text',
+		'check' => $au_plus(100, TRUE)
 	];
 
 	$rules['description_'.$code] = [
 		'label' => $this->lang('Description — %s', $langue->info()->title),
 		'value' => $traduction['description'] ?? '',
-		'type'  => 'text'
+		'type'  => 'text',
+		'check' => $au_plus(255)
 	];
 }

@@ -101,7 +101,7 @@
 					<form method="post" action="<?php echo url('talks/'.(int)$talk_id.'/'.\url_title($title)) ?>" enctype="multipart/form-data" id="nf-talks-staff-form">
 						<?php // Le jeton de session, vérifié à l'envoi (audit du 2026-11-02). ?>
 						<input type="hidden" name="_" value="<?php echo $csrf ?? '' ?>" />
-						<textarea name="talk_message" id="nf-talks-staff-editor" placeholder="<?php echo $this->lang('Ton message...') ?>"></textarea>
+						<textarea name="talk_message" id="nf-talks-staff-editor" placeholder="<?php echo $this->lang('Ton message...') ?>"><?php /* codage: la saisie brute, échappée sans la décoder : « &lt;div&gt; » écrit en exemple doit rester un texte */ echo htmlspecialchars((string) ($brouillon ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
 						<div class="d-flex justify-content-between align-items-center mt-2">
 							<small class="form-text text-muted">
 								<label class="btn btn-light btn-sm mb-0" style="cursor:pointer;" data-bs-toggle="tooltip" title="<?php echo $this->lang('Joindre un fichier') ?>">
@@ -143,7 +143,7 @@
 								<?php echo \icon('fas fa-paperclip') ?>
 								<input type="file" name="talk_attachment" style="display:none;" data-nf-file-name="talk-attached-name" />
 							</label>
-							<input type="text" name="talk_message" class="form-control" placeholder="<?php echo $this->lang('Ton message...') ?>" autocomplete="off" maxlength="2000" />
+							<input type="text" name="talk_message" class="form-control" placeholder="<?php echo $this->lang('Ton message...') ?>" autocomplete="off" maxlength="2000" value="<?php /* codage: la saisie brute, échappée sans la décoder : « &lt;div&gt; » écrit en exemple doit rester un texte */ echo htmlspecialchars((string) ($brouillon ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" />
 							<button type="submit" class="btn btn-primary"><?php echo \icon('fas fa-paper-plane').' '.$this->lang('Envoyer') ?></button>
 						</div>
 						<small class="form-text text-muted">

@@ -146,4 +146,5 @@ return [
 	'79263869' => 'Unauthenticated (anonymous) user.',
 	'90130d8a' => 'Role migrated from group nf_groups id 1.',
 	'41b16ae1' => 'Role migrated from group nf_groups id 2. Inherits from moderation_junior.',
+	'7f94752d' => 'Saving failed. Check the length of your texts, then try again.',
 ];

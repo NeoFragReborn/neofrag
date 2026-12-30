@@ -347,4 +347,6 @@ return [
 	'2b7e2332' => 'Accetto la mediazione',
 	'9886e305' => 'Rifiuto',
 	'6b56cd18' => 'Inflitta su Discord, riportata dal bot',
+	'53e0cb4b' => 'Il salvataggio non è riuscito: non è cambiato nulla, riprova.',
+	'7cfb3851' => 'La segnalazione, invece, non è stata chiusa: chiudila a mano.',
 ];

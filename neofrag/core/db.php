@@ -8,12 +8,25 @@ declare(strict_types=1);
 namespace NF\NeoFrag\Core;
 
 use NF\NeoFrag\Core;
+use NF\NeoFrag\Erreur_SQL;
 
 class Db extends Core
 {
 	static protected $_drivers  = [];
 	static protected $_requests = [];
 	static protected $_config = [];
+
+	/** @var array<string, int> Les transactions ouvertes, par connexion ; à partir de la seconde, des points de reprise. */
+	static protected $_transactions = [];
+
+	/** @var array<string, bool> Les transactions que la base a déjà annulées d'elle-même (interblocage). */
+	static protected $_annulees = [];
+
+	/** Une écriture a-t-elle été refusée, hors transaction, depuis le début de la requête ? (cf. refus()) */
+	static protected bool $_refus = FALSE;
+
+	/** @var array<string, list<array{int, callable}>> Les gestes à faire une fois la transaction validée, avec leur niveau. */
+	static protected $_apres = [];
 
 	protected $_request = [];
 
@@ -325,6 +338,16 @@ class Db extends Core
 		return $clauses;
 	}
 
+	/**
+	 * Garde pour soi les lignes lues jusqu'à la fin de la transaction : une même demande arrivée en même temps attend son
+	 * tour, puis lit ce que la première a écrit. Sans transaction ouverte, sans effet.
+	 */
+	public function for_update()
+	{
+		$this->_request['for_update'] = TRUE;
+		return $this;
+	}
+
 	public function ignore_foreign_keys()
 	{
 		$this->_request['ignore_foreign_keys'] = TRUE;
@@ -438,7 +461,8 @@ class Db extends Core
 	{
 		$row = $this->limit(1)->_exec('row');
 
-		if ($cast && count($row) == 1)
+		// Refusée hors transaction, la requête rend NULL : compter NULL faisait tomber la page au lieu de rendre « rien ».
+		if ($cast && is_array($row) && count($row) == 1)
 		{
 			return current($row);
 		}
@@ -478,31 +502,115 @@ class Db extends Core
 	// Un BEGIN, un COMMIT ou un ROLLBACK que le pilote refuse ne doit jamais passer en silence : la suite
 	// s'exécuterait hors transaction en croyant être protégée. Repéré en comparant avec HiddenCMS
 	// (2026-09-17), dont les variantes lèvent ; rare avec MariaDB, mais un silence ici est un mensonge.
+	//
+	// Tant qu'elle est ouverte, une requête refusée lève Erreur_SQL (cf. _exec()) : l'appelant annule tout, au lieu de
+	// valider une opération à moitié faite. Ouverte dans une autre, elle est un POINT DE REPRISE : un second BEGIN aurait
+	// validé la première sans le dire (audit du 2026-12-29).
 	public function transaction()
 	{
-		if ($this->_driver('transaction') === FALSE)
+		$connexion = $this->_driver();
+		$ouvertes  = self::$_transactions[$connexion] ?? 0;
+
+		if (($ouvertes ? $this->_driver('savepoint', 'nf_'.$ouvertes) : $this->_driver('transaction')) === FALSE)
 		{
 			throw new \RuntimeException('Impossible d\'ouvrir la transaction SQL.');
 		}
+
+		if (!$ouvertes)
+		{
+			unset(self::$_annulees[$connexion]);
+		}
+
+		self::$_transactions[$connexion] = $ouvertes + 1;
 
 		return $this;
 	}
 
 	public function commit()
 	{
-		if ($this->_driver('commit') === FALSE)
+		$connexion = $this->_driver();
+		$dedans    = max(0, (self::$_transactions[$connexion] ?? 0) - 1);
+
+		// La base a tout annulé (interblocage), et quelqu'un a rattrapé l'erreur sans le dire : il n'y a plus rien à valider.
+		if (!empty(self::$_annulees[$connexion]))
+		{
+			throw new Erreur_SQL('La base a annulé la transaction : rien ne peut être validé.');
+		}
+
+		if (($dedans ? $this->_driver('valider_savepoint', 'nf_'.$dedans) : $this->_driver('commit')) === FALSE)
 		{
 			throw new \RuntimeException('Impossible de valider la transaction SQL.');
+		}
+
+		self::$_transactions[$connexion] = $dedans;
+
+		if ($dedans)
+		{
+			foreach (self::$_apres[$connexion] ?? [] as $i => [$niveau, $geste])
+			{
+				self::$_apres[$connexion][$i] = [min($niveau, $dedans), $geste];
+			}
+
+			return $this;
+		}
+
+		$gestes = self::$_apres[$connexion] ?? [];
+		unset(self::$_apres[$connexion]);
+
+		foreach ($gestes as [, $geste])
+		{
+			$geste();
 		}
 
 		return $this;
 	}
 
+	/**
+	 * Un geste que rien ne peut annuler — effacer un fichier, prévenir un service — attend que la transaction en cours soit
+	 * validée, et n'a pas lieu si elle s'annule. Sans transaction, il se fait tout de suite.
+	 */
+	public function apres_validation(callable $geste): void
+	{
+		$connexion = $this->_driver();
+
+		if ($niveau = self::$_transactions[$connexion] ?? 0)
+		{
+			self::$_apres[$connexion][] = [$niveau, $geste];
+		}
+		else
+		{
+			$geste();
+		}
+	}
+
+	/** Le nombre de transactions ouvertes, l'une dans l'autre. */
+	public function transactions(): int
+	{
+		return self::$_transactions[$this->_driver()] ?? 0;
+	}
+
 	public function rollback()
 	{
-		if ($this->_driver('rollback') === FALSE)
+		$connexion = $this->_driver();
+		$dedans    = max(0, (self::$_transactions[$connexion] ?? 0) - 1);
+
+		self::$_transactions[$connexion] = $dedans;
+		self::$_apres[$connexion]        = array_values(array_filter(self::$_apres[$connexion] ?? [], static fn (array $a): bool => $a[0] <= $dedans));
+
+		// Un interblocage a emporté les points de reprise avec le reste : celui-ci est déjà annulé.
+		if ($dedans && !empty(self::$_annulees[$connexion]))
+		{
+			return $this;
+		}
+
+		if (($dedans ? $this->_driver('annuler_savepoint', 'nf_'.$dedans) : $this->_driver('rollback')) === FALSE)
 		{
 			throw new \RuntimeException('Impossible d\'annuler la transaction SQL.');
+		}
+
+		if (!$dedans)
+		{
+			unset(self::$_annulees[$connexion]);
 		}
 
 		return $this;
@@ -650,8 +758,54 @@ class Db extends Core
 		}
 	}
 
+	/**
+	 * La base a-t-elle refusé une écriture pendant cette requête, sans que rien n'ait été annulé ? `notify()` s'en sert : une
+	 * réussite ne s'annonce plus après elle. Des dizaines d'écrans écrivaient sans lire la réponse (audit du 2026-12-29).
+	 */
+	public function refus(): bool
+	{
+		return self::$_refus;
+	}
+
+	/**
+	 * Des écritures dont le refus ne regarde pas ce que fait le visiteur (le ménage du jour), ou se lit aussitôt et se dit
+	 * autrement (un doublon attendu) : elles ne changent pas la réponse de `refus()`.
+	 */
+	public function a_part(callable $ecritures): mixed
+	{
+		$avant = self::$_refus;
+
+		try
+		{
+			return $ecritures();
+		}
+		finally
+		{
+			self::$_refus = $avant;
+		}
+	}
+
+	/**
+	 * Lance la requête construite, et rend ce que `$callback` en lit. Refusée par la base : NULL, et une ligne au journal ;
+	 * dans une transaction, une exception, pour que rien ne se valide à moitié.
+	 *
+	 * @throws Erreur_SQL
+	 */
 	protected function _exec($callback = NULL)
 	{
+		$connexion = $this->_driver();
+
+		// La base a tout annulé et rouvert la validation automatique : une requête de plus s'écrirait pour de bon, au milieu
+		// d'une opération que l'on annonce échouée.
+		if (!empty(self::$_annulees[$connexion]))
+		{
+			$this->_request = [];
+
+			throw new Erreur_SQL('La base a annulé la transaction : cette requête ne part pas.');
+		}
+
+		$ecrit   = array_intersect_key($this->_request, ['insert' => 1, 'update' => 1, 'delete' => 1, 'replace' => 1])
+			|| (is_string($this->_request['query'] ?? NULL) && preg_match('/^\s*(?:INSERT|UPDATE|DELETE|REPLACE)\b/i', $this->_request['query']));
 		$request = $this->_driver('query', $this->_request);
 
 		$this->_request = [];
@@ -665,12 +819,37 @@ class Db extends Core
 		{
 			if ($callback)
 			{
-				return $request->$callback();
+				$lu = $request->$callback();
+
+				if (empty($request->error))
+				{
+					return $lu;
+				}
+
+				// Refusée pendant la lecture : le pilote n'a pas pu la noter, elle avait l'air réussie.
+				trigger_error($request->error.' ['.$request->sql.']', E_USER_WARNING);
+			}
+			else
+			{
+				// Personne ne lira la réponse : la rendre, sinon la base refuse la requête SUIVANTE (« Commands out of
+				// sync »). Voter à un sondage tombait ainsi en erreur après son verrou GET_LOCK (audit du 2026-12-29).
+				$request->abandonner();
+				return;
+			}
+		}
+
+		if (!empty(self::$_transactions[$connexion]))
+		{
+			if (self::$_drivers[$connexion]->interblocage($request))
+			{
+				self::$_annulees[$connexion] = TRUE;
 			}
 
-			// Personne ne lira la réponse : la rendre, sinon la base refuse la requête SUIVANTE (« Commands out of
-			// sync »). Voter à un sondage tombait ainsi en erreur après son verrou GET_LOCK (audit du 2026-12-29).
-			$request->abandonner();
+			throw new Erreur_SQL((string) $request->error);
 		}
+
+		self::$_refus = self::$_refus || $ecrit;
+
+		return isset($lu) ? [] : NULL;
 	}
 }

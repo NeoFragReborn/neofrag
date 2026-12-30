@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Newsletter\Models;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Model;
 
 class Newsletter extends Model
@@ -63,7 +64,8 @@ class Newsletter extends Model
 	 * `newsletter` et pour le widget, qui ne disaient pas la même chose.
 	 *
 	 * @return array{statut: string, email: string, jeton: string}  statut : `invalide` (pas une adresse),
-	 *   `inscrit` (déjà confirmée), `en_attente` (déjà demandée, pas confirmée), `nouveau` (ligne créée)
+	 *   `inscrit` (déjà confirmée), `en_attente` (déjà demandée, pas confirmée), `nouveau` (ligne créée), `erreur`
+	 *   (la base n'a rien enregistré)
 	 */
 	public function inscrire($saisie, $user_id = NULL): array
 	{
@@ -72,25 +74,36 @@ class Newsletter extends Model
 			return ['statut' => 'invalide', 'email' => '', 'jeton' => ''];
 		}
 
+		if (($statut = $this->_statut($email)) !== NULL)
+		{
+			return ['statut' => $statut, 'email' => $email, 'jeton' => ''];
+		}
+
+		$jeton = bin2hex(random_bytes(32));
+
+		// Deux envois simultanés de la même adresse : la base refuse le second. Il se disait « nouveau », et un courriel
+		// partait avec un lien de confirmation jamais enregistré (audit du 2026-12-29). Ce refus attendu se dit plus bas.
+		if (!$this->db->a_part(fn () => $this->db->insert('nf_newsletter_subscribers', [
+			'email'   => $email,
+			'token'   => $jeton,
+			'user_id' => $user_id ? (int) $user_id : NULL
+		])))
+		{
+			return ['statut' => $this->_statut($email) ?? 'erreur', 'email' => $email, 'jeton' => ''];
+		}
+
+		return ['statut' => 'nouveau', 'email' => $email, 'jeton' => $jeton];
+	}
+
+	/** Où en est cette adresse : `inscrit`, `en_attente`, ou NULL si elle n'est pas dans la liste. */
+	private function _statut(string $email): ?string
+	{
 		$existant = $this->db	->select('id', 'confirmed')
 								->from('nf_newsletter_subscribers')
 								->where('email', $email)
 								->row();
 
-		if (!empty($existant))
-		{
-			return ['statut' => $existant['confirmed'] ? 'inscrit' : 'en_attente', 'email' => $email, 'jeton' => ''];
-		}
-
-		$jeton = bin2hex(random_bytes(32));
-
-		$this->db->insert('nf_newsletter_subscribers', [
-			'email'   => $email,
-			'token'   => $jeton,
-			'user_id' => $user_id ? (int) $user_id : NULL
-		]);
-
-		return ['statut' => 'nouveau', 'email' => $email, 'jeton' => $jeton];
+		return $existant ? ($existant['confirmed'] ? 'inscrit' : 'en_attente') : NULL;
 	}
 
 	/** Retire une inscription que le courriel de confirmation n'a pas atteinte : l'adresse pourra réessayer. */
@@ -160,24 +173,50 @@ class Newsletter extends Model
 		$result = ['campaigns' => 0, 'sent' => 0, 'failed' => 0];
 
 		// 1) Campagnes échues : scheduled → sending + construction de la file (atomique : seul le
-		//    1er passage qui réussit la transition construit la file, pas de doublon).
+		//    1er passage qui réussit la transition construit la file, pas de doublon). Les deux dans une
+		//    transaction : arrêtée au milieu de la file, la campagne partait à une partie des abonnés, ou
+		//    se disait envoyée à personne. Annulée, elle reste programmée : le prochain passage la reprend.
 		foreach ($this->db	->select('id')
 							->from('nf_newsletter_campaigns')
 							->where('status', 'scheduled')
 							->where('scheduled_at <=', $now)
 							->get() as $campaign_id)
 		{
-			$claimed = (int)$this->db	->where('id', (int)$campaign_id)
-										->where('status', 'scheduled')
-										->update('nf_newsletter_campaigns', ['status' => 'sending']);
+			$this->db->transaction();
 
-			if ($claimed > 0)
+			try
 			{
-				$this->_build_queue((int)$campaign_id);
+				$claimed = (int)$this->db	->where('id', (int)$campaign_id)
+											->where('status', 'scheduled')
+											->update('nf_newsletter_campaigns', ['status' => 'sending']);
+
+				if ($claimed > 0)
+				{
+					$this->_build_queue((int)$campaign_id);
+				}
+
+				$this->db->commit();
+			}
+			catch (Erreur_SQL)
+			{
+				// Déjà au journal ; les autres campagnes n'attendent pas celle-ci.
+				$this->db->rollback();
+			}
+			catch (\Throwable $e)
+			{
+				$this->db->rollback();
+				throw $e;
 			}
 		}
 
-		// 2) Envoi borné des destinataires en attente, toutes campagnes 'sending' confondues.
+		// 2) Envoi borné des destinataires en attente, toutes campagnes 'sending' confondues. Chacun se RÉSERVE avant l'envoi :
+		//    deux passages à la fois lisaient la même liste, et l'abonné recevait la lettre deux fois (audit du 2026-12-29).
+		//    Une réservation d'une heure est celle d'un passage interrompu : on ne sait pas si la lettre est partie, elle se
+		//    compte en échec plutôt que de risquer le doublon.
+		$this->db	->where('status', 'sending')
+					->where('sent_at <', date('Y-m-d H:i:s', time() - 3600))
+					->update('nf_newsletter_queue', ['status' => 'failed', 'sent_at' => NULL]);
+
 		foreach ($this->db	->select('q.id', 'q.email', 'q.token', 'c.subject', 'c.content')
 							->from('nf_newsletter_queue q')
 							->join('nf_newsletter_campaigns c', 'q.campaign_id = c.id', 'INNER')
@@ -187,6 +226,13 @@ class Newsletter extends Model
 							->limit($limit)
 							->get(FALSE) as $row)
 		{
+			if (!$this->db	->where('id', (int)$row['id'])
+							->where('status', 'pending')
+							->update('nf_newsletter_queue', ['status' => 'sending', 'sent_at' => date('Y-m-d H:i:s')]))
+			{
+				continue;
+			}
+
 			$ok = $this->_send_one($row);
 
 			$this->db	->where('id', (int)$row['id'])
@@ -206,7 +252,7 @@ class Newsletter extends Model
 		{
 			$pending = (int)$this->db	->from('nf_newsletter_queue')
 										->where('campaign_id', (int)$campaign_id)
-										->where('status', 'pending')
+										->where('status', ['pending', 'sending'])
 										->count();
 
 			if ($pending > 0)
@@ -238,7 +284,9 @@ class Newsletter extends Model
 					->where('status', 'scheduled')
 					->update('nf_newsletter_campaigns', ['scheduled_at' => date('Y-m-d H:i:s')]);
 
-		return $this->process_due();
+		// `reportee` : la base a refusé la file, la campagne reste programmée et partira au prochain passage. L'écran la
+		// disait envoyée à personne.
+		return $this->process_due() + ['reportee' => $this->db->select('status')->from('nf_newsletter_campaigns')->where('id', (int)$campaign_id)->row() === 'scheduled'];
 	}
 
 	/** Annule une campagne tant qu'elle n'a pas commencé à partir (status 'scheduled' uniquement). */

@@ -112,4 +112,6 @@ return [
 	'32795d48' => 'Entwurf',
 	'8fd9c7ef' => 'Speichern',
 	'ed1a0152' => 'Eine Neuigkeit in einer Kategorie, der ich folge',
+	'7f94752d' => 'Das Speichern ist fehlgeschlagen. Prüfe die Länge der Texte und versuche es noch einmal.',
+	'ed54616d' => 'Das Löschen ist fehlgeschlagen. Versuche es gleich noch einmal.',
 ];

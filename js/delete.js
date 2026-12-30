@@ -80,6 +80,13 @@ window.confirm_deletion = function(anchor){
 				if (alertBox){
 					alertBox.innerHTML = '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>' + data;
 				}
+				else {
+					// La fenêtre de confirmation n'est pas une alerte : la raison d'un refus ne s'affichait nulle part, et le
+					// bouton semblait mort (2026-12-29).
+					var body = anchor.closest('.modal-content');
+					body = body && body.querySelector('.modal-body');
+					if (body){ NF.setHtml(body, data); anchor.remove(); }
+				}
 			}
 		}
 	});

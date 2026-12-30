@@ -12,6 +12,7 @@ class Driver_Query
 {
 	public $driver;
 	public $bind = [];
+	public $sql;
 
 	public function __construct($driver, $request)
 	{
@@ -188,6 +189,11 @@ class Driver_Query
 				if (!empty($this->limit))
 				{
 					$this->sql .= ' LIMIT '.$this->limit;
+				}
+
+				if (!empty($this->for_update))
+				{
+					$this->sql .= ' FOR UPDATE';
 				}
 			}
 		}

@@ -208,4 +208,14 @@ if (!defined('NEOFRAG_HEADLESS'))
 	// regarde ? » (`$this->user()`, le forum en tête) écrivait un avertissement à chaque test, tout en
 	// passant (2026-10-03). Un utilisateur sans identifiant est un visiteur : `user()` rend NULL.
 	NeoFrag()->user = NeoFrag()->module('user')->model2('user');
+
+	// La langue, elle aussi choisie avec la session (Core\Config, « session_init ») : sans elle, un modèle qui écrit un texte
+	// traduit en base — le nom des rôles d'un collectif — appelait une méthode sur une chaîne vide.
+	foreach (NeoFrag()->model2('addon')->get('language') as $langue)
+	{
+		if ($langue->info()->name === 'fr')
+		{
+			NeoFrag()->config->lang = $langue;
+		}
+	}
 }

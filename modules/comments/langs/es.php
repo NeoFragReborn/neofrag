@@ -35,4 +35,5 @@ return [
 	'e16ce76b' => 'Comentario',
 	'472a9d35' => 'Un comentario sobre algo que he publicado o que sigo',
 	'219c2d4e' => 'Este comentario ha sido denunciado: no se puede eliminar hasta que la moderación lo haya revisado.',
+	'6addb62a' => 'No se ha podido guardar tu comentario: inténtalo de nuevo.',
 ];

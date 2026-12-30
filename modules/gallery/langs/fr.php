@@ -118,4 +118,7 @@ return [
 	'd9035f7e' => 'Mo',
 	'73ae9de7' => 'Retour à l\'album %s',
 	'8fd9c7ef' => 'Enregistrer',
+	'ed54616d' => 'La suppression a échoué. Réessaie dans un instant.',
+	'beea1ab4' => 'L\'image n\'a pas pu être enregistrée. Réessaie dans un instant.',
+	'f4c4b7ca' => 'Cette image est trop lourde : %s au plus.',
 ];

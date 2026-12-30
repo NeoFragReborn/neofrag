@@ -353,4 +353,6 @@ return [
 	'2b7e2332' => 'I accept the mediation',
 	'9886e305' => 'I decline',
 	'6b56cd18' => 'Issued on Discord, reported by the bot',
+	'53e0cb4b' => 'Saving failed: nothing has changed, try again.',
+	'7cfb3851' => 'The report itself could not be closed: close it by hand.',
 ];

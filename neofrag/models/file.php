@@ -44,15 +44,78 @@ class File extends Model2
 		return $filename;
 	}
 
-	static public function add($path, $name)
+	/** @var array<int, true> Les fichiers qu'un formulaire remplace ou retire, à effacer si l'enregistrement aboutit. */
+	static private array $_remplaces = [];
+
+	/** Ce fichier s'en ira avec la réponse, si rien n'est refusé d'ici là ; `$garder` : finalement, il reste. */
+	static public function remplacer(int $id, bool $garder = FALSE): void
 	{
-		return NeoFrag()->model2('file')
-						->set('name', $name)
-						->set('path', $path)
-						->create();
+		if ($garder)
+		{
+			unset(self::$_remplaces[$id]);
+		}
+		else if ($id > 0)
+		{
+			self::$_remplaces[$id] = TRUE;
+		}
 	}
 
-	static public function uploaded_file($files, $dir = NULL, $file_id = NULL, $var = NULL)
+	/**
+	 * La réponse part : ce que les formulaires ont remplacé s'efface. Détruite dès la lecture du formulaire, l'ancienne image
+	 * manquait quand la base refusait ensuite l'enregistrement, et l'écran disait que rien n'avait changé (2026-12-29).
+	 */
+	static public function effacer_remplaces(): void
+	{
+		$anciens          = array_keys(self::$_remplaces);
+		self::$_remplaces = [];
+
+		if ($anciens && !NeoFrag()->db->refus() && (int) http_response_code() < 400)
+		{
+			foreach ($anciens as $id)
+			{
+				NeoFrag()->model2('file', $id)->delete();
+			}
+		}
+	}
+
+	/** Le nom tel que la base le garde : cent caractères, l'extension comprise. */
+	static private function _nom(string $nom): string
+	{
+		if (mb_strlen($nom) <= 100)
+		{
+			return $nom;
+		}
+
+		$extension = mb_substr(pathinfo($nom, PATHINFO_EXTENSION), 0, 20);
+
+		return mb_substr($nom, 0, 100 - ($extension !== '' ? mb_strlen($extension) + 1 : 0)).($extension !== '' ? '.'.$extension : '');
+	}
+
+	/** Le fichier déjà sur le disque, noté en base. NULL si elle refuse : il repart, plus rien n'y mènerait. */
+	static public function add($path, $name)
+	{
+		$fichier = NULL;
+
+		// `finally` : dans une transaction, la base refuse par une exception.
+		try
+		{
+			$fichier = NeoFrag()->model2('file')
+								->set('name', self::_nom((string) $name))
+								->set('path', $path)
+								->create();
+		}
+		finally
+		{
+			if (!$fichier && is_file($path))
+			{
+				@unlink($path);
+			}
+		}
+
+		return $fichier;
+	}
+
+	static public function uploaded_file($files, $dir = NULL, $var = NULL)
 	{
 		// $var peut être l'index 0 d'un upload multiple ($_FILES[...]['name'][0]) : tester !== NULL plutôt
 		// que la véracité, sinon 0 (falsy) fait prendre le tableau entier au lieu de l'élément
@@ -90,19 +153,7 @@ class File extends Model2
 
 		if (move_uploaded_file($var !== NULL ? $files['tmp_name'][$var] : $files['tmp_name'], $filename))
 		{
-			if (($file = NeoFrag()->model2('file', $file_id)) && $file->id)
-			{
-				@unlink($file->path);
-
-				return $file->set('user', NeoFrag()->user)
-							->set('name', $var !== NULL ? $files['name'][$var] : $files['name'])
-							->set('path', $filename)
-							->update();
-			}
-			else
-			{
-				return static::add($filename, $var !== NULL ? $files['name'][$var] : $files['name']);
-			}
+			return static::add($filename, $orig_name);
 		}
 
 		return FALSE;
@@ -145,8 +196,25 @@ class File extends Model2
 			return TRUE;
 		}
 
-		@unlink($this->path);
+		// Le chemin se lit avant : la ligne effacée, le modèle est vide. Le fichier part APRÈS elle, et seulement si la
+		// transaction en cours se valide : effacé d'abord, il manquait à la pièce jointe que l'annulation remettait.
+		$chemin = (string) $this->path;
+		$id     = (int) $this->_id;
+		$efface = parent::delete();
 
-		return parent::delete();
+		// Refusée hors transaction, la suppression ne lève rien : la ligne est toujours là, et son fichier doit y rester.
+		if ($id && !\NeoFrag()->db->from('nf_file')->where('id', $id)->empty())
+		{
+			return $efface;
+		}
+
+		\NeoFrag()->db->apres_validation(static function () use ($chemin): void {
+			if ($chemin !== '' && is_file($chemin))
+			{
+				@unlink($chemin);
+			}
+		});
+
+		return $efface;
 	}
 }

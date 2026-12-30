@@ -176,8 +176,16 @@ encrypted and are never shown again.
 
 A **membership** paid on HelloAsso makes the site member with the same e-mail address a paying member, for the
 duration you set (Payments module). HelloAsso and PayPal donors do not appear on the campaign page — they did
-not consent to it —; Ko-fi and TipeeeStream donors who chose to, do. The total counts every donation. To try
+not consent to it —; Ko-fi and TipeeeStream donors who chose to, do. The total counts every donation
+made in the campaign's currency, and shows next to it what came in another one. To try
 without real money: the *sandbox* boxes for HelloAsso and PayPal.
+
+A donation **refunded** in full on HelloAsso or PayPal no longer counts. A donation deleted here does not come back, even
+if the service sends it again. Only HelloAsso orders placed since the service was linked count. A membership paid with an
+address that belongs to no member waits in *Monetization → Payments*, **“Payments to check”** card, where the
+administration picks the member. The same card shows Stripe payments that were refunded or disputed — the site takes
+nothing back on its own. The button that removes the days takes off what is left of the period this payment covered: a
+period already over removes nothing, and the member's other payments are untouched.
 
 ## Essential settings
 

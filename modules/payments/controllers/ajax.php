@@ -55,6 +55,15 @@ class Ajax extends Controller_Module
 			exit;
 		}
 
+		// Chaque clic ouvre une session chez Stripe : dix en dix minutes suffisent à qui hésite, et arrêtent un script.
+		$cle    = 'checkout:'.(int) $this->user->id;
+
+		if (!$this->rate_limit->check($cle)['allowed'] || $this->rate_limit->hit($cle, 11, 600, 600)['locked'])
+		{
+			echo json_encode(['ok' => FALSE, 'error' => 'limit']);
+			exit;
+		}
+
 		$url = $pay->create_checkout_session($pack, (int)$this->user->id);
 
 		if (!$url)

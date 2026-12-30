@@ -106,6 +106,7 @@ use NF\NeoFrag\Core;
  * @property mixed $nf_donations_helloasso_sandbox
  * @property mixed $nf_donations_helloasso_campaign
  * @property mixed $nf_donations_helloasso_days
+ * @property mixed $nf_donations_helloasso_since
  * @property mixed $nf_donations_tipeeestream_key
  * @property mixed $nf_donations_tipeeestream_campaign
  * @property mixed $nf_donations_tipeeestream_since
@@ -137,6 +138,10 @@ use NF\NeoFrag\Core;
  * `time` ou `datetime` par méthode magique, et le typer ferait surgir ces appels comme inconnus.
  * @property mixed $lang
  * @property mixed $langs
+ * @property mixed $pay_site_reperes
+ * @property mixed $pay_stripe_enabled
+ * @property mixed $pay_stripe_secret
+ * @property mixed $pay_stripe_webhook_secret
  */
 class Config extends Core
 {

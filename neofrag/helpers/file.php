@@ -215,82 +215,99 @@ function human_size($bytes, $decimals = 2, ?string $langue = NULL): string
 	return number_format($bytes / pow(1024, $factor), $factor ? (int) $decimals : 0, $langue === 'en' ? '.' : ',', '').' '.$unites[$factor];
 }
 
-function image_resize($filename, $width, $height = NULL)
+/**
+ * L'image décodée, redressée selon l'orientation que porte une photo de téléphone : réécrite, elle perd cette indication et
+ * s'affichait couchée. FALSE si elle ne se décode pas, ou si la mémoire n'y suffirait pas.
+ */
+function nf_image_ouvrir(string $filename, string $mime): \GdImage|false
 {
-	// Hébergement sans extension GD : ne pas appeler imagecreatetruecolor()… (Fatal). On garde
-	// l'image d'origine non redimensionnée (dégradé, mais pas de crash de l'upload).
-	if (!extension_loaded('gd'))
+	if (!\NF\NeoFrag\Libraries\Editeur_Images::memoire_suffisante($filename))
 	{
-		return $filename;
+		return FALSE;
 	}
 
-	$info = getimagesize($filename);
-	$w    = $info[0];
-	$h    = $info[1];
+	$image = match ($mime)
+	{
+		'image/png'  => @imagecreatefrompng($filename),
+		'image/jpeg' => @imagecreatefromjpeg($filename),
+		'image/gif'  => @imagecreatefromgif($filename),
+		default      => FALSE,
+	};
+
+	return $image && $mime === 'image/jpeg'
+		? \NF\NeoFrag\Libraries\Editeur_Images::redresser($image, \NF\NeoFrag\Libraries\Editeur_Images::orientation_jpeg($filename))
+		: $image;
+}
+
+/**
+ * Réduit une image sur place à `$width` de large (jamais d'agrandissement). FALSE si elle ne se lit pas ou ne s'écrit pas ;
+ * TRUE sinon, même laissée telle quelle (assez petite, autre format, hébergement sans GD).
+ */
+function image_resize(string $filename, int $width, ?int $height = NULL): bool
+{
+	if (!extension_loaded('gd'))
+	{
+		return TRUE;
+	}
+
+	if (!($info = @getimagesize($filename)))
+	{
+		return FALSE;
+	}
+
 	$type = $info[2];
 	$mime = $info['mime'];
 
-	if ($height === NULL)
+	if (!in_array($mime, ['image/png', 'image/jpeg', 'image/gif'], TRUE))
 	{
-		$height = ceil($h * $width / $w);
+		return TRUE;
 	}
 
-	if ($w <= $width && $h <= $height)
+	if ($info[0] <= $width && $info[1] <= ($height ?? $info[1]))
 	{
-		return;
+		return TRUE;
 	}
 
-	$resize = imagecreatetruecolor($width, $height);
+	if (!($image = nf_image_ouvrir($filename, $mime)))
+	{
+		return FALSE;
+	}
 
-	if ($mime == 'image/png')
-	{
-		$image = imagecreatefrompng($filename);
-	}
-	else if ($mime == 'image/jpeg')
-	{
-		$image = imagecreatefromjpeg($filename);
-	}
-	else if ($mime == 'image/gif')
-	{
-		$image = imagecreatefromgif($filename);
-	}
-	else
-	{
-		return;
-	}
+	$w = imagesx($image);
+	$h = imagesy($image);
+
+	// `ceil()` rend un flottant, que GD refuse sous `strict_types` : toute image plus large que la vignette échouait, et la
+	// galerie n'acceptait que les petites (audit du 2026-12-29).
+	$width    = min($width, $w);
+	$height ??= max(1, (int) ceil($h * $width / $w));
+	$resize   = imagecreatetruecolor($width, $height);
 
 	if ($type == IMAGETYPE_GIF || $type == IMAGETYPE_PNG)
 	{
 		$current_transparent = imagecolortransparent($image);
-		if ($current_transparent != -1)
+		if ($current_transparent != -1 && $current_transparent < max(1, imagecolorstotal($image)))
 		{
 			$transparent_color = imagecolorsforindex($image, $current_transparent);
 			$current_transparent = imagecolorallocate($resize, $transparent_color['red'], $transparent_color['green'], $transparent_color['blue']);
-			imagefill($resize, 0, 0, $current_transparent);
-			imagecolortransparent($resize, $current_transparent);
+			imagefill($resize, 0, 0, (int) $current_transparent);
+			imagecolortransparent($resize, (int) $current_transparent);
 		}
 		else if ($type == IMAGETYPE_PNG)
 		{
 			imagealphablending($resize, FALSE);
-			imagefill($resize, 0, 0, imagecolorallocatealpha($resize, 0, 0, 0, 127));
+			imagefill($resize, 0, 0, (int) imagecolorallocatealpha($resize, 0, 0, 0, 127));
 			imagesavealpha($resize, TRUE);
 		}
 	}
 
 	imagecopyresampled($resize, $image, 0, 0, 0, 0, $width, $height, $w, $h);
 
-	if ($mime == 'image/png')
+	return match ($mime)
 	{
-		imagepng($resize, $filename);
-	}
-	else if ($mime == 'image/jpeg')
-	{
-		imagejpeg($resize, $filename, 100);
-	}
-	else if ($mime == 'image/gif')
-	{
-		imagegif($resize, $filename);
-	}
+		'image/png'  => imagepng($resize, $filename),
+		'image/jpeg' => imagejpeg($resize, $filename, 92),
+		default      => imagegif($resize, $filename),
+	};
 }
 
 /**
@@ -327,15 +344,7 @@ function image_normalize($filename, $max_width, $max_height = NULL): bool
 	$h    = $info[1];
 	$mime = $info['mime'];
 
-	if ($mime == 'image/png')
-	{
-		$src = @imagecreatefrompng($filename);
-	}
-	else if ($mime == 'image/jpeg')
-	{
-		$src = @imagecreatefromjpeg($filename);
-	}
-	else if ($mime == 'image/gif')
+	if ($mime == 'image/gif')
 	{
 		// GIF animé : GD ne lit que la 1re frame → il APLATIRAIT l'animation. Imagick (si présent)
 		// redimensionne TOUTES les frames + ré-encode (= strip payload, comme GD). Sinon on préserve
@@ -373,17 +382,16 @@ function image_normalize($filename, $max_width, $max_height = NULL): bool
 			}
 		}
 
-		$src = @imagecreatefromgif($filename);
 	}
-	else
+
+	if (!($src = nf_image_ouvrir($filename, $mime)))
 	{
 		return FALSE;
 	}
 
-	if (!$src)
-	{
-		return FALSE;
-	}
+	// Redressée, une photo de téléphone échange sa largeur et sa hauteur.
+	$w = imagesx($src);
+	$h = imagesy($src);
 
 	$max_height = $max_height ?: $max_width;
 	$scale      = min($max_width / $w, $max_height / $h, 1); // jamais agrandir
@@ -465,9 +473,11 @@ function nf_log_rotate(string $fichier, int $max_octets): bool
  * interrompu). Un fichier de moins d'une heure n'en est pas encore un : il peut attendre le message qui le joindra.
  *
  * @param string $table la table des pièces jointes du module, qui vise `nf_file` par sa colonne `file_id`
+ * @param array<string, string> $ailleurs les autres tables qui rangent un fichier dans ce dossier, et leur colonne : l'image
+ *        d'une catégorie du forum passait pour orpheline, et s'effaçait avec les autres (audit du 2026-12-29)
  * @return list<array{file_id: ?int, path: string, name: string, size: int, date: int}>
  */
-function nf_fichiers_orphelins(string $dossier, string $table): array
+function nf_fichiers_orphelins(string $dossier, string $table, array $ailleurs = []): array
 {
 	$avant     = time() - 3600;
 	$orphelins = [];
@@ -477,6 +487,11 @@ function nf_fichiers_orphelins(string $dossier, string $table): array
 	foreach ((array) NeoFrag()->db->select('path')->from('nf_file')->where('path LIKE', $prefixe.'%')->get() as $chemin)
 	{
 		$connus[(string) $chemin] = TRUE;
+	}
+
+	foreach ($ailleurs as $autre => $colonne)
+	{
+		NeoFrag()->db->where('f.id NOT IN (SELECT '.$colonne.' FROM '.$autre.' WHERE '.$colonne.' IS NOT NULL)');
 	}
 
 	foreach ((array) NeoFrag()->db	->select('f.id', 'f.name', 'f.path', 'UNIX_TIMESTAMP(f.date) AS date')
@@ -508,8 +523,9 @@ function nf_fichiers_orphelins(string $dossier, string $table): array
  * y a dix minutes ne fait rien disparaître qui a été joint depuis. Rien sur une démonstration. Rend leur nombre.
  *
  * @param list<string> $chemins
+ * @param array<string, string> $ailleurs comme nf_fichiers_orphelins()
  */
-function nf_effacer_orphelins(string $dossier, string $table, array $chemins): int
+function nf_effacer_orphelins(string $dossier, string $table, array $chemins, array $ailleurs = []): int
 {
 	if (nf_demo())
 	{
@@ -519,7 +535,7 @@ function nf_effacer_orphelins(string $dossier, string $table, array $chemins): i
 	$voulus = array_flip(array_map('strval', $chemins));
 	$effaces = 0;
 
-	foreach (nf_fichiers_orphelins($dossier, $table) as $orphelin)
+	foreach (nf_fichiers_orphelins($dossier, $table, $ailleurs) as $orphelin)
 	{
 		if (!isset($voulus[$orphelin['path']]))
 		{

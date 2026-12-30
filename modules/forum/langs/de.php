@@ -320,4 +320,11 @@ return [
 	'496e4f81' => 'Du schreibst zu schnell im Forum. Versuche es in %d Minute(n) erneut.',
 	'cdebc8c0' => 'Dieser Titel ist zu lang: Kürze ihn.',
 	'3a611ada' => 'Nichts wurde veröffentlicht: Die Website konnte deine Nachricht nicht speichern. Dein Text bleibt erhalten, versuche es erneut.',
+	'4eef0c03' => '%d Anhang/Anhänge konnten nicht gelöscht werden.',
+	'88100a5a' => '%d Nachricht(en) wiederhergestellt',
+	'99b5aa49' => '%d Nachricht(en) endgültig gelöscht',
+	'6869768f' => '%d Nachricht(en) unverändert: Sie sind nicht mehr im Papierkorb, sie eröffnen ein Thema, oder die Datenbank hat den Schreibvorgang abgelehnt.',
+	'fe2c9eb3' => 'Nichts wurde gespeichert: Die Datenbank hat den Schreibvorgang abgelehnt.',
+	'9435be6c' => 'Nichts wurde gelöscht: Die Datenbank hat den Schreibvorgang abgelehnt.',
+	'd6c758a8' => 'Dieser Text ist zu lang: Er muss gekürzt werden.',
 ];

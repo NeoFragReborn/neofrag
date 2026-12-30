@@ -34,8 +34,8 @@ class Partners extends Model
 	{
 		$partner_id = $this->db->insert('nf_partners', [
 			'name'       => url_title($title),
-			'logo_light' => $logo_light,
-			'logo_dark'  => $logo_dark,
+			'logo_light' => $logo_light ?: NULL,
+			'logo_dark'  => $logo_dark ?: NULL,
 			'website'    => $website,
 			'facebook'   => $facebook,
 			'twitter'    => $twitter,
@@ -55,8 +55,8 @@ class Partners extends Model
 		$this->db	->where('partner_id', $partner_id)
 					->update('nf_partners', [
 						'name'       => url_title($title),
-						'logo_light' => $logo_light,
-						'logo_dark'  => $logo_dark,
+						'logo_light' => $logo_light ?: NULL,
+						'logo_dark'  => $logo_dark ?: NULL,
 						'website'    => $website,
 						'facebook'   => $facebook,
 						'twitter'    => $twitter,

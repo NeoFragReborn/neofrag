@@ -105,6 +105,11 @@ class Network extends Library
 			'callback' => function($ch) use ($file, $callback){
 				$f = fopen($file, 'w+b');
 
+				// Un gros fichier prend le temps qu'il lui faut, tant qu'il arrive : moins de 1 Ko par seconde pendant trente
+				// secondes, et le téléchargement s'arrête.
+				curl_setopt($ch, CURLOPT_LOW_SPEED_LIMIT, 1024);
+				curl_setopt($ch, CURLOPT_LOW_SPEED_TIME, 30);
+
 				curl_setopt($ch, CURLOPT_WRITEFUNCTION, function($ch, $data) use ($f, $callback){
 					$bytes = fwrite($f, $data);
 
@@ -202,6 +207,10 @@ class Network extends Library
 		if (!empty($args['return']))
 		{
 			curl_setopt($ch, CURLOPT_RETURNTRANSFER, TRUE);
+
+			// Le délai de connexion ne borne pas la RÉPONSE : un service qui acceptait la connexion puis se taisait gardait la
+			// page en attente sans fin, et avec elle un processus du serveur (audit du 2026-12-29).
+			curl_setopt($ch, CURLOPT_TIMEOUT, max(10, (int) $this->_timeout));
 
 			$result = curl_exec($ch);
 

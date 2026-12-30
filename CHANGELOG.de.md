@@ -13,6 +13,70 @@ Michaël BILCOT und Jérémy VALENTIN — ein Open-Source-Projekt unter der Lize
 
 ---
 
+## [1.2.59] — 2026-12-30
+
+### Sicherheit
+
+- **Stripe-Zahlungen**: Eine Zahlung und das, was sie gewährt, werden zusammen gespeichert oder gar nicht. Zwei gleichzeitig
+  eintreffende Benachrichtigungen konnten doppelt gutschreiben; eine von der Datenbank abgelehnte Gutschrift ging verloren,
+  weil Stripe bereits „ok“ erhalten hatte.
+- **Ein Stripe-Konto für zwei Websites**: Jede Zahlung schrieb auch dem Mitglied mit derselben Nummer auf der anderen Website
+  gut. Sie trägt nun die Adresse der Website, die sie eröffnet hat.
+- **HelloAsso**: Die Nummer einer alten Bestellung, erneut an die Website gesendet, gewährte eine neue Mitgliedschaft. Es zählen
+  nur Bestellungen seit der Verknüpfung des Dienstes.
+- **Spendenbenachrichtigungen**: Ihre Zahl ist pro Netzwerk begrenzt, wenn sie nichts bringen, ebenso erfundene
+  Captcha-Antworten, Rückläufe eines Anmeldedienstes und die Bildweiterleitung.
+- **Punkte**: Eine Reaktion zahlt nur einmal und nie auf eigene Inhalte; der Tagesbonus lässt sich nicht mehr zwanzigmal
+  einstreichen, indem man zwanzig Seiten zugleich öffnet; ein Artikel „einer pro Mitglied“ lässt sich nicht mehr doppelt
+  kaufen.
+
+### Hinzugefügt
+
+- **Zu prüfende Zahlungen** unter *Monetarisierung → Zahlungen*: Eine Zahlung ohne passendes Mitglied wird mit zwei Klicks
+  zugeordnet; eine erstattete oder angefochtene Zahlung wird dort gemeldet, und der Rest der bezahlten Tage lässt sich mit
+  einer Schaltfläche abziehen, nur einmal und ohne die anderen Zahlungen des Mitglieds zu berühren. Nichts wird automatisch
+  zurückgenommen. Bei gewonnener Anfechtung kommen die abgezogenen Tage mit Ihrer Zustimmung zurück.
+  Um diese Hinweise zu erhalten, fügen Sie in Stripe die Ereignisse `charge.refunded`,
+  `charge.dispute.created` und `charge.dispute.closed` zu Ihrem Webhook hinzu.
+
+### Behoben
+
+- **Eine von der Datenbank abgelehnte Speicherung wird nicht mehr als erfolgreich gemeldet** und hinterlässt nichts Halbfertiges
+  mehr: News, Blog, Wiki, Umfragen, Forum, Nachrichten, Bewerbungen, Shop, Termine, Galerie, Papierkorb, Gruppenrechte,
+  Zwei-Faktor-Authentifizierung, Kontolöschung. Der Bildschirm sagt es und behält die Eingabe.
+- **Stripe ohne Webhook-Geheimnis**: Die Website kassierte und schrieb nichts gut. Der Verkauf bleibt geschlossen, solange es
+  fehlt, und die Verwaltung sagt es. Ein leeres Paket oder eines unter 0,50 lässt sich nicht mehr speichern.
+- **Adresse der Benachrichtigungen** (Stripe, Ko-fi, HelloAsso): Ohne Sprache angezeigt, bleibt sie gültig, wenn die Website ihre
+  Sprache wechselt. Sie antwortet auch während einer Wartung.
+- **Spenden**: Die Summe einer Kampagne mischt keine Währungen mehr; eine an die Zweitadresse des Kontos gesendete
+  PayPal-Spende zählt und behält die Akzente des Spenders; eine erstattete Spende zählt nicht mehr, eine später bezahlte
+  HelloAsso-Bestellung zählt; eine gelöschte Spende kommt nicht zurück; eine korrigierte Spende wird nicht mehr doppelt
+  gezählt; Beträge mit Cent werden gespeichert; die PayPal-Schaltfläche des Widgets erfasst ihre Spenden wie die der Seite.
+- **Termine**: „Auf alle Termine der Serie anwenden“ speicherte nichts mehr und meldete die Serie doch als aktualisiert; das Löschen
+  eines Termins löschte das Bild aller anderen.
+- **Das Bild** einer Auszeichnung zu entfernen, löschte die Auszeichnung. Bei einem Album, einem Termin, einem Team, einem Spiel
+  oder einem Partner ging die ganze Änderung verloren, obwohl sie als gespeichert gemeldet wurde.
+- **Ein ersetztes Bild** — Avatar, Logo, Banner, Illustration — wird erst gelöscht, wenn das neue gespeichert ist; bei einer
+  Ablehnung war es verloren. Ein für eine Folie der Diashow hochgeladenes Bild wurde ignoriert.
+- **Texte mit Umlauten und Akzenten**: Ein Titel oder Name wurde lange vor seiner Grenze abgelehnt, da jedes „é“ als acht Zeichen
+  zählte. Ein zu langes Profil sagt es nun unter dem Feld, statt „Profil aktualisiert“ zu melden.
+- **Abgelehnter Anhang** in den Nachrichten: Der Bildschirm nennt den Grund und sendet keine leere Nachricht „[Anhang]“ mehr.
+- **Eine Kategorie** in Galerie, News oder Forum, ein Team, ein Spiel oder einen Ereignistyp löschen oder einen Artikel
+  endgültig entfernen: Verwaiste Dateien und Kommentare bleiben nicht mehr zurück.
+- **Mehrere News oder Artikel auf einmal „Veröffentlichen“** ließ sie als Entwurf stehen.
+- **Newsletter**: Zwei gleichzeitige Läufe der geplanten Aufgabe versenden den Brief nicht mehr doppelt.
+- **Ein externer Dienst, der nicht antwortet** (soziales Netzwerk, Nameserver, Steam-Gruppe), hält die Seite nicht mehr auf.
+- **Bestätigungsfenster beim Löschen**: Der Grund einer Ablehnung wird dort angezeigt; die Schaltfläche wirkte tot.
+- **Mehrere Bilder in ein Album hochladen**: Ein abgelehntes Bild verschwand wie die anderen, ohne ein Wort. Es bleibt jetzt mit
+  dem Grund stehen, und ein zu langer Dateiname wird gekürzt.
+- **Benutzernamen mit Akzenten**: Wer sich über Discord mit einem solchen Namen registriert hatte, konnte sich nicht mit dem
+  Benutzernamen anmelden, und ein Kollektiv fand „Zoé“ nicht.
+- **Verwaiste Forenanhänge**: Das Bild einer genutzten Kategorie stand in der Liste und wurde mit den anderen gelöscht.
+- **Galerie**: Kein Bild über 300 Pixel Breite kam durch, auch keine Fotos. Ein abgeschnittenes oder zu großes Bild wird mit dem
+  Grund abgelehnt, und ein Handyfoto liegt nicht mehr auf der Seite.
+- **Erwähnungen im Forum**: „@“ im Editor schlägt Mitglieder vor; die Liste öffnete sich nie. „@Zoé“ meint wirklich Zoé, und ein
+  Name mit Leerzeichen steht in Anführungszeichen.
+
 ## [1.2.58] — 2026-12-29
 
 ### Sicherheit

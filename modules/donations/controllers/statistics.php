@@ -16,7 +16,7 @@ class Statistics extends Controller_Module
 			'donations' => [
 				'title' => $this->lang('Dons'),
 				'data'  => function(){
-					$this->db->from('nf_donations');
+					$this->db->from('nf_donations')->where('status <>', 'deleted');
 
 					return 'created_at';
 				}

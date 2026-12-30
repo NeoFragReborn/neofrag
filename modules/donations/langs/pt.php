@@ -109,4 +109,7 @@ return [
 	'0ada9ed9' => 'Serviços ligados',
 	'fa2a1125' => 'Um donativo feito num destes serviços regista-se sozinho na campanha escolhida, uma só vez. Os doadores não aparecem publicamente, exceto os do Ko-fi e do TipeeeStream que o quiseram; o total conta todos os donativos.',
 	'3d5eef0c' => 'Campanhas de donativos com objetivo, barra de progresso e lista de doadores. Os donativos feitos por PayPal, Ko-fi, HelloAsso ou TipeeeStream registam-se sozinhos.',
+	'a3c8bf58' => 'Uma doação feita num destes serviços regista-se sozinha na campanha escolhida, uma única vez. Os doadores não aparecem publicamente, exceto os do Ko-fi e do TipeeeStream que o quiseram; o total conta todas as doações na moeda da campanha e mostra as outras ao lado.',
+	'4c10c061' => 'Para que as suas doações se registem sozinhas, define no PayPal o endereço de notificação (IPN) %s e preenche também o e-mail PayPal acima.',
+	'91c66ef4' => 'Um montante acima de zero.',
 ];

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\User\Controllers;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Index extends Controller_Module
@@ -284,7 +285,7 @@ class Index extends Controller_Module
 		// L'avatar et la couverture sont des fichiers : leur adresse, pas leur numéro.
 		foreach (['avatar', 'cover'] as $image)
 		{
-			$chemin = !empty($profil[$image]) ? (string) $this->db->select('path')->from('nf_file')->where('id', (int) $profil[$image])->row() : '';
+			$chemin = !empty($profil[$image]) ? (string) ($this->db->select('path')->from('nf_file')->where('id', (int) $profil[$image])->row() ?: '') : '';
 			$profil[$image] = $chemin !== '' ? url($chemin) : NULL;
 		}
 
@@ -498,12 +499,26 @@ class Index extends Controller_Module
 				$user_id  = (int) $this->user->id;
 				$username = (string) $this->user->username;
 
-				$this->_effacer_compte($user_id);
+				try
+				{
+					$this->_effacer_compte($user_id);
+					$efface = TRUE;
+				}
+				catch (Erreur_SQL $e)
+				{
+					$efface = FALSE;
+				}
 
-				(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('user.account_deleted', ['user_id' => $user_id, 'username' => $username]);
+				if ($efface)
+				{
+					(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('user.account_deleted', ['user_id' => $user_id, 'username' => $username]);
 
-				notify($this->lang('Ton compte a été supprimé. À bientôt !'));
-				redirect('//');
+					notify($this->lang('Ton compte a été supprimé. À bientôt !'));
+					redirect('//');
+				}
+
+				// Rien n'est effacé : le compte est resté entier, et le membre peut recommencer.
+				$this->form()->error($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'));
 			}
 		}
 
@@ -593,13 +608,41 @@ class Index extends Controller_Module
 			}
 			else
 			{
-				$codes = $totp->generate_recovery_codes(10);
+				$codes  = $totp->generate_recovery_codes(10);
+				$secret = $this->crypt->encrypt_secret($pending_secret);
 
-				$this->user	->set('totp_secret', $this->crypt->encrypt_secret($pending_secret))
-							->set('totp_enabled', 1)
-							->update();
+				// L'activation et les dix codes ensemble : sans les codes, le membre imprimait ceux que la base n'avait pas, et
+				// un téléphone perdu lui fermait son compte (audit du 2026-12-29).
+				$this->db->transaction();
 
-				$totp->store_recovery_codes($this->user->id, $codes['hashed']);
+				try
+				{
+					$this->user	->set('totp_secret', $secret)
+								->set('totp_enabled', 1)
+								->update();
+
+					$totp->store_recovery_codes($this->user->id, $codes['hashed']);
+					$this->db->commit();
+					$active = TRUE;
+				}
+				catch (Erreur_SQL $e)
+				{
+					$this->db->rollback();
+					$active = FALSE;
+				}
+				catch (\Throwable $e)
+				{
+					$this->db->rollback();
+
+					throw $e;
+				}
+
+				// Une page neuve : le membre en mémoire se croit encore protégé. Le QR code déjà scanné reste valable.
+				if (!$active)
+				{
+					notify($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'), 'danger');
+					redirect('user/security/setup');
+				}
 
 				$this->session->destroy('totp_setup', 'secret');
 				$this->session->destroy('totp_setup', 'expires');
@@ -692,12 +735,37 @@ class Index extends Controller_Module
 			}
 			else
 			{
-				$this->user	->set('totp_secret', NULL)
-							->set('totp_enabled', 0)
-							->update();
+				$this->db->transaction();
 
-				$this->db	->where('user_id', $this->user->id)
-							->delete('nf_user_totp_recovery');
+				try
+				{
+					$this->user	->set('totp_secret', NULL)
+								->set('totp_enabled', 0)
+								->update();
+
+					$this->db	->where('user_id', $this->user->id)
+								->delete('nf_user_totp_recovery');
+
+					$this->db->commit();
+					$coupe = TRUE;
+				}
+				catch (Erreur_SQL $e)
+				{
+					$this->db->rollback();
+					$coupe = FALSE;
+				}
+				catch (\Throwable $e)
+				{
+					$this->db->rollback();
+
+					throw $e;
+				}
+
+				if (!$coupe)
+				{
+					notify($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'), 'danger');
+					redirect('user/security/disable');
+				}
 
 				(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('totp.disabled');
 
@@ -867,19 +935,10 @@ class Index extends Controller_Module
 	private function _formulaire_compte(bool $sans_mot_de_passe)
 	{
 		return $this	->form2($sans_mot_de_passe ? 'username new_password email' : 'username current_password new_password email', $this->user)
-						->success(function($user){
-							if ($user->password_new)
-							{
-								$user->set_password($user->password_new);
-							}
-							else
-							{
-								$user->reset('password');
-							}
-
+						->success(function($user, $form){
 							// Une nouvelle adresse ne s'enregistre pas d'emblée : elle attend le clic sur le lien qu'on lui
 							// envoie (User::demander_adresse(), 2026-10-09). Le compte garde l'ancienne jusque-là.
-							$ancienne = (string) $this->db->select('email')->from('nf_user')->where('id', (int) $user->id)->row();
+							$ancienne = (string) ($this->db->select('email')->from('nf_user')->where('id', (int) $user->id)->row() ?: '');
 							$nouvelle = trim((string) $user->email);
 							$module   = $this->module('user');
 
@@ -892,7 +951,36 @@ class Index extends Controller_Module
 								$module = NULL;
 							}
 
-							$user->update();
+							// Le mot de passe ferme les autres sessions et les liens en attente : avec lui, ou pas du tout.
+							$this->db->transaction();
+
+							try
+							{
+								if ($user->password_new)
+								{
+									$user->set_password($user->password_new);
+								}
+								else
+								{
+									$user->reset('password');
+								}
+
+								$user->update();
+								$this->db->commit();
+							}
+							catch (Erreur_SQL $e)
+							{
+								$this->db->rollback();
+								$form->error($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'));
+
+								return;
+							}
+							catch (\Throwable $e)
+							{
+								$this->db->rollback();
+
+								throw $e;
+							}
 
 							if (!$module)
 							{
@@ -1043,11 +1131,25 @@ class Index extends Controller_Module
 			{
 				/** @var \NF\Modules\User\Models\Fields $fields */
 				$fields = $this->model('fields');
-				$fields->set_values((int) $this->user->id, $saisies);
 
-				notify($this->lang('Profil modifié'));
+				try
+				{
+					$fields->set_values((int) $this->user->id, $saisies);
+					$ecrit = TRUE;
+				}
+				catch (Erreur_SQL $e)
+				{
+					$ecrit = FALSE;
+				}
 
-				refresh();
+				if ($ecrit)
+				{
+					notify($this->lang('Profil modifié'));
+
+					refresh();
+				}
+
+				$this->form()->error($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'));
 			}
 		}
 
@@ -1225,6 +1327,17 @@ class Index extends Controller_Module
 
 		if ($callback = $authenticator->data($params))
 		{
+			// Chaque retour fait partir une requête vers le service. Vingt par dix minutes et par réseau : appelée en boucle avec
+			// un code inventé, cette adresse faisait limiter le site par Discord, GitHub ou Google, et plus personne ne se
+			// connectait par lui (audit du 2026-12-29).
+			$essais = $this->rate_limit->hit('auth:ip:'.\NF\NeoFrag\Libraries\Rate_Limit::bloc_ip(), 21, 600, 600);
+
+			if ($essais['locked'])
+			{
+				notify($this->lang('Trop de tentatives. Réessayez dans %d minute(s).', (int) ceil($essais['retry_after'] / 60)), 'danger');
+				redirect($this->user() ? 'user/auth' : '');
+			}
+
 			// Un retour que le service refuse — code périmé, état qui ne correspond pas (page rechargée, lien forgé), service
 			// injoignable — se dit au membre, au lieu d'une page d'erreur (2026-10-09). Le détail part au journal.
 			try
@@ -1235,6 +1348,12 @@ class Index extends Controller_Module
 			{
 				$identite = NULL;
 				error_log('[auth] '.$name.' : '.$e->getMessage());
+			}
+			finally
+			{
+				// L'état ne sert qu'une fois : la bibliothèque le compare et le garde, le même retour se rejouait donc sans fin.
+				// Après l'appel, qui en a besoin.
+				$this->session->destroy('SocialConnect', 'oauth2_state');
 			}
 
 			if ($identite === NULL)
@@ -1315,12 +1434,19 @@ class Index extends Controller_Module
 					redirect('user/auth');
 				}
 
-				$auth	->set('user',          $this->user)
-						->set('authenticator', $authenticator->__addon)
-						->set('key',           $data['id'])
-						->set_if($data['username'], 'username', $data['username'])
-						->set_if($data['avatar'],   'avatar',   $data['avatar'])
-						->create();
+				$lie = $auth->set('user',          $this->user)
+							->set('authenticator', $authenticator->__addon)
+							->set('key',           $data['id'])
+							->set_if($data['username'], 'username', $data['username'])
+							->set_if($data['avatar'],   'avatar',   $data['avatar'])
+							->create();
+
+				// Refusé par la base, le compte n'est pas lié : ni l'événement pour le bot, ni l'annonce.
+				if (!$lie)
+				{
+					notify($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'), 'danger');
+					redirect('user/auth');
+				}
 
 				$this->_compte_externe_change('linked', (string) $authenticator->info()->name, (int) $this->user->id, (string) $data['id']);
 
@@ -1588,25 +1714,47 @@ class Index extends Controller_Module
 		$base = mb_substr(trim((string) preg_replace('/[^\p{L}\p{N}_.\-]+/u', '', (string) $data['username'])), 0, 90) ?: 'membre';
 		$nom  = $base;
 
-		for ($n = 2; !$this->db->from('nf_user')->where('username', $nom)->where('deleted', FALSE)->empty(); $n++)
+		for ($n = 2; !$this->db->from('nf_user')->where('username', nf_ecritures($nom))->where('deleted', FALSE)->empty(); $n++)
 		{
 			$nom = $base.$n;
 		}
 
-		$user = $this->model2('user')
-					->set('username', $nom)
-					->set('email', '')
-					->set('password', '')
-					->set('salt', '')
-					->create();
+		// Le compte et son lien ensemble : sans le lien, un compte sans adresse ni mot de passe ne s'ouvre plus jamais, et
+		// sans le compte, la connexion et l'annonce partaient pour un membre inexistant (audit du 2026-12-29).
+		$this->db->transaction();
 
-		$this->model2('auth')
-			->set('user',          $user)
-			->set('authenticator', $authenticator->__addon)
-			->set('key',           $data['id'])
-			->set_if($data['username'], 'username', $data['username'])
-			->set_if($data['avatar'],   'avatar',   $data['avatar'])
-			->create();
+		try
+		{
+			$user = $this->model2('user')
+						->set('username', $nom)
+						->set('email', '')
+						->set('password', '')
+						->set('salt', '')
+						->create();
+
+			$this->model2('auth')
+				->set('user',          $user)
+				->set('authenticator', $authenticator->__addon)
+				->set('key',           $data['id'])
+				->set_if($data['username'], 'username', $data['username'])
+				->set_if($data['avatar'],   'avatar',   $data['avatar'])
+				->create();
+
+			$this->db->commit();
+		}
+		catch (Erreur_SQL $e)
+		{
+			$this->db->rollback();
+			notify($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'), 'danger');
+
+			return;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			throw $e;
+		}
 
 		$this->_compte_externe_change('linked', (string) $authenticator->info()->name, (int) $user->id, (string) $data['id']);
 
@@ -1696,9 +1844,15 @@ class Index extends Controller_Module
 			redirect('user/auth');
 		}
 
-		$cle = (string) $this->db->select('key')->from('nf_user_auth')->where('id', (int) $lien['id'])->row();
+		$cle = (string) ($this->db->select('key')->from('nf_user_auth')->where('id', (int) $lien['id'])->row() ?: '');
 
-		$this->db->where('id', (int) $lien['id'])->where('user_id', (int) $this->user->id)->delete('nf_user_auth');
+		if (!$this->db->where('id', (int) $lien['id'])->where('user_id', (int) $this->user->id)->delete('nf_user_auth'))
+		{
+			// Toujours lié : ni le bot, ni le journal ne doivent croire le contraire.
+			notify($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'), 'danger');
+			redirect('user/auth');
+		}
+
 		$this->_compte_externe_change('unlinked', (string) $lien['name'], (int) $this->user->id, $cle);
 
 		(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('user.auth.unlinked', ['details' => (string) $lien['name']]);
@@ -1758,27 +1912,56 @@ class Index extends Controller_Module
 		$user_id = (int) $ligne['user_id'];
 		$email   = (string) $ligne['email'];
 
-		$this->db->where('user_id', $user_id)->delete('nf_user_email_change');
-
 		$compte = $this->db->select('username', 'email')->from('nf_user')->where('id', $user_id)->where('deleted', FALSE)->row(FALSE);
+
+		$prise  = $compte && \NF\Modules\User\User::adresse_prise($email, $user_id);
+		$change = FALSE;
+
+		// Le lien ne sert qu'une fois, mais il ne se perd pas : si la nouvelle adresse n'a pas pu s'écrire, il vaut encore.
+		$this->db->transaction();
+
+		try
+		{
+			$this->db->where('user_id', $user_id)->delete('nf_user_email_change');
+
+			if ($compte && !$prise)
+			{
+				$this->db->where('id', $user_id)->update('nf_user', ['email' => $email]);
+				$this->db->where('user_id', $user_id)->delete('nf_user_token');
+			}
+
+			$this->db->commit();
+			$change = $compte && !$prise;
+		}
+		catch (Erreur_SQL $e)
+		{
+			$this->db->rollback();
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			throw $e;
+		}
 
 		if (!$compte)
 		{
 			redirect();
 		}
 
-		if (\NF\Modules\User\User::adresse_prise($email, $user_id))
+		if ($prise)
 		{
 			notify($this->lang('Cette adresse est déjà utilisée par un autre compte : ton adresse ne change pas.'), 'danger');
 		}
-		else
+		else if ($change)
 		{
-			$this->db->where('id', $user_id)->update('nf_user', ['email' => $email]);
-			$this->db->where('user_id', $user_id)->delete('nf_user_token');
-
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('user.email_changed', ['user_id' => $user_id, 'username' => (string) $compte['username']]);
 
 			notify($this->lang('Ton adresse e-mail est maintenant %s.', nf_texte($email)));
+		}
+		else
+		{
+			notify($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'), 'danger');
 		}
 
 		redirect((int) $this->user->id === $user_id ? 'user/account' : '');

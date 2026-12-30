@@ -109,4 +109,7 @@ return [
 	'0ada9ed9' => 'Linked services',
 	'fa2a1125' => 'A donation made on one of these services is recorded automatically in the chosen campaign, only once. Donors do not appear publicly, except those on Ko-fi and TipeeeStream who chose to; the total counts every donation.',
 	'3d5eef0c' => 'Donation campaigns with a goal, a progress bar and a donor list. Donations made through PayPal, Ko-fi, HelloAsso or TipeeeStream are recorded automatically.',
+	'a3c8bf58' => 'A donation made on one of these services is recorded automatically in the chosen campaign, only once. Donors do not appear publicly there, except those from Ko-fi and TipeeeStream who chose to; the total counts every donation in the campaign\'s currency, and shows the others next to it.',
+	'4c10c061' => 'For its donations to be recorded automatically, set the notification address (IPN) %s in PayPal, and fill in the PayPal e-mail above too.',
+	'91c66ef4' => 'An amount above zero.',
 ];

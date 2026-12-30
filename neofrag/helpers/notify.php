@@ -7,6 +7,21 @@ declare(strict_types=1);
 
 function notify($message, $type = 'success'): void
 {
+	// La base a refusé une écriture que personne n'a lue : la réussite serait fausse (cf. Db::refus()). Dit une fois.
+	if ((!is_color($type) || $type === 'success') && NeoFrag()->db->refus())
+	{
+		static $dit = FALSE;
+
+		if ($dit)
+		{
+			return;
+		}
+
+		$dit     = TRUE;
+		$type    = 'danger';
+		$message = NeoFrag()->lang('Tout n’a pas été enregistré : la base de données a refusé une écriture. Vérifie ta saisie, puis réessaie.');
+	}
+
 	NeoFrag()->session->append('notifications', [
 		'message' => (string)$message,
 		'type'    => is_color($type) ? $type : 'success'

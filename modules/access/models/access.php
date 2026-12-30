@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Access\Models;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Model;
 
 class Access extends Model
@@ -30,32 +31,38 @@ class Access extends Model
 	 * @param int    $scope_id    0 = global
 	 * @param string $value       'allow' | 'never' | 'default'
 	 */
-	public function set_permission($role_id, $permission, $scope_id, $value)
+	public function set_permission($role_id, $permission, $scope_id, $value): bool
 	{
 		$role_id = (int)$role_id;
 		$scope_id = (int)$scope_id;
 
 		if (!in_array($value, ['allow','never','default'], TRUE))
 		{
-			return $this;
+			return FALSE;
 		}
 
 		// 'default' = absence d'override → DELETE row
 		if ($value === 'default')
 		{
-			$this->db	->where('role_id',    $role_id)
-						->where('permission', $permission)
-						->where('scope_id',   $scope_id)
-						->delete('nf_role_permissions');
+			$ecrit = $this->db	->where('role_id',    $role_id)
+								->where('permission', $permission)
+								->where('scope_id',   $scope_id)
+								->delete('nf_role_permissions');
 		}
 		else
 		{
-			$this->db->replace('nf_role_permissions', [
+			$ecrit = $this->db->replace('nf_role_permissions', [
 				'role_id'    => $role_id,
 				'permission' => $permission,
 				'scope_id'   => $scope_id,
 				'authorized' => $value
 			]);
+		}
+
+		// Un « jamais » que la base refuse ne se dit pas posé.
+		if ($ecrit === NULL)
+		{
+			return FALSE;
 		}
 
 		// Invalider cache + reload
@@ -72,7 +79,7 @@ class Access extends Model
 			]);
 		}
 
-		return $this;
+		return TRUE;
 	}
 
 	// ================================================================
@@ -248,16 +255,24 @@ class Access extends Model
 			'order'          => $opts['order']          ?? 50
 		]);
 
-		NeoFrag()->access->reload();
-
-		if (NeoFrag()->events ?? NULL)
+		if (!$role_id)
 		{
-			NeoFrag()->events->fire('permissions.role.created', [
-				'role_id' => $role_id,
-				'name'    => $name,
-				'title'   => $title
-			]);
+			return FALSE;
 		}
+
+		// Une fois le rôle validé : clone_role() le crée dans sa transaction, et un rôle annulé ne se charge ni ne s'annonce.
+		$this->db->apres_validation(static function () use ($role_id, $name, $title): void {
+			NeoFrag()->access->reload();
+
+			if (NeoFrag()->events ?? NULL)
+			{
+				NeoFrag()->events->fire('permissions.role.created', [
+					'role_id' => $role_id,
+					'name'    => $name,
+					'title'   => $title
+				]);
+			}
+		});
 
 		return $role_id;
 	}
@@ -279,8 +294,12 @@ class Access extends Model
 			return FALSE;
 		}
 
-		$this->db	->where('role_id', $role_id)
-					->update('nf_roles', $set);
+		// Refusé par la base (un titre trop long) : NULL, à ne pas confondre avec 0, « rien n'a changé ».
+		if ($this->db	->where('role_id', $role_id)
+						->update('nf_roles', $set) === NULL)
+		{
+			return FALSE;
+		}
 
 		NeoFrag()->access->reload();
 
@@ -305,8 +324,11 @@ class Access extends Model
 		$name = $row['name'];
 
 		// CASCADE prévu par les FK : supprime aussi nf_role_permissions, nf_users_roles, nf_groups_roles
-		$this->db	->where('role_id', $role_id)
-					->delete('nf_roles');
+		if ($this->db	->where('role_id', $role_id)
+						->delete('nf_roles') === NULL)
+		{
+			return FALSE;
+		}
 
 		NeoFrag()->access->reload();
 
@@ -331,24 +353,43 @@ class Access extends Model
 			return FALSE;
 		}
 
-		$new_id = $this->add_role($new_name, $new_title, [
-			'color'          => $source['color'],
-			'icon'           => $source['icon'],
-			'parent_role_id' => $source['parent_role_id']
-		]);
+		// Le rôle et tous ses droits, ou rien : un « jamais » refusé par la base donnait une copie plus permissive que
+		// l'original, sans le dire (audit du 2026-12-29).
+		$this->db->transaction();
 
-		// Copy permissions
-		foreach ($this->db->select('permission', 'scope_id', 'authorized')->from('nf_role_permissions')->where('role_id', $source_role_id)->get(FALSE) as $rp)
+		try
 		{
-			$this->db->insert('nf_role_permissions', [
-				'role_id'    => $new_id,
-				'permission' => $rp['permission'],
-				'scope_id'   => (int)$rp['scope_id'],
-				'authorized' => $rp['authorized']
+			$new_id = $this->add_role($new_name, $new_title, [
+				'color'          => $source['color'],
+				'icon'           => $source['icon'],
+				'parent_role_id' => $source['parent_role_id']
 			]);
-		}
 
-		NeoFrag()->access->reload();
+			// Copy permissions
+			foreach ($this->db->select('permission', 'scope_id', 'authorized')->from('nf_role_permissions')->where('role_id', $source_role_id)->get(FALSE) as $rp)
+			{
+				$this->db->insert('nf_role_permissions', [
+					'role_id'    => $new_id,
+					'permission' => $rp['permission'],
+					'scope_id'   => (int)$rp['scope_id'],
+					'authorized' => $rp['authorized']
+				]);
+			}
+
+			// La validation recharge les droits (add_role()) : ceux de la copie sont lus avec le rôle.
+			$this->db->commit();
+		}
+		catch (Erreur_SQL)
+		{
+			$this->db->rollback();
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
 
 		if (NeoFrag()->events ?? NULL)
 		{
@@ -366,12 +407,18 @@ class Access extends Model
 	// Assignations (R1.5)
 	// ================================================================
 
-	public function assign_role_to_user($user_id, $role_id)
+	/** @return bool FALSE quand la base a refusé */
+	public function assign_role_to_user($user_id, $role_id): bool
 	{
-		$this->db->replace('nf_users_roles', [
+		$fait = $this->db->replace('nf_users_roles', [
 			'user_id' => (int)$user_id,
 			'role_id' => (int)$role_id
 		]);
+
+		if ($fait === NULL)
+		{
+			return FALSE;
+		}
 
 		NeoFrag()->access->reload();
 
@@ -380,14 +427,20 @@ class Access extends Model
 			NeoFrag()->events->fire('permissions.user_role.assigned', ['user_id' => (int)$user_id, 'role_id' => (int)$role_id]);
 		}
 
-		return $this;
+		return TRUE;
 	}
 
-	public function unassign_role_from_user($user_id, $role_id)
+	/** @return bool FALSE quand la base a refusé */
+	public function unassign_role_from_user($user_id, $role_id): bool
 	{
-		$this->db	->where('user_id', (int)$user_id)
+		$fait = $this->db	->where('user_id', (int)$user_id)
 					->where('role_id', (int)$role_id)
 					->delete('nf_users_roles');
+
+		if ($fait === NULL)
+		{
+			return FALSE;
+		}
 
 		NeoFrag()->access->reload();
 
@@ -396,15 +449,21 @@ class Access extends Model
 			NeoFrag()->events->fire('permissions.user_role.unassigned', ['user_id' => (int)$user_id, 'role_id' => (int)$role_id]);
 		}
 
-		return $this;
+		return TRUE;
 	}
 
-	public function assign_role_to_group($group_id, $role_id)
+	/** @return bool FALSE quand la base a refusé */
+	public function assign_role_to_group($group_id, $role_id): bool
 	{
-		$this->db->replace('nf_groups_roles', [
+		$fait = $this->db->replace('nf_groups_roles', [
 			'group_id' => (int)$group_id,
 			'role_id'  => (int)$role_id
 		]);
+
+		if ($fait === NULL)
+		{
+			return FALSE;
+		}
 
 		NeoFrag()->access->reload();
 
@@ -413,14 +472,20 @@ class Access extends Model
 			NeoFrag()->events->fire('permissions.group_role.assigned', ['group_id' => (int)$group_id, 'role_id' => (int)$role_id]);
 		}
 
-		return $this;
+		return TRUE;
 	}
 
-	public function unassign_role_from_group($group_id, $role_id)
+	/** @return bool FALSE quand la base a refusé */
+	public function unassign_role_from_group($group_id, $role_id): bool
 	{
-		$this->db	->where('group_id', (int)$group_id)
+		$fait = $this->db	->where('group_id', (int)$group_id)
 					->where('role_id',  (int)$role_id)
 					->delete('nf_groups_roles');
+
+		if ($fait === NULL)
+		{
+			return FALSE;
+		}
 
 		NeoFrag()->access->reload();
 
@@ -429,7 +494,7 @@ class Access extends Model
 			NeoFrag()->events->fire('permissions.group_role.unassigned', ['group_id' => (int)$group_id, 'role_id' => (int)$role_id]);
 		}
 
-		return $this;
+		return TRUE;
 	}
 
 	// ================================================================

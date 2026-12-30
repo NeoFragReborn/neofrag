@@ -20,11 +20,11 @@ class Index extends Controller_Widget
 		$campaign = $this->_campaign($settings);
 		if (!$campaign) return $this->_no_config();
 
-		$top   = $this->module('donations')->model()->get_top_donors($campaign['id'], 1);
-		$donate = $this->_paypal_url($campaign);
+		$top   = $this->_modele()->get_top_donors($campaign['id'], 1);
+		$donate = $this->_modele()->adresse_paypal($campaign);
 		$show_top   = ($settings['show_top']   ?? '1') === '1';
 		$show_recent = ($settings['show_recent'] ?? '1') === '1';
-		$recent = $show_recent ? $this->module('donations')->model()->get_donations($campaign['id'], TRUE) : [];
+		$recent = $show_recent ? $this->_modele()->get_donations($campaign['id'], TRUE) : [];
 
 		$this->css('donations');
 
@@ -45,7 +45,7 @@ class Index extends Controller_Widget
 		if (!$campaign) return $this->_no_config();
 
 		$limit = max(1, min(20, (int)($settings['limit'] ?? 5)));
-		$top   = $this->module('donations')->model()->get_top_donors($campaign['id'], $limit);
+		$top   = $this->_modele()->get_top_donors($campaign['id'], $limit);
 
 		$this->css('donations');
 
@@ -60,7 +60,7 @@ class Index extends Controller_Widget
 
 	private function _campaign($settings)
 	{
-		$model = $this->module('donations')->model();
+		$model = $this->_modele();
 		$cid = (int)($settings['campaign_id'] ?? 0);
 		$c   = $cid ? $model->get_campaign($cid) : NULL;
 		if (!$c)
@@ -71,29 +71,7 @@ class Index extends Controller_Widget
 		}
 		if (!$c) return NULL;
 
-		$totals = $model->get_total($c['id']);
-		$c['raised']     = $totals['total'];
-		$c['count']      = $totals['count'];
-		$c['percentage'] = $c['goal_amount'] > 0 ? min(100, round($c['raised'] / $c['goal_amount'] * 100, 1)) : 0;
-		return $c;
-	}
-
-	private function _paypal_url($c)
-	{
-		if (!empty($c['paypal_button_id']))
-		{
-			return 'https://www.paypal.com/donate?hosted_button_id='.urlencode($c['paypal_button_id']);
-		}
-		$email = $c['paypal_email'] ?: $this->config->nf_donations_paypal_email;
-		if (!$email) return NULL;
-		return 'https://www.paypal.com/donate?'.http_build_query([
-			'business'      => $email,
-			'item_name'     => $c['title'].' — '.$this->config->nf_name,
-			'currency_code' => $c['currency'] ?: 'EUR',
-			'no_recurring'  => '0',
-			'no_shipping'   => '1',
-			'cmd'           => '_donations'
-		]);
+		return $model->avec_total($c);
 	}
 
 	private function _no_config()
@@ -101,5 +79,12 @@ class Index extends Controller_Widget
 		return $this->panel()
 					->heading($this->lang('Dons'), 'fas fa-hand-holding-heart')
 					->body('<div class="text-center text-muted py-3"><small>'.$this->lang('Aucune campagne configurée.').'</small></div>', FALSE);
+	}
+
+	private function _modele(): \NF\Modules\Donations\Models\Donations
+	{
+		$modele = $this->module('donations')?->model();
+
+		return $modele instanceof \NF\Modules\Donations\Models\Donations ? $modele : throw new \RuntimeException('Le modèle du module Dons est introuvable.');
 	}
 }

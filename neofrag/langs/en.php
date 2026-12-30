@@ -692,4 +692,7 @@ return [
 	'1a2edad4' => 'Inactive account erased',
 	'f0c06ee7' => 'Forgotten password email not sent',
 	'7952f184' => 'The site is under maintenance: try again later.',
+	'fe2c9eb3' => 'Nothing was saved: the database refused the write.',
+	'b9ec8bb8' => 'Not everything was saved: the database refused a write. Check what you entered, then try again.',
+	'bdb91963' => 'This text is too long: %d characters at most.',
 ];

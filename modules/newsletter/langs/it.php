@@ -108,4 +108,6 @@ return [
 	'a06e1419' => 'Questo indirizzo email non è valido.',
 	'edc6b420' => 'Non è stato possibile inviare l\'email di conferma. Riprova un po\' più tardi.',
 	'ce6fdf8a' => 'Troppe richieste di iscrizione recenti. Riprova tra %d minuto/i.',
+	'99ae570d' => 'L\'invio non è potuto iniziare: la campagna resta programmata e partirà alla prossima esecuzione dell\'attività pianificata.',
+	'7f94752d' => 'Salvataggio non riuscito. Controlla la lunghezza dei testi, poi riprova.',
 ];

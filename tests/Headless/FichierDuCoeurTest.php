@@ -83,7 +83,12 @@ final class FichierDuCoeurTest extends HeadlessTestCase
 			\NeoFrag()->module($nom)->model2('file', $id)->delete();
 
 			$this->assertSame(0, (int) $this->db()->from('nf_file')->where('id', $id)->count(), "Supprimé depuis le module $nom : la ligne doit partir.");
+			$this->assertFileExists($chemin, 'Tant que rien n\'est validé, une annulation remettrait la ligne : le fichier reste.');
+
+			// La ligne posée puis effacée : la base validée est celle d'avant l'essai.
+			$this->db()->commit();
 			$this->assertFileDoesNotExist($chemin, "Supprimé depuis le module $nom : le fichier doit quitter le disque.");
+			$this->db()->transaction();
 		}
 	}
 }

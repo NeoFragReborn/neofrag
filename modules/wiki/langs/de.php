@@ -79,4 +79,8 @@ return [
 	'd298327d' => 'Wiki-Seiten verwalten',
 	'032adbed' => 'Seite lesen',
 	'91913cac' => 'Für %s geschrieben. Wechsle die Sprache der Verwaltung, um diese Seite zu übersetzen; die anderen Sprachen behalten ihren Text und ihren Verlauf.',
+	'ed54616d' => 'Das Löschen ist fehlgeschlagen. Versuche es gleich noch einmal.',
+	'4c8b0bc9' => 'Von dieser Adresse bleibt kein Zeichen übrig: Schreibe sie mit Buchstaben ohne Akzent, Ziffern und Bindestrichen.',
+	'ef9cbb30' => 'Diese Adresse wird bereits von einer anderen Wiki-Seite verwendet.',
+	'7f94752d' => 'Das Speichern ist fehlgeschlagen. Prüfe die Länge der Texte und versuche es noch einmal.',
 ];

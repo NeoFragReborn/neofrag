@@ -320,4 +320,11 @@ return [
 	'496e4f81' => 'Stai pubblicando troppo in fretta sul forum. Riprova tra %d minuto/i.',
 	'cdebc8c0' => 'Questo titolo è troppo lungo: accorcialo.',
 	'3a611ada' => 'Non è stato pubblicato nulla: il sito non ha potuto salvare il tuo messaggio. Il tuo testo è conservato, riprova.',
+	'4eef0c03' => 'Non è stato possibile eliminare %d allegato(i).',
+	'88100a5a' => '%d messaggio(i) ripristinato(i)',
+	'99b5aa49' => '%d messaggio(i) eliminato(i) definitivamente',
+	'6869768f' => '%d messaggio(i) non modificato(i): non sono più nel cestino, aprono una discussione oppure il database ha rifiutato la scrittura.',
+	'fe2c9eb3' => 'Non è stato salvato nulla: il database ha rifiutato la scrittura.',
+	'9435be6c' => 'Non è stato eliminato nulla: il database ha rifiutato la scrittura.',
+	'd6c758a8' => 'Questo testo è troppo lungo: va accorciato.',
 ];

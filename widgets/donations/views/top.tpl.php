@@ -9,7 +9,7 @@
 	<li class="widget-donation-top-item rank-<?php echo $rank ?>">
 		<span class="widget-donation-top-rank"><?php echo $rank ?></span>
 		<span class="widget-donation-top-name"><?php echo nf_texte($d['donor_name']) ?></span>
-		<span class="widget-donation-top-amount-pill"><?php echo number_format($d['total'], 0, ',', ' ') ?>&nbsp;<?php echo nf_texte($campaign['currency']) ?></span>
+		<span class="widget-donation-top-amount-pill"><?php echo nf_texte(\NF\Modules\Donations\Models\Donations::montant($d['total'], $campaign['currency'], TRUE)) ?></span>
 	</li>
 	<?php endforeach ?>
 </ul>

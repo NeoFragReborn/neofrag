@@ -22,9 +22,14 @@
 		var url_categories = liste.getAttribute('data-url-categories');
 		var url_forums     = liste.getAttribute('data-url-forums');
 
-		// Le serveur ne répond rien d'utile ici ; un refus est déjà journalisé côté serveur ([checker]).
-		function envoyer(url, data){
-			return NF.ajax({ url: url, method: 'POST', data: data, dataType: 'text' }).catch(function(){});
+		// Un déplacement refusé se voit : l'élément retourne à sa place, et l'erreur relancée fait dire l'échec par le message
+		// général du gabarit (main.tpl.php, « unhandledrejection »). Avalée ici, elle laissait un ordre jamais enregistré.
+		function envoyer(url, data, evt){
+			return NF.ajax({ url: url, method: 'POST', data: data, dataType: 'text' }).catch(function(erreur){
+				evt.item.remove();
+				evt.from.insertBefore(evt.item, evt.from.children[evt.oldIndex] || null);
+				throw erreur;
+			});
 		}
 
 		new Sortable(liste, {
@@ -41,7 +46,7 @@
 				envoyer(url_categories, {
 					category_id: NF.data(entete, 'category-id'),
 					position:    evt.newIndex
-				});
+				}, evt);
 			}
 		});
 
@@ -58,7 +63,7 @@
 						parent_id: NF.data(evt.to, 'category-id'),
 						forum_id:  NF.data(evt.item, 'forum-id'),
 						position:  evt.newIndex
-					});
+					}, evt);
 				}
 			});
 		});
@@ -82,7 +87,7 @@
 						parent_id: NF.data(forum, 'forum-id'),
 						forum_id:  NF.data(evt.item, 'forum-id'),
 						position:  evt.newIndex
-					});
+					}, evt);
 				}
 			});
 		});

@@ -322,4 +322,11 @@ return [
 	'496e4f81' => 'You are posting too fast on the forum. Try again in %d minute(s).',
 	'cdebc8c0' => 'This title is too long: shorten it.',
 	'3a611ada' => 'Nothing was published: the site could not save your message. Your text is kept, try again.',
+	'4eef0c03' => '%d attachment(s) could not be deleted.',
+	'88100a5a' => '%d message(s) restored',
+	'99b5aa49' => '%d message(s) permanently deleted',
+	'6869768f' => '%d message(s) did not change: they are no longer in the trash, they open a topic, or the database refused the write.',
+	'fe2c9eb3' => 'Nothing was saved: the database refused the write.',
+	'9435be6c' => 'Nothing was deleted: the database refused the write.',
+	'd6c758a8' => 'This text is too long: it must be shortened.',
 ];

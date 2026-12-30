@@ -108,4 +108,6 @@ return [
 	'a06e1419' => 'Diese E-Mail-Adresse ist ungültig.',
 	'edc6b420' => 'Die Bestätigungs-E-Mail konnte nicht gesendet werden. Versuche es etwas später erneut.',
 	'ce6fdf8a' => 'Zu viele aktuelle Anmeldeanfragen. Versuche es in %d Minute(n) erneut.',
+	'99ae570d' => 'Der Versand konnte nicht beginnen: Die Kampagne bleibt geplant und geht beim nächsten Lauf der geplanten Aufgabe raus.',
+	'7f94752d' => 'Das Speichern ist fehlgeschlagen. Prüfe die Länge der Texte und versuche es noch einmal.',
 ];

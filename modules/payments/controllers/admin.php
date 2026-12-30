@@ -15,6 +15,10 @@ class Admin extends Controller_Module
 	{
 		$this->subtitle($this->lang('Stripe'))->icon('fas fa-credit-card');
 
+		$pay     = $this->module('payments');
+		$pay     = $pay instanceof \NF\Modules\Payments\Payments ? $pay : NULL;
+		$adresse = $pay !== NULL ? $pay->adresse_webhook() : '';
+
 		$form = $this->form()
 			->add_rules([
 				'enabled' => [
@@ -35,7 +39,7 @@ class Admin extends Controller_Module
 					'label'       => $this->lang('Secret de signature du webhook'),
 					'type'        => 'password',
 					'value'       => '',
-					'description' => $this->lang('Dans Stripe, crée un webhook sur <code>%s</code> pour les événements <code>checkout.session.completed</code> et <code>checkout.session.async_payment_succeeded</code>, et colle ici son secret de signature.', absolute_url('payments/webhook'))
+					'description' => $this->lang('Dans Stripe, crée un webhook sur <code>%s</code> pour les événements <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>charge.refunded</code>, <code>charge.dispute.created</code> et <code>charge.dispute.closed</code>, et colle ici son secret de signature.', $adresse)
 						.($this->config->pay_stripe_webhook_secret ? ' '.$this->lang('Une clé est enregistrée, chiffrée. Laissez vide pour la garder.') : ''),
 				],
 			])
@@ -83,16 +87,134 @@ class Admin extends Controller_Module
 
 		// Sans Gamification, rien ne crédite des points ni du VIP : ces lots-là ne se vendent pas (Payments::vente_possible),
 		// et l'administrateur doit savoir pourquoi la page publique ne les montre pas. Les cotisations, elles, se vendent.
-		$pay    = $this->module('payments');
-		$pay    = $pay instanceof \NF\Modules\Payments\Payments ? $pay : NULL;
 		$alerte = $pay !== NULL && !$pay->gamification()
 			? '<div class="alert alert-warning">'.icon('fas fa-exclamation-triangle').' '.$this->lang('Les points et le VIP vendus ici sont crédités par le module Gamification, absent ou désactivé : ces lots restent fermés tant qu\'il n\'est pas installé et activé. Les cotisations, elles, se vendent sans lui.').'</div>'
 			: '';
 
+		// Allumé sans un de ses deux secrets, rien ne se vend : le dire ici, la page publique ne montre que « Indisponible ».
+		if ($pay !== NULL && $this->config->pay_stripe_enabled && !$pay->is_configured())
+		{
+			$alerte .= '<div class="alert alert-warning">'.icon('fas fa-exclamation-triangle').' '.$this->lang('Les ventes sont fermées : il faut la clé secrète ET le secret de signature du webhook. Sans le second, un membre paierait sans rien recevoir.').'</div>';
+		}
+
 		return $alerte
+			.($pay !== NULL ? $this->_a_verifier($pay) : '')
 			.$this->admin_card('fas fa-credit-card', $this->lang('Réglages Stripe'), $form->display())
 			.$this->admin_card('fas fa-box', $this->lang('Packs'), $packs_body, '', $this->admin_create('admin/payments/packs/new', $this->lang('Nouveau pack')))
 			.($pay !== NULL ? $this->_adherents($pay) : '');
+	}
+
+	/** D'où vient un paiement ou une adhésion, écrit pour le trésorier. */
+	private function _origine(string $source): string
+	{
+		return match ($source) { 'stripe' => 'Stripe', 'helloasso' => 'HelloAsso', 'admin' => (string) $this->lang('Enregistrée à la main'), default => $source };
+	}
+
+	/**
+	 * Les paiements que le site n'a pas su créditer seul, et ceux que l'on a rendus ou que le payeur conteste. La carte
+	 * n'est là que s'il y en a.
+	 */
+	private function _a_verifier(\NF\Modules\Payments\Payments $pay): string
+	{
+		if (!($liste = $pay->a_verifier()))
+		{
+			return '';
+		}
+
+		$jeton = $this->csrf_token();
+		$corps = '';
+
+		foreach ($liste as $p)
+		{
+			$id      = (int) $p['id'];
+			$contenu = match ($p['kind']) { 'vip' => $this->lang('VIP (%d j)', (int) $p['units']), 'adhesion' => $this->lang('Adhésion (%d j)', (int) $p['units']), default => $this->lang('%d points', (int) $p['units']) };
+			$raison  = match (TRUE) {
+				$p['status'] === 'refunded' => $this->lang('Remboursé'),
+				$p['status'] === 'disputed' => $this->lang('Contesté par le payeur'),
+				$p['reason'] === 'units'    => $this->lang('Payé, mais le lot ne contenait rien'),
+				$p['reason'] === 'won'      => $this->lang('Contestation gagnée : les jours retirés sont à rendre'),
+				$p['reason'] === 'site'     => $this->lang('Payé sous une ancienne adresse du site'),
+				default                     => $this->lang('Payé, mais aucun membre ne correspond'),
+			};
+			$geste = '';
+
+			if ($p['status'] === 'to_review')
+			{
+				$geste = '<form method="post" action="'.url('admin/payments/review/assign/'.$id).'" class="d-flex flex-wrap gap-1 justify-content-end">'
+					.'<input type="hidden" name="_" value="'.$jeton.'">'
+					.'<input type="text" name="username" class="form-control form-control-sm w-auto" size="14" maxlength="100" value="'.nf_texte($p['username'] ?? '').'" required aria-label="'.nf_texte($this->lang('Pseudo du membre')).'" placeholder="'.nf_texte($this->lang('Pseudo du membre')).'">'
+					.'<input type="number" name="units" class="form-control form-control-sm w-auto" min="1" max="1000000" value="'.max(1, (int) $p['units']).'" required aria-label="'.nf_texte($this->lang('Quantité')).'">'
+					.'<button type="submit" class="btn btn-sm btn-primary">'.$this->lang('Créditer').'</button></form>';
+			}
+			else if ($p['kind'] === 'adhesion' && $p['username'] && $p['withdrawn_at'] === NULL)
+			{
+				$geste = '<a class="btn btn-sm btn-outline-danger" href="'.$this->csrf_url('admin/payments/review/withdraw/'.$id).'" data-confirm="'.nf_texte($this->lang('Retirer de son adhésion ce qui reste de ces jours ?')).'">'.$this->lang('Retirer les jours').'</a>';
+			}
+
+			$corps .= '<tr>'
+				.'<td>'.nf_date($p['created_at']).'<br><small class="text-muted">'.nf_texte($this->_origine((string) $p['source'])).' <code>'.nf_texte($p['event_id']).'</code></small></td>'
+				.'<td>'.$raison.($p['username'] ? '<br><small class="text-muted">'.nf_texte($p['username']).'</small>' : '').'</td>'
+				.'<td>'.$contenu.($p['amount_cents'] !== NULL ? '<br><small class="text-muted">'.number_format((int) $p['amount_cents'] / 100, 2).' '.nf_texte(strtoupper((string) $p['currency'])).'</small>' : '').'</td>'
+				.'<td class="text-end">'.$geste.' <a class="btn btn-sm btn-outline-secondary mt-1" href="'.$this->csrf_url('admin/payments/review/close/'.$id).'">'.$this->lang('Classer').'</a></td>'
+				.'</tr>';
+		}
+
+		return $this->admin_card('fas fa-exclamation-circle', $this->lang('Paiements à vérifier'),
+			'<p class="text-muted">'.$this->lang('Le site a été prévenu de ces paiements et ne peut pas les régler seul. « Classer » les retire de cette liste sans rien changer.').'</p>'
+			.'<div class="table-responsive"><table class="table table-hover"><thead><tr><th>'.$this->lang('Reçu le').'</th><th>'.$this->lang('Raison').'</th><th>'.$this->lang('Contenu').'</th><th></th></tr></thead><tbody>'.$corps.'</tbody></table></div>',
+			(string) count($liste));
+	}
+
+	public function _review_assign($id)
+	{
+		$this->exiger_post();
+		$this->check_csrf('admin/payments');
+
+		$pay    = $this->module('payments');
+		$membre = \NF\Modules\User\User::membre_par_pseudo((string) ($_POST['username'] ?? ''));
+		$units  = (int) ($_POST['units'] ?? 0);
+
+		if (!$membre)
+		{
+			notify($this->lang('Aucun membre ne porte ce pseudo.'), 'danger');
+		}
+		else if ($pay instanceof \NF\Modules\Payments\Payments && $units <= 1000000 && $pay->attribuer((int) $id, (int) $membre, $units))
+		{
+			notify($this->lang('Paiement crédité.'));
+		}
+		else
+		{
+			notify($this->lang('Ce paiement ne peut pas être crédité : déjà attribué, ou le module Gamification manque.'), 'danger');
+		}
+
+		redirect('admin/payments');
+	}
+
+	public function _review_withdraw($id)
+	{
+		$this->check_csrf('admin/payments');
+
+		$retrait = ($pay = $this->module('payments')) instanceof \NF\Modules\Payments\Payments ? $pay->reprendre_adhesion((int) $id) : NULL;
+
+		if ($retrait !== NULL)
+		{
+			notify($retrait > 0 ? $this->lang('Jours retirés de l\'adhésion.') : $this->lang('La période payée est déjà écoulée : aucun jour à retirer.'));
+		}
+
+		redirect('admin/payments');
+	}
+
+	public function _review_close($id)
+	{
+		$this->check_csrf('admin/payments');
+
+		if (($pay = $this->module('payments')) instanceof \NF\Modules\Payments\Payments)
+		{
+			$pay->classer((int) $id);
+			notify($this->lang('Paiement classé.'));
+		}
+
+		redirect('admin/payments');
 	}
 
 	/**
@@ -109,7 +231,7 @@ class Admin extends Controller_Module
 				.implode('', array_map(fn (array $a): string => '<tr>'
 					.'<td>'.nf_texte($a['username']).'</td>'
 					.'<td>'.nf_date($a['expires_at']).'</td>'
-					.'<td><span class="badge text-bg-secondary">'.nf_texte($a['source'] === 'stripe' ? 'Stripe' : ($a['source'] === 'admin' ? $this->lang('Enregistrée à la main') : $a['source'])).'</span></td>'
+					.'<td><span class="badge text-bg-secondary">'.nf_texte($this->_origine((string) $a['source'])).'</span></td>'
 					.'<td class="text-end"><a class="btn btn-sm btn-outline-danger" href="'.$this->csrf_url('admin/payments/adhesions/end/'.(int)$a['user_id']).'" data-confirm="'.nf_texte($this->lang('Mettre fin à cette adhésion maintenant ?')).'" title="'.nf_texte($this->lang('Mettre fin à l\'adhésion')).'"><i class="fas fa-user-slash"></i></a></td>'
 					.'</tr>', $liste))
 				.'</tbody></table></div>'
@@ -132,7 +254,7 @@ class Admin extends Controller_Module
 
 		$pay  = $this->module('payments');
 		$jours = (int) ($_POST['days'] ?? 0);
-		$membre = $this->db->select('id')->from('nf_user')->where('username', trim(nf_texte_brut($_POST['username'] ?? '')))->where('deleted', '0')->row();
+		$membre = \NF\Modules\User\User::membre_par_pseudo((string) ($_POST['username'] ?? ''));
 
 		if ($pay instanceof \NF\Modules\Payments\Payments && $membre && $jours >= 1 && $jours <= 3660)
 		{
@@ -198,8 +320,8 @@ class Admin extends Controller_Module
 				'label'       => ['label' => $this->lang('Libellé'),  'value' => $pack['label'] ?? '',        'rules' => 'required',
 				                  'description' => $this->lang('Écrit pour %s. Change la langue de l\'administration pour traduire ce pack ; les autres langues gardent leur texte.', $this->config->lang->info()->title)],
 				'kind'        => ['label' => $this->lang('Type'),     'value' => $pack['kind'] ?? 'points',   'type'  => 'select', 'values' => ['points' => $this->lang('Points'), 'vip' => $this->lang('VIP (jours)'), 'adhesion' => $this->lang('Adhésion (jours)')]],
-				'units'       => ['label' => $this->lang('Quantité (points, ou jours de VIP ou d\'adhésion)'), 'value' => $pack['units'] ?? 0, 'type' => 'number', 'rules' => 'required', 'size' => 'col-3'],
-				'price_cents' => ['label' => $this->lang('Prix (centimes)'), 'value' => $pack['price_cents'] ?? 0, 'type' => 'number', 'rules' => 'required', 'size' => 'col-3', 'description' => $this->lang('Ex. 499 = 4,99')],
+				'units'       => ['label' => $this->lang('Quantité (points, ou jours de VIP ou d\'adhésion)'), 'value' => $pack['units'] ?? 1, 'type' => 'number', 'rules' => 'required', 'size' => 'col-3'],
+				'price_cents' => ['label' => $this->lang('Prix (centimes)'), 'value' => $pack['price_cents'] ?? 500, 'type' => 'number', 'rules' => 'required', 'size' => 'col-3', 'description' => $this->lang('Ex. 499 = 4,99')],
 				'currency'    => ['label' => $this->lang('Devise'),   'value' => $pack['currency'] ?? 'eur',  'type'  => 'select', 'values' => ['eur' => 'EUR', 'usd' => 'USD', 'gbp' => 'GBP', 'cad' => 'CAD', 'chf' => 'CHF'], 'size' => 'col-3'],
 				'position'    => ['label' => $this->lang('Position'), 'value' => $pack['position'] ?? 0,      'type'  => 'number', 'size' => 'col-3'],
 				'active'      => ['type' => 'checkbox', 'checked' => ['on' => $pack === NULL ? TRUE : !empty($pack['active'])], 'values' => ['on' => $this->lang('Actif')]],
@@ -207,12 +329,23 @@ class Admin extends Controller_Module
 			->add_submit($this->lang('Enregistrer'))
 			->save();
 
-		if ($form->is_valid($post))
+		$minimum = \NF\Modules\Payments\Payments::PRIX_MINIMUM;
+		$valide  = $form->is_valid($post);
+
+		if ($valide && (int) $post['units'] < 1)
+		{
+			$form->error($this->lang('Au moins 1 : un lot vide se paierait sans rien donner.'), 'units');
+		}
+		else if ($valide && (int) $post['price_cents'] < $minimum)
+		{
+			$form->error($this->lang('Au moins %d centimes : Stripe refuse un prix plus bas.', $minimum), 'price_cents');
+		}
+		else if ($valide)
 		{
 			$data = [
 				'kind'        => in_array($post['kind'], ['vip', 'adhesion'], TRUE) ? $post['kind'] : 'points',
-				'units'       => max(0, (int)$post['units']),
-				'price_cents' => max(0, (int)$post['price_cents']),
+				'units'       => (int)$post['units'],
+				'price_cents' => (int)$post['price_cents'],
 				'currency'    => strtolower($post['currency']),
 				'position'    => (int)$post['position'],
 				'active'      => in_array('on', (array)$post['active']) ? 1 : 0,

@@ -123,4 +123,7 @@ return [
 	'd9035f7e' => 'MB',
 	'73ae9de7' => 'Back to the album %s',
 	'8fd9c7ef' => 'Save',
+	'ed54616d' => 'Deletion failed. Try again in a moment.',
+	'beea1ab4' => 'The image could not be saved. Try again in a moment.',
+	'f4c4b7ca' => 'This image is too large: %s at most.',
 ];

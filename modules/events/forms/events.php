@@ -61,6 +61,7 @@ $rules = [
 		'value'       => $this->form()->value('image_id'),
 		'type'        => 'file',
 		'upload'      => 'events',
+		'shared'      => (bool) $this->form()->value('image_shared'),
 		'info'        => $this->lang(' d\'image (max. %d Mo)', file_upload_max_size() / 1024 / 1024),
 		'check'       => function($filename, $ext){
 			if (!in_array($ext, ['gif', 'jpeg', 'jpg', 'png']))

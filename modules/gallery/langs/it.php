@@ -121,4 +121,7 @@ return [
 	'd9035f7e' => 'MB',
 	'73ae9de7' => 'Torna all\'album %s',
 	'8fd9c7ef' => 'Salva',
+	'ed54616d' => 'Eliminazione non riuscita. Riprova tra un attimo.',
+	'beea1ab4' => 'Non è stato possibile salvare l\'immagine. Riprova tra un attimo.',
+	'f4c4b7ca' => 'Questa immagine è troppo pesante: %s al massimo.',
 ];

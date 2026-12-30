@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Collectives\Controllers;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Admin extends Controller_Module
@@ -72,8 +73,11 @@ class Admin extends Controller_Module
 	{
 		$this->check_csrf('admin/collectives');
 
-		$this->_modele()->supprimer((int) $collectif['collective_id']);
-		notify($this->lang('Collectif supprimé.'));
+		if ($this->_enregistre(fn () => $this->_modele()->supprimer((int) $collectif['collective_id'])))
+		{
+			notify($this->lang('Collectif supprimé.'));
+		}
+
 		redirect('admin/collectives');
 	}
 
@@ -116,22 +120,34 @@ class Admin extends Controller_Module
 				$description = trim((string) $post['description']);
 				$discord     = in_array('1', (array) ($post['discord'] ?? []), TRUE);
 
-				if ($nouveau)
+				if ($this->_enregistre(fn () => $nouveau
+					? $modele->creer($nom, $description, $chef_id, $discord)
+					: $modele->modifier((int) $collectif['collective_id'], $nom, $description, $chef_id, $discord)))
 				{
-					$modele->creer($nom, $description, $chef_id, $discord);
-					notify($this->lang('Collectif créé.'));
+					notify($nouveau ? $this->lang('Collectif créé.') : $this->lang('Collectif modifié.'));
+					redirect('admin/collectives');
 				}
-				else
-				{
-					$modele->modifier((int) $collectif['collective_id'], $nom, $description, $chef_id, $discord);
-					notify($this->lang('Collectif modifié.'));
-				}
-
-				redirect('admin/collectives');
 			}
 		}
 
 		return $this->admin_card($nouveau ? 'fas fa-plus' : 'fas fa-edit', $nouveau ? $this->lang('Nouveau collectif') : $this->lang('Éditer le collectif'), $this->form()->display());
+	}
+
+	/** Une réussite ne s'annonce qu'une fois écrite : la base qui refuse laisse tout en l'état, et l'écran le dit. */
+	private function _enregistre(callable $ecriture): bool
+	{
+		try
+		{
+			$ecriture();
+		}
+		catch (Erreur_SQL $e)
+		{
+			notify($this->lang('Rien n’a été enregistré : la base de données a refusé l’écriture.'), 'danger');
+
+			return FALSE;
+		}
+
+		return TRUE;
 	}
 
 	private function _modele(): \NF\Modules\Collectives\Models\Collectives

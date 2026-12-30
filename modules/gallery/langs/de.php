@@ -121,4 +121,7 @@ return [
 	'd9035f7e' => 'MB',
 	'73ae9de7' => 'Zurück zum Album %s',
 	'8fd9c7ef' => 'Speichern',
+	'ed54616d' => 'Das Löschen ist fehlgeschlagen. Versuche es gleich noch einmal.',
+	'beea1ab4' => 'Das Bild konnte nicht gespeichert werden. Versuche es gleich noch einmal.',
+	'f4c4b7ca' => 'Dieses Bild ist zu groß: höchstens %s.',
 ];

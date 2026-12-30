@@ -28,6 +28,7 @@ class Admin extends Controller_Module
 
 			$action = (string)$_POST['bulk_action'];
 			$done   = 0;
+			$refuses = 0;
 
 			foreach ($_POST['selected'] as $item)
 			{
@@ -41,21 +42,30 @@ class Admin extends Controller_Module
 
 				$cfg = $types[$type];
 
-				if ($action === 'restore' && $this->is_authorized('restore'))
+				if (!in_array($action, ['restore', 'purge'], TRUE) || !$this->is_authorized($action))
 				{
-					$this->module($cfg['module'])->model()->{$cfg['restore']}($id);
-					$done++;
+					continue;
 				}
-				else if ($action === 'purge' && $this->is_authorized('purge'))
+
+				// Un élément que la base refuse n'arrête pas les suivants, et ne se compte pas comme fait.
+				try
 				{
-					$this->module($cfg['module'])->model()->{$cfg['purge']}($id);
-					$done++;
+					$this->module($cfg['module'])->model()->{$cfg[$action]}($id) === FALSE ? $refuses++ : $done++;
+				}
+				catch (\NF\NeoFrag\Erreur_SQL)
+				{
+					$refuses++;
 				}
 			}
 
 			if ($done)
 			{
 				notify($this->lang($action === 'purge' ? '%d élément(s) purgé(s) définitivement.' : '%d élément(s) restauré(s).', $done));
+			}
+
+			if ($refuses)
+			{
+				notify($this->lang('%d élément(s) n’ont pas changé : ils restent dans la corbeille.', $refuses), 'danger');
 			}
 
 			redirect('admin/trash');

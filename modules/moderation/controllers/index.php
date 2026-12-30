@@ -340,7 +340,7 @@ class Index extends Controller_Module
 		}
 		else
 		{
-			notify($this->moderation->refus_d_approbation((int) $id, (int)$this->user->id) ?? $this->lang('Sanction déjà approuvée ou inexistante.'), 'danger');
+			notify($this->moderation->refus_d_approbation((int) $id, (int)$this->user->id) ?? $this->lang('L’enregistrement a échoué : rien n’a changé, réessaie.'), 'danger');
 		}
 		redirect('moderation/sanctions/'.$id);
 	}
@@ -366,7 +366,7 @@ class Index extends Controller_Module
 		}
 		else
 		{
-			notify($refus ?? $this->lang('Sanction inexistante ou déjà levée.'), 'danger');
+			notify($refus ?? $this->moderation->refus_de_levee((int) $id, (int)$this->user->id) ?? $this->lang('L’enregistrement a échoué : rien n’a changé, réessaie.'), 'danger');
 		}
 		redirect('moderation/sanctions/'.$id);
 	}

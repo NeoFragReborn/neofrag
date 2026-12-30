@@ -37,6 +37,19 @@
 	padding: 20px 15px;
 }
 
+/* Pourquoi un fichier est refusé : la bibliothèque ne le montre qu'au survol, par-dessus le lien qui le retire. */
+.dropzone .dz-preview.dz-error .dz-error-message {
+	position: static;
+	width: 120px;
+	margin: 8px 0;
+	opacity: 1;
+}
+
+.dropzone .dz-preview.dz-error .dz-error-mark,
+.dropzone .dz-preview.dz-error .dz-error-message:after {
+	display: none;
+}
+
 .upload-infos > .progress {
 	margin-bottom: 10px;
 }

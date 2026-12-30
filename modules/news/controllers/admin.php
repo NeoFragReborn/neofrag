@@ -23,7 +23,8 @@ class Admin extends Controller_Module
 
 			if ($ids && in_array($action, ['publish', 'unpublish'], TRUE))
 			{
-				NeoFrag()->db->where('news_id', $ids)->update('nf_news', ['published' => $action === 'publish' ? 1 : 0]);
+				// En texte : la colonne est une liste ('0', '1'), où le nombre 1 désigne la première valeur — « Publier » dépubliait.
+				NeoFrag()->db->where('news_id', $ids)->update('nf_news', ['published' => $action === 'publish' ? '1' : '0']);
 				notify($this->lang('%d actualité mise à jour.|%d actualités mises à jour.', count($ids), count($ids)));
 				refresh();
 			}
@@ -212,15 +213,20 @@ class Admin extends Controller_Module
 										$published,
 										$post['date'] ?? '');
 
-			// Parution : émet event/webhook/gamification/notifications. Ne fait rien si programmée
-			// (date future) → l'endpoint de parution (cron) s'en chargera à l'heure réelle.
-			$this->model()->announce($news_id);
+			if ($news_id)
+			{
+				// Parution : émet event/webhook/gamification/notifications. Ne fait rien si programmée
+				// (date future) → l'endpoint de parution (cron) s'en chargera à l'heure réelle.
+				$this->model()->announce($news_id);
 
-			$this->_snapshot($news_id, $post, $this->lang('Création'));
+				$this->_snapshot($news_id, $post, $this->lang('Création'));
 
-			notify($this->lang('Actualité ajoutée avec succès'));
+				notify($this->lang('Actualité ajoutée avec succès'));
 
-			redirect_back('admin/news');
+				redirect_back('admin/news');
+			}
+
+			$this->form()->error($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'title');
 		}
 
 		return $this->admin_card('far fa-file-alt', $this->lang('Ajouter une actualité'), $this->form()->display());
@@ -247,26 +253,29 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid($post))
 		{
-			$this->model()->edit_news(	$news_id,
-										$post['category'],
-										$post['image'],
-										in_array('on', $post['published']),
-										$post['title'],
-										$post['introduction'],
-										$post['content'],
-										$post['tags'],
-										$this->config->lang->info()->name,
-										$post['date'] ?? '');
+			if ($this->model()->edit_news(	$news_id,
+											$post['category'],
+											$post['image'],
+											in_array('on', $post['published']),
+											$post['title'],
+											$post['introduction'],
+											$post['content'],
+											$post['tags'],
+											$this->config->lang->info()->name,
+											$post['date'] ?? ''))
+			{
+				// Parution si l'édition rend l'actualité publiable maintenant (brouillon → publié,
+				// ou date avancée à maintenant). No-op si déjà annoncée ou encore programmée.
+				$this->model()->announce($news_id);
 
-			// Parution si l'édition rend l'actualité publiable maintenant (brouillon → publié,
-			// ou date avancée à maintenant). No-op si déjà annoncée ou encore programmée.
-			$this->model()->announce($news_id);
+				$this->_snapshot($news_id, $post, $this->lang('Édition'));
 
-			$this->_snapshot($news_id, $post, $this->lang('Édition'));
+				notify($this->lang('Actualité éditée avec succès'));
 
-			notify($this->lang('Actualité éditée avec succès'));
+				redirect_back('admin/news');
+			}
 
-			redirect_back('admin/news');
+			$this->form()->error($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'title');
 		}
 
 		$history_btn = '<a class="btn btn-sm btn-light" href="'.url('admin/news/history/'.(int)$news_id.'/'.url_title($title)).'">'.icon('fas fa-history').' '.$this->lang('Historique').'</a>';
@@ -301,13 +310,16 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid($post))
 		{
-			$this->model('categories')->add_category(	$post['title'],
-														$post['image'],
-														$post['icon']);
+			if ($this->model('categories')->add_category(	$post['title'],
+															$post['image'],
+															$post['icon']))
+			{
+				notify($this->lang('Catégorie ajoutée avec succès'));
 
-			notify($this->lang('Catégorie ajoutée avec succès'));
+				redirect_back('admin/news');
+			}
 
-			redirect_back('admin/news');
+			$this->form()->error($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'title');
 		}
 
 		return $this->admin_card('fas fa-folder-plus', $this->lang('Ajouter une catégorie'), $this->form()->display());
@@ -327,14 +339,17 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid($post))
 		{
-			$this->model('categories')->edit_category(	$category_id,
-														$post['title'],
-														$post['image'],
-														$post['icon']);
+			if ($this->model('categories')->edit_category(	$category_id,
+															$post['title'],
+															$post['image'],
+															$post['icon']))
+			{
+				notify($this->lang('Catégorie éditée avec succès'));
 
-			notify($this->lang('Catégorie éditée avec succès'));
+				redirect_back('admin/news');
+			}
 
-			redirect_back('admin/news');
+			$this->form()->error($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'title');
 		}
 
 		return $this->admin_card('fas fa-folder-open', $this->lang('Éditer la catégorie').' — '.$title, $this->form()->display());
@@ -349,7 +364,10 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model('categories')->delete_category($category_id);
+			if (!$this->model('categories')->delete_category($category_id))
+			{
+				notify($this->lang('La suppression a échoué. Réessaie dans un instant.'), 'danger');
+			}
 
 			return 'OK';
 		}
@@ -406,15 +424,21 @@ class Admin extends Controller_Module
 				// $title est le vrai titre (renvoyé par le checker) ; check_news compare au slug.
 				$current = $this->model()->check_news($news_id, url_title($title), $lang);
 
-				$this->model()->edit_news(	$news_id,
-											$current['category_id'],
-											$current['image_id'],
-											(int)$current['published'],
-											$fields['title']        ?? '',
-											$fields['introduction'] ?? '',
-											$fields['content']      ?? '',
-											$fields['tags']         ?? '',
-											$lang);
+				// `published` en booléen, écrit en texte : en nombre, 1 désignait la valeur « 0 », et restaurer une version
+				// dépubliait l'actualité.
+				if (!$this->model()->edit_news(	$news_id,
+												$current['category_id'],
+												$current['image_id'],
+												(bool)$current['published'],
+												$fields['title']        ?? '',
+												$fields['introduction'] ?? '',
+												$fields['content']      ?? '',
+												$fields['tags']         ?? '',
+												$lang))
+				{
+					notify($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'danger');
+					redirect_back($history);
+				}
 
 				$this->_snapshot($news_id, $fields, $this->lang('Restauration depuis #%d', (int)$revision_id));
 

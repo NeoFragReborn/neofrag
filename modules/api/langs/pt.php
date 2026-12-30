@@ -86,4 +86,5 @@ return [
 	'984677f9' => 'Coletivo desconhecido, ou sem espaço no Discord.',
 	'129d1159' => 'Um identificador do Discord é feito de algarismos.',
 	'722261fa' => 'O site não conseguiu guardar a mensagem: nada foi publicado.',
+	'53e0cb4b' => 'Não foi possível guardar: nada mudou, tenta novamente.',
 ];

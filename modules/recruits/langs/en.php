@@ -194,4 +194,7 @@ return [
 	'2173f759' => 'Edit field',
 	'a3a36296' => 'Written for %s. Switch the admin language to translate this offer; the other languages keep their text.',
 	'6623e360' => 'A new application to review',
+	'd6c758a8' => 'This text is too long: it must be shortened.',
+	'fe2c9eb3' => 'Nothing was saved: the database refused the write.',
+	'9a2aa6e3' => 'Your application could not be saved: please try again.',
 ];

@@ -194,19 +194,24 @@ class Index extends Controller_Module
 					];
 				}
 
+				// La base refuse un texte plus long que sa colonne, mesuré comme il s'enregistre : « & » y compte cinq caractères.
+				$au_plus = fn (int $maximum): \Closure => fn ($valeur) => mb_strlen((string) $valeur) <= $maximum ? TRUE : $this->lang('Ce texte est trop long : il faut le raccourcir.');
+
 				$this	->form()
 						->add_rules($rules = [
 							'pseudo' => [
 								'label' => $this->lang('Votre pseudo'),
-								'value' => $this->user->username,
+								'value' => mb_substr((string) $this->user->username, 0, 60),
 								'type'  => 'text',
-								'rules' => 'required'
+								'rules' => 'required',
+								'check' => $au_plus(60)
 							],
 							'email' => [
 								'label' => $this->lang('Adresse email'),
 								'value' => $this->user->email,
 								'type'  => 'email',
-								'rules' => 'required'
+								'rules' => 'required',
+								'check' => $au_plus(100)
 							],
 							'date_of_birth' => [
 								'label' => $this->lang('Date de naissance'),
@@ -237,7 +242,8 @@ class Index extends Controller_Module
 						->add_captcha()
 						->add_submit($this->lang('Envoyer ma candidature'), 'fas fa-paper-plane');
 
-				$refus = NULL;
+				$refus        = NULL;
+				$candidacy_id = FALSE;
 
 				if ($this->form()->is_valid($post) && !($refus = $this->moderation->lien_refuse((int) $this->user->id, $post['presentation'] ?? NULL, $post['motivations'] ?? NULL, $post['experiences'] ?? NULL)))
 				{
@@ -249,14 +255,22 @@ class Index extends Controller_Module
 
 					$candidacy_id = $this->model()->send_candidacy(	$recruit_id,
 																	$this->user->id,
-																	$this->user->username ?: $post['pseudo'],
+																	mb_substr((string) $this->user->username, 0, 60) ?: $post['pseudo'],
 																	$this->user->email    ?: $post['email'],
 																	$post['date_of_birth'],
 																	$post['presentation'],
 																	$post['motivations'],
 																	$post['experiences'],
 																	$custom_answers ? json_encode($custom_answers) : NULL);
+				}
 
+				// Refusée par la base, elle était annoncée envoyée : ni décideurs prévenus ni départ, la saisie reste.
+				if ($candidacy_id === NULL)
+				{
+					$this->form()->error($this->lang('Votre candidature n’a pas pu être enregistrée : réessayez.'), 'presentation');
+				}
+				else if ($candidacy_id)
+				{
 					if ($this->config->recruits_alert && $this->user->id)
 					{
 						$users =  $this->db	->select('*')
@@ -381,11 +395,16 @@ class Index extends Controller_Module
 				{
 					$talk_id = $modele->create_conversation($candidat, 'direct', (string) $this->lang('Candidature : %s', $title), '', [$decideur]);
 
-					$modele->send_message($talk_id, $candidat, nf_texte_depuis_html(
+					$envoye = $modele->send_message($talk_id, $candidat, nf_texte_depuis_html(
 						'<p>'.$this->lang('Message automatique.').'</p><p>'
 						.$this->lang('Une nouvelle candidature vient d\'être déposée par %s.', nf_texte($this->user->username)).'</p><p>'
 						.$this->lang('Pour la visualiser, <a href="%s">cliquer ici</a>.', nf_texte(absolute_url($adresse))).'</p>'
 					));
+
+					if (!$envoye)
+					{
+						nf_journaliser_erreur('recruits', 'décideur non prévenu : la messagerie a refusé le message');
+					}
 				}
 				else if (($notifications = $this->module('notifications')) instanceof \NF\Modules\Notifications\Notifications)
 				{

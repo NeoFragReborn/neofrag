@@ -84,4 +84,56 @@ final class ImageNormalizeTest extends TestCase
 
 		@unlink($file);
 	}
+
+	/** Une photo couchée : ses pixels, et l'indication EXIF « tourner d'un quart de tour » (6). */
+	private function photo(int $w, int $h): string
+	{
+		$path = sys_get_temp_dir() . '/nf_img_' . bin2hex(random_bytes(6)) . '.jpg';
+		imagejpeg(imagecreatetruecolor($w, $h), $path);
+		$jpeg = (string) file_get_contents($path);
+		$tiff = "Exif\0\0II*\0" . pack('V', 8) . pack('v', 1) . pack('v', 0x0112) . pack('v', 3) . pack('V', 1) . pack('v', 6) . "\0\0" . pack('V', 0);
+		file_put_contents($path, substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($tiff) + 2) . $tiff . substr($jpeg, 2));
+
+		return $path;
+	}
+
+	/** @return array{int, int} */
+	private function taille(string $file): array
+	{
+		$taille = (array) getimagesize($file);
+		@unlink($file);
+
+		return [$taille[0], $taille[1]];
+	}
+
+	/** `ceil()` rendait un flottant, que GD refuse : la galerie n'acceptait aucune image de plus de 300 pixels de large. */
+	public function test_resize_a_large_image_keeps_its_ratio(): void
+	{
+		$file = $this->png(901, 601);
+		$this->assertTrue(image_resize($file, 300));
+		$this->assertSame([300, 201], $this->taille($file));
+
+		$file = $this->png(200, 900);
+		$this->assertTrue(image_resize($file, 300));
+		$this->assertSame([200, 900], $this->taille($file), 'jamais agrandie');
+	}
+
+	public function test_resize_refuses_an_unreadable_image(): void
+	{
+		$file = $this->png(800, 600);
+		file_put_contents($file, substr((string) file_get_contents($file), 0, 60));
+		$this->assertFalse(image_resize($file, 300));
+		@unlink($file);
+	}
+
+	public function test_a_phone_photo_stays_upright(): void
+	{
+		$file = $this->photo(800, 400);
+		$this->assertTrue(image_resize($file, 300));
+		$this->assertSame([300, 600], $this->taille($file));
+
+		$file = $this->photo(800, 400);
+		$this->assertTrue(image_normalize($file, 200, 200));
+		$this->assertSame([100, 200], $this->taille($file));
+	}
 }

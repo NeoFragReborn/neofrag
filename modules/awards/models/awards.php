@@ -198,7 +198,7 @@ class Awards extends Model
 			'game_id'      => $game_id,
 			'ranking'      => $ranking,
 			'participants' => $participants,
-			'image_id'     => $image_id
+			'image_id'     => $image_id ?: NULL
 		]);
 
 		$this->_ecrire_texte((int) $award_id, $name, $location, $description);
@@ -216,7 +216,7 @@ class Awards extends Model
 						'game_id'      => $game_id,
 						'ranking'      => $ranking,
 						'participants' => $participants,
-						'image_id'     => $image_id
+						'image_id'     => $image_id ?: NULL
 					]);
 
 		$this->_ecrire_texte((int) $award_id, $name, $location, $description);

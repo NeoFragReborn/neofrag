@@ -16,4 +16,5 @@ return [
 	'605a8679' => '¿Purgar definitivamente la selección? Acción irreversible.',
 	'124b47ce' => '%d elemento(s) restaurado(s).',
 	'58dca009' => '%d elemento(s) purgado(s) definitivamente.',
+	'6f4cb42a' => '%d elemento(s) no han cambiado: siguen en la papelera.',
 ];

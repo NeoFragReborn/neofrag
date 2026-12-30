@@ -151,4 +151,18 @@ final class NewsletterSchedulingTest extends HeadlessTestCase
 		$this->assertSame(0, $r['campaigns'], 'une campagne déjà sent n\'est pas re-finalisée');
 		$this->assertSame('sent', (string) $this->db()->select('status')->from('nf_newsletter_campaigns')->where('id', $id)->row());
 	}
+
+	/** Une adresse déjà en attente se dit « en attente », sans jeton : un second courriel mènerait à un lien inconnu. */
+	public function test_une_adresse_deja_demandee_ne_recoit_pas_de_second_jeton(): void
+	{
+		$this->clear();
+
+		$premiere = $this->model()->inscrire('Deux@fois.test');
+		$this->assertSame('nouveau', $premiere['statut']);
+		$this->assertSame($premiere['jeton'], $this->db()->select('token')->from('nf_newsletter_subscribers')->where('email', 'deux@fois.test')->row());
+
+		$seconde = $this->model()->inscrire('deux@fois.test');
+		$this->assertSame('en_attente', $seconde['statut']);
+		$this->assertSame('', $seconde['jeton']);
+	}
 }

@@ -427,7 +427,7 @@ final class Editeur_Images
 	 * 2 miroir, 3 demi-tour, 4 miroir vertical, 6 quart de tour horaire, 8 antihoraire ; 5 et 7 sont un
 	 * quart de tour suivi d'un miroir. `imagerotate()` tourne dans le sens antihoraire : -90 est horaire.
 	 */
-	private static function redresser(\GdImage $image, int $orientation): \GdImage
+	public static function redresser(\GdImage $image, int $orientation): \GdImage
 	{
 		$angle = match ($orientation)
 		{
@@ -459,7 +459,7 @@ final class Editeur_Images
 	 * source et pour la toile. Une limite trop basse est relevée si l'hébergement le permet ; sinon
 	 * l'envoi est refusé, plutôt que de finir en erreur fatale.
 	 */
-	private static function memoire_suffisante(string $source): bool
+	public static function memoire_suffisante(string $source): bool
 	{
 		$infos = @getimagesize($source);
 

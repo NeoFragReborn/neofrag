@@ -693,4 +693,7 @@ return [
 	'1a2edad4' => 'Inaktives Konto gelöscht',
 	'f0c06ee7' => 'E-Mail für vergessenes Passwort nicht versendet',
 	'7952f184' => 'Die Website wird gerade gewartet: Versuchen Sie es später erneut.',
+	'fe2c9eb3' => 'Nichts wurde gespeichert: Die Datenbank hat den Schreibvorgang abgelehnt.',
+	'b9ec8bb8' => 'Es wurde nicht alles gespeichert: Die Datenbank hat einen Schreibvorgang abgelehnt. Prüfe deine Eingaben und versuche es erneut.',
+	'bdb91963' => 'Dieser Text ist zu lang: höchstens %d Zeichen.',
 ];

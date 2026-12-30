@@ -13,6 +13,67 @@ Michaël BILCOT and Jérémy VALENTIN — an open source project under the LGPLv
 
 ---
 
+## [1.2.59] — 2026-12-30
+
+### Security
+
+- **Stripe payments**: a payment and what it grants are saved together, or not at all. Two notifications arriving at the same
+  moment could credit twice; a credit refused by the database was lost, because Stripe had already been told "ok".
+- **One Stripe account linked to two sites**: each payment also credited the member with the same number on the other site. It
+  now carries the address of the site that opened it.
+- **HelloAsso**: the number of an old order, sent back to the site, granted a new membership. Only orders placed since the
+  service was linked count.
+- **Donation notifications**: their number is limited per network when they bring nothing, as are made-up captcha answers,
+  returns from a login service and the image relay.
+- **Points**: a reaction pays only once, and never on your own content; the daily bonus can no longer be collected twenty times
+  by opening twenty pages at once; a "one per member" item can no longer be bought twice.
+
+### Added
+
+- **Payments to check**, under *Monetization → Payments*: a payment that matches no member is assigned in two clicks; a refunded
+  or disputed payment is flagged there, and what is left of the paid days is removed with one button, only once and without
+  touching the member's other payments. Nothing is taken back automatically. A dispute won gives the removed
+  days back, with your approval. To receive these notices, add the
+  `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed` events to your webhook in Stripe.
+
+### Fixed
+
+- **A save refused by the database is no longer announced as successful**, and no longer leaves anything half done: news, blog,
+  wiki, polls, forum, messaging, applications, shop, events, gallery, trash, group permissions, two-factor authentication,
+  account deletion. The screen says so, and keeps what you typed.
+- **Stripe without its webhook secret**: the site took the money and credited nothing. Sales stay closed until it is set, and
+  the administration says so. An empty pack, or one under 0.50, can no longer be saved.
+- **Notification address** (Stripe, Ko-fi, HelloAsso): shown without a language, it stays valid when the site changes its own.
+  It also answers during maintenance.
+- **Donations**: a campaign's total no longer mixes currencies; a PayPal donation received on the account's secondary address
+  counts, and keeps the donor's accents; a refunded donation no longer counts, a HelloAsso order paid later does; a deleted
+  donation does not come back; a corrected donation is no longer counted twice; amounts with cents are saved; the widget's
+  PayPal button records its donations like the one on the page.
+- **Events**: "Apply to every occurrence" no longer saved anything while announcing the series as updated; deleting one session
+  erased the picture of all the others.
+- **Removing the image** of an award deleted the award. For an album, an event, a team, a game or a partner, the whole change
+  was lost, and the screen said it was saved.
+- **A replaced image** — avatar, logo, banner, illustration — is deleted only once the new one is saved; a refusal used to lose
+  it. An image uploaded for a slideshow slide was ignored.
+- **Accented texts**: a title or a name with accents was refused well before its limit, each "é" counting as eight characters.
+  A profile that is too long now says so under the field instead of announcing "Profile updated".
+- **Refused attachment** in messaging: the screen says why, and no longer sends an empty "[Attachment]" message.
+- **Deleting a category** of the gallery, the news or the forum, a team, a game or an event type, or purging an article, no
+  longer leaves orphaned files or comments behind.
+- **"Publish" on several news items or articles at once** left them as drafts.
+- **Newsletter**: two scheduled task runs at the same moment no longer send the letter twice.
+- **An external service that does not answer** (social network, name server, Steam group) no longer holds up the page.
+- **Deletion confirmation window**: the reason for a refusal is now shown there; the button seemed dead.
+- **Sending several images to an album**: a refused image vanished like the others, without a word. It now stays on screen with
+  the reason, and a file name that is too long is shortened.
+- **Accented usernames**: a member who signed up through Discord with an accented name could not log in with their username, and
+  a collective could not find “Zoé”.
+- **Orphaned forum attachments**: the image of a category in use was listed there, and got deleted with the others.
+- **Gallery**: no image wider than 300 pixels went through, photos included. A truncated or oversized image is refused with the
+  reason, and a phone photo no longer shows sideways.
+- **Forum mentions**: typing “@” in the editor suggests members; the list never opened. “@Zoé” now points to Zoé, and a username
+  with a space is written in quotes.
+
 ## [1.2.58] — 2026-12-29
 
 ### Security

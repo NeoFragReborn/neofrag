@@ -78,4 +78,8 @@ return [
 	'd298327d' => 'Manage wiki pages',
 	'032adbed' => 'Read the page',
 	'91913cac' => 'Written for %s. Switch the admin language to translate this page; the other languages keep their text, and their history.',
+	'ed54616d' => 'Deletion failed. Try again in a moment.',
+	'4c8b0bc9' => 'Nothing is left of this address: write it with unaccented letters, digits and hyphens.',
+	'ef9cbb30' => 'This address is already used by another wiki page.',
+	'7f94752d' => 'Saving failed. Check the length of your texts, then try again.',
 ];

@@ -9,6 +9,7 @@ $rules = [
 	'title' => [
 		'label' => $this->lang('Nom'),
 		'value' => $this->form()->value('title'),
+		'check' => static fn ($texte) => mb_strlen(nf_texte_compact((string) $texte)) > 100 ? NeoFrag()->lang('Ce texte est trop long : %d caractères au plus.', 100) : NULL,
 		'rules' => 'required'.($this->form()->value('auto') ? '|disabled' : '')
 	],
 	'color' => [

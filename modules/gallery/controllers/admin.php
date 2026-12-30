@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Gallery\Controllers;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Admin extends Controller_Module
@@ -142,15 +143,17 @@ class Admin extends Controller_Module
 				->add_back('admin/gallery')
 				->add_submit($this->lang('Créer l\'album'), 'fas fa-plus');
 
-		if ($this->form()->is_valid($post))
-		{
+		$gallery_id = NULL;
+
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post, &$gallery_id): void {
 			$gallery_id = $this->model()->add_gallery(	$post['title'],
 														$post['category'],
 														$post['image'],
 														$post['description'],
 														in_array('on', $post['published']),
 														$post['date'] ?? '');
-
+		}))
+		{
 			notify($this->lang('Album ajouté'));
 
 			redirect('admin/gallery/'.$gallery_id.'/'.url_title($post['title']));
@@ -190,7 +193,7 @@ class Admin extends Controller_Module
 									'upload' => 'gallery',
 									'info'   => $this->lang(' d\'image (max. %d Mo)', file_upload_max_size() / 1024 / 1024),
 									'check'  => function($filename, $ext){
-										if (!in_array($ext, ['gif', 'jpeg', 'jpg', 'png']))
+										if (!in_array($ext, ['gif', 'jpeg', 'jpg', 'png']) || !@getimagesize((string) $filename))
 										{
 											return $this->lang('Veuiller choisir un fichier d\'image');
 										}
@@ -199,7 +202,8 @@ class Admin extends Controller_Module
 								],
 								'title' => [
 									'label' => $this->lang('Titre'),
-									'type'  => 'text'
+									'type'  => 'text',
+									'check' => static fn ($texte) => mb_strlen(nf_texte_compact((string) $texte)) > 100 ? NeoFrag()->lang('Ce texte est trop long : %d caractères au plus.', 100) : NULL
 								],
 								'description' => [
 									'label' => $this->lang('Description'),
@@ -250,8 +254,7 @@ class Admin extends Controller_Module
 								->no_data($this->lang('Il n\'y a pas encore d\'image'))
 								->save();
 
-		if ($form_album->is_valid($post))
-		{
+		if ($form_album->is_valid($post) && $this->_ensemble(function() use ($gallery_id, $post): void {
 			$this->model()->edit_gallery(	$gallery_id,
 											$post['category'],
 											$post['image'],
@@ -260,18 +263,19 @@ class Admin extends Controller_Module
 											$post['description'],
 											$this->config->lang->info()->name,
 											$post['date'] ?? '');
-
+		}))
+		{
 			notify($this->lang('Album édité'));
 
 			redirect_back('admin/gallery');
 		}
-		else if ($form_image->is_valid($post))
-		{
+		else if ($form_image->is_valid($post) && $this->_ensemble(function() use ($gallery_id, $post): void {
 			$this->model()->add_image(	$post['image'],
 										$gallery_id,
 										$post['title'],
-										$post['description']);
-
+										$post['description']) || throw new Erreur_SQL('L\'image n\'a pas pu être ajoutée.');
+		}))
+		{
 			notify($this->lang('Image ajoutée avec succès'));
 
 			refresh();
@@ -322,12 +326,12 @@ class Admin extends Controller_Module
 				->add_back('admin/gallery')
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post): void {
 			$this->model()->add_category(	$post['title'],
 											$post['image'],
 											$post['icon']);
-
+		}))
+		{
 			notify($this->lang('Catégorie ajoutée avec succès'));
 
 			redirect_back('admin/gallery');
@@ -348,13 +352,13 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back('admin/gallery');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($category_id, $post): void {
 			$this->model()->edit_category(	$category_id,
 											$post['title'],
 											$post['image'],
 											$post['icon']);
-
+		}))
+		{
 			notify($this->lang('Catégorie éditée avec succès'));
 
 			redirect_back('admin/gallery');
@@ -372,7 +376,10 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_category($category_id);
+			if (!$this->model()->delete_category($category_id))
+			{
+				notify($this->lang('La suppression a échoué. Réessaie dans un instant.'), 'danger');
+			}
 
 			return 'OK';
 		}
@@ -399,12 +406,12 @@ class Admin extends Controller_Module
 				// est la route publique d'une CATÉGORIE, et l'identifiant d'un album y rendait 404.
 				->add_back('admin/gallery/'.$gallery_id.'/'.url_title($gallery_name));
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($image_id, $post): void {
 			$this->model()->edit_image(	$image_id,
 										$post['title'],
 										$post['description']);
-
+		}))
+		{
 			notify($this->lang('Image éditée avec succès'));
 
 			redirect('admin/gallery/'.$gallery_id.'/'.url_title($gallery_name));
@@ -431,7 +438,10 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_image($image_id);
+			if (!$this->model()->delete_image($image_id))
+			{
+				notify($this->lang('La suppression a échoué. Réessaie dans un instant.'), 'danger');
+			}
 
 			return 'OK';
 		}

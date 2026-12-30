@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\User\Controllers;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 use NF\NeoFrag\Libraries\Editeur_Images;
 use NF\NeoFrag\Libraries\Rate_Limit;
@@ -169,20 +170,50 @@ class Ajax extends Controller_Module
 			exit;
 		}
 
-		$donnees = nf_fetch_public_url($adresse, 6, NF_RELAIS_OCTETS, 'NeoFrag-Reborn/'.NEOFRAG_VERSION.' (relais d\'images ; +'.site_origin().')');
-		$info    = $donnees !== NULL ? @getimagesizefromstring($donnees) : FALSE;
+		$dossier = NEOFRAG_CMS.'/'.NF_RELAIS_DOSSIER;
+		$nom     = nf_relais_empreinte($adresse);
+		$echec   = $dossier.'/'.$nom.'.echec';
 
-		if (!$info || !isset(NF_RELAIS_FORMATS[$info[2]]))
+		// Déjà là et encore fraîche : l'adresse signée n'expire pas, et un script qui la rappelait faisait retélécharger
+		// l'image à chaque fois (audit du 2026-12-29).
+		foreach (NF_RELAIS_FORMATS as $type => $extension)
+		{
+			$fichier = $dossier.'/'.$nom.'.'.$extension;
+
+			if (is_file($fichier) && filemtime($fichier) >= time() - nf_relais_duree($adresse) && ($donnees = @file_get_contents($fichier)) !== FALSE)
+			{
+				$this->_image($donnees, image_type_to_mime_type($type), 600);
+			}
+		}
+
+		// Un échec récent se retient : un hébergeur lent ou une image disparue coûtait jusqu'à six secondes à chaque affichage.
+		if (is_file($echec) && filemtime($echec) >= time() - 300)
 		{
 			http_response_code(404);
 			exit;
 		}
 
-		$dossier = NEOFRAG_CMS.'/'.NF_RELAIS_DOSSIER;
-		$nom     = nf_relais_empreinte($adresse);
+		$this->_limiter_les_telechargements('relais', 300);
+
+		$donnees = nf_fetch_public_url($adresse, 6, NF_RELAIS_OCTETS, 'NeoFrag-Reborn/'.NEOFRAG_VERSION.' (relais d\'images ; +'.site_origin().')');
+		$info    = $donnees !== NULL ? @getimagesizefromstring($donnees) : FALSE;
+
+		if (!$info || !isset(NF_RELAIS_FORMATS[$info[2]]))
+		{
+			if (is_dir($dossier) || @mkdir($dossier, 0775, TRUE))
+			{
+				@touch($echec);
+				$this->_menage_relais($dossier);
+			}
+
+			http_response_code(404);
+			exit;
+		}
 
 		if (is_dir($dossier) || @mkdir($dossier, 0775, TRUE))
 		{
+			@unlink($echec);
+
 			// Une autre extension d'une version précédente de la même image s'en va : une seule à la fois.
 			foreach (NF_RELAIS_FORMATS as $extension)
 			{
@@ -232,18 +263,7 @@ class Ajax extends Controller_Module
 			$this->_image($donnees, 'image/png', 604800);
 		}
 
-		$limite = new \NF\NeoFrag\Libraries\Rate_Limit($this);
-		$cle    = 'tuiles:'.\NF\NeoFrag\Libraries\Rate_Limit::bloc_ip();
-		$essais = $limite->check($cle);
-
-		if (!$essais['allowed'])
-		{
-			http_response_code(429);
-			header('Retry-After: '.(int) $essais['retry_after']);
-			exit;
-		}
-
-		$limite->hit($cle, 600, 600, 600);
+		$this->_limiter_les_telechargements('tuiles', 600);
 
 		$donnees = nf_fetch_public_url('https://tile.openstreetmap.org/'.$zoom.'/'.$x.'/'.$y.'.png', 6, 1048576, 'NeoFrag-Reborn/'.NEOFRAG_VERSION.' (carte des lieux ; +'.site_origin().')');
 		$info    = $donnees !== NULL ? @getimagesizefromstring($donnees) : FALSE;
@@ -267,6 +287,23 @@ class Ajax extends Controller_Module
 		}
 
 		$this->_image($donnees, 'image/png', 604800);
+	}
+
+	/** Au plus `$nombre` téléchargements neufs par dix minutes et par réseau, le temps que le site va chercher lui-même ; au-delà, 429. */
+	private function _limiter_les_telechargements(string $quoi, int $nombre): void
+	{
+		$limite = new Rate_Limit($this);
+		$cle    = $quoi.':'.Rate_Limit::bloc_ip();
+		$essais = $limite->check($cle);
+
+		if (!$essais['allowed'])
+		{
+			http_response_code(429);
+			header('Retry-After: '.(int) $essais['retry_after']);
+			exit;
+		}
+
+		$limite->hit($cle, $nombre, 600, 600);
 	}
 
 	/**
@@ -406,7 +443,12 @@ class Ajax extends Controller_Module
 						}
 						$rateLimit->hit($rl_key, 3, 1800, 1800);
 
-						$user->set_password($user->password)->create();
+						// Refusé par la base, il n'y a pas de compte : ni webhook, ni bienvenue, ni connexion.
+						if (!$user->set_password($user->password)->create())
+						{
+							$form->error($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'));
+							return;
+						}
 
 						if ($wh = $this->module('webhooks'))
 						{
@@ -483,13 +525,23 @@ class Ajax extends Controller_Module
 						// valent pour toutes (recette, 2026-10-16).
 						if ($user())
 						{
-							$sent = $this	->email
-											->template('user.lost_password', [
-												'username'  => $user->username,
-												'reset_url' => absolute_url('user/lost-password/'.$user->token('mot_de_passe'))
-											])
-											->to($data['email'])
-											->send();
+							// Un lien que la base refuse est un envoi raté, dit au journal : une page d'erreur, vue pour les
+							// seules adresses inscrites, trahirait qu'un compte existe.
+							try
+							{
+								$sent = $this	->email
+												->template('user.lost_password', [
+													'username'  => $user->username,
+													'reset_url' => absolute_url('user/lost-password/'.$user->token('mot_de_passe'))
+												])
+												->to($data['email'])
+												->send();
+							}
+							catch (\RuntimeException $e)
+							{
+								nf_journaliser_erreur('mot-de-passe', $e->getMessage(), $e->getFile().':'.$e->getLine());
+								$sent = FALSE;
+							}
 
 							if (!$sent)
 							{
@@ -510,11 +562,33 @@ class Ajax extends Controller_Module
 		// champ pseudo, et un mot de passe égal au pseudo passait (relecture du journal des versions, 2026-10-10).
 		return $this->form2('password_required', ['username' => (string) $token->user->username])
 					->compact()
-					->success(function($data) use ($token){
-						$user = $token->delete()->user;
+					->success(function($data, $form) use ($token){
+						// Le lien et le mot de passe ensemble : un refus de la base usait le lien et gardait l'ancien mot de
+						// passe, en annonçant le nouveau.
+						$this->db->transaction();
 
-						$user	->set_password($data['password'])
-								->update();
+						try
+						{
+							$user = $token->delete()->user;
+
+							$user	->set_password($data['password'])
+									->update();
+
+							$this->db->commit();
+						}
+						catch (Erreur_SQL $e)
+						{
+							$this->db->rollback();
+							$form->error($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'));
+
+							return;
+						}
+						catch (\Throwable $e)
+						{
+							$this->db->rollback();
+
+							throw $e;
+						}
 
 						notify($this->lang('Nouveau mot de passe enregistré'));
 

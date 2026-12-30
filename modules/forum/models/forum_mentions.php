@@ -20,11 +20,11 @@ trait Forum_Mentions
 	public function parse_mentions($content)
 	{
 		// Capture @username ou @"User Name" (avec espaces si guillemets)
-		// Username NeoFrag = varchar(100), pas de regex char class restrictive sur ce fork
-		// On accepte: lettres, chiffres, _, -, espaces (si entre guillemets)
+		// On accepte : lettres (accents compris), chiffres, _, -, et tout le reste entre guillemets. L'éditeur code les accents
+		// (« Zo&eacute; ») : décodés d'abord.
 		$mentions = [];
 
-		if (preg_match_all('/(?:^|[\s\(\[\>])@(?:"([^"]+)"|([a-zA-Z0-9_\-]+))/u', $content, $matches, PREG_SET_ORDER))
+		if (preg_match_all('/(?:^|[\s\(\[\>])@(?:"([^"]+)"|([\p{L}\p{N}_\-]+))/u', nf_texte_brut($content), $matches, PREG_SET_ORDER))
 		{
 			foreach ($matches as $match)
 			{
@@ -59,11 +59,13 @@ trait Forum_Mentions
 		$usernames = $this->moderation->est_masque((int) $mentioner_user_id) ? [] : array_slice($this->parse_mentions($content), 0, self::MENTIONS_MAX);
 		$users     = [];
 
-		if ($usernames && ($categorie = $this->_categorie_du_message((int) $message_id)))
+		$cites     = array_filter(array_map(static fn ($pseudo): int => \NF\Modules\User\User::membre_par_pseudo((string) $pseudo), $usernames));
+
+		if ($cites && ($categorie = $this->_categorie_du_message((int) $message_id)))
 		{
 			foreach ((array) $this->db	->select('id', 'username', 'email')
 										->from('nf_user')
-										->where('username', $usernames)
+										->where('id', array_values($cites))
 										->where('deleted', '0')
 										->where('id !=', nf_compte_masque())
 										->where('id !=', (int)$mentioner_user_id)
@@ -231,9 +233,12 @@ trait Forum_Mentions
 			return [];
 		}
 
+		// Un pseudo accentué est rangé codé, ou ses accents tels quels.
+		$ecritures = nf_ecritures($prefix);
+
 		return $this->db->select('id', 'username')
 						->from('nf_user')
-						->where('username LIKE', $prefix.'%')
+						->where('username LIKE', $ecritures[0].'%', 'OR', 'username LIKE', end($ecritures).'%')
 						->where('deleted', '0')
 						->where('id !=', nf_compte_masque())
 						->order_by('username')

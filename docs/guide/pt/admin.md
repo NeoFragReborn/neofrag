@@ -175,8 +175,16 @@ mais são mostradas.
 
 Uma **adesão** paga no HelloAsso torna aderente o membro do site com o mesmo endereço de e-mail, pela duração que
 definires (módulo Pagamentos). Os doadores do HelloAsso e do PayPal não aparecem na página da campanha — não deram o
-seu consentimento —; os do Ko-fi e do TipeeeStream que o escolheram, sim. O total conta todas as doações. Para
+seu consentimento —; os do Ko-fi e do TipeeeStream que o escolheram, sim. O total conta todas as doações
+feitas na moeda da campanha, e mostra ao lado o que chegou noutra. Para
 experimentar sem dinheiro a sério: as caixas *sandbox* do HelloAsso e do PayPal.
+
+Uma doação **reembolsada** por inteiro no HelloAsso ou no PayPal deixa de contar. Uma doação eliminada aqui não volta,
+mesmo que o serviço a envie de novo. Só contam as encomendas HelloAsso feitas desde que o serviço está ligado. Uma adesão
+paga com um endereço que não é de nenhum membro aguarda em *Monetização → Pagamentos*, cartão **«Pagamentos a
+verificar»**: a administração escolhe aí o membro. O mesmo cartão mostra os pagamentos Stripe reembolsados ou contestados:
+o site não retira nada sozinho. O botão que retira os dias tira o que resta do período coberto por esse pagamento: um
+período já terminado não retira nada, e os outros pagamentos do membro não mudam.
 
 ## Definições essenciais
 

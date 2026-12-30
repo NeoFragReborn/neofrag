@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Talks\Controllers;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Admin extends Controller_Module
@@ -76,10 +77,8 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus')
 				->add_back('admin/talks');
 
-		if ($this->form()->is_valid($post))
+		if ($this->form()->is_valid($post) && $this->_enregistre(fn () => $this->model()->add_talk($post['title'], $post['description'] ?? '')))
 		{
-			$this->model()->add_talk($post['title'], $post['description'] ?? '');
-
 			notify($this->lang('Discussion ajoutée avec succès'));
 
 			redirect_back('admin/talks');
@@ -103,16 +102,31 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back('admin/talks');
 
-		if ($this->form()->is_valid($post))
+		if ($this->form()->is_valid($post) && $this->_enregistre(fn () => $this->model()->edit_talk($talk_id, $post['title'], $post['description'] ?? '')))
 		{
-			$this->model()->edit_talk($talk_id, $post['title'], $post['description'] ?? '');
-
 			notify($this->lang('Discussion éditée avec succès'));
 
 			redirect_back('admin/talks');
 		}
 
 		return $this->admin_card('far fa-comment', $this->lang('Édition de la discussion').' — '.$title, $this->form()->display());
+	}
+
+	/** Une réussite ne s'annonce qu'une fois écrite : la base qui refuse rend le formulaire, la saisie gardée. */
+	private function _enregistre(callable $ecriture): bool
+	{
+		try
+		{
+			$ecriture();
+		}
+		catch (Erreur_SQL $e)
+		{
+			notify($this->lang('Rien n’a été enregistré : la base de données a refusé l’écriture.'), 'danger');
+
+			return FALSE;
+		}
+
+		return TRUE;
 	}
 
 	public function _admin_delete($talk_id, $title)

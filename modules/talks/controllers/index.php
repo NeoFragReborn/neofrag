@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Talks\Controllers;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 use NF\NeoFrag\Models\File;
 use NF\Modules\Talks\Security;
@@ -113,11 +114,7 @@ class Index extends Controller_Module
 		$prefill_user_id = NULL;
 		if ($prefill_user)
 		{
-			$prefill_user_id = (int)$this->db	->select('id')
-												->from('nf_user')
-												->where('username', $prefill_user)
-												->where('deleted', '0')
-												->row();
+			$prefill_user_id = \NF\Modules\User\User::membre_par_pseudo($prefill_user);
 		}
 
 		// Liste des users disponibles pour invitation
@@ -139,12 +136,16 @@ class Index extends Controller_Module
 				? $this->lang('Discussion avec %s', $prefill_user)
 				: '';
 
+		// La base refuse un texte plus long que sa colonne, mesuré comme il s'enregistre : « & » y compte cinq caractères.
+		$au_plus = fn (int $maximum): \Closure => fn ($valeur) => mb_strlen((string) $valeur) <= $maximum ? TRUE : $this->lang('Ce texte est trop long : il faut le raccourcir.');
+
 		$form = $this->form()
 			->add_rules([
 				'name' => [
 					'label' => $this->lang('Nom de la conversation'),
 					'value' => $default_name,
 					'rules' => 'required',
+					'check' => $au_plus(150),
 					'description' => $this->lang('Visible par tous les participants. Ex : "Strats Inferno", "Coordination match Alpha"...')
 				],
 				'type' => [
@@ -159,7 +160,8 @@ class Index extends Controller_Module
 				],
 				'description' => [
 					'label' => $this->lang('Description (optionnel)'),
-					'type'  => 'textarea'
+					'type'  => 'textarea',
+					'check' => $au_plus(500)
 				],
 				'participants' => [
 					'label'    => $this->lang('Inviter des membres (optionnel pour public)'),
@@ -178,16 +180,28 @@ class Index extends Controller_Module
 		{
 			$participants = isset($post['participants']) ? (array)$post['participants'] : [];
 
-			$talk_id = $this->_talks()->create_conversation(
-				$this->user->id,
-				$post['type'],
-				$post['name'],
-				$post['description'],
-				$participants
-			);
+			try
+			{
+				$talk_id = $this->_talks()->create_conversation(
+					$this->user->id,
+					$post['type'],
+					$post['name'],
+					$post['description'],
+					$participants
+				);
+			}
+			catch (Erreur_SQL $e)
+			{
+				$talk_id = NULL;
+			}
 
-			notify($this->lang('Conversation créée !'));
-			redirect('talks/'.$talk_id.'/'.\url_title($post['name']));
+			if ($talk_id)
+			{
+				notify($this->lang('Conversation créée !'));
+				redirect('talks/'.$talk_id.'/'.\url_title($post['name']));
+			}
+
+			notify($this->lang('Rien n’a été enregistré : la base de données a refusé l’écriture.'), 'danger');
 		}
 		else if ($refus)
 		{
@@ -197,6 +211,30 @@ class Index extends Controller_Module
 		return $this->panel()
 					->heading($this->lang('Nouvelle conversation'), 'fas fa-plus')
 					->body($form->display());
+	}
+
+	/** Pourquoi cette pièce jointe ne part pas, NULL si elle peut partir. @param array<string, mixed> $piece une entrée de $_FILES */
+	private function _piece_refusee(array $piece): ?string
+	{
+		if (nf_demo())
+		{
+			return (string) NeoFrag()->lang('Envoi de fichiers désactivé sur le site de démonstration.');
+		}
+
+		if (!empty($piece['error']))
+		{
+			return (string) NeoFrag()->lang('Erreur de transfert');
+		}
+
+		$validation = Security::validate_file($piece['tmp_name'], $this->_talks()->get_allowed_mimes(), $this->_talks()->get_max_size_bytes());
+
+		if ($validation !== TRUE)
+		{
+			return (string) $validation;
+		}
+
+		// Le type lu dans le fichier, ET son extension : un script étiqueté « texte » passait (nf_piece_jointe_refusee()).
+		return nf_piece_jointe_refusee((string) $piece['name']) ? (string) $this->lang('extension refusée') : NULL;
 	}
 
 	public function _view($talk_id, $title, $page = '')
@@ -219,6 +257,8 @@ class Index extends Controller_Module
 				->breadcrumb($this->lang('Mes conversations'), 'talks');
 
 		// Action submit message + upload optionnel
+		$brouillon = '';
+
 		if (!empty($_POST['talk_message']) || !empty($_FILES['talk_attachment']['name']))
 		{
 			// Le formulaire porte le jeton de session : seul le filtre Sec-Fetch-Site/Origin du cœur protégeait l'envoi
@@ -258,8 +298,26 @@ class Index extends Controller_Module
 			$message = Security::sanitize_message_text($_POST['talk_message'] ?? '');
 			$message_id = NULL;
 
-			// Si pas de texte mais un fichier, on stocke un placeholder
-			if ($message === '' && !empty($_FILES['talk_attachment']['name']))
+			// La pièce jointe se juge AVANT l'envoi : refusée après, elle laissait un message « [Pièce jointe] » sans rien dedans,
+			// et un fichier trop lourd pour PHP disparaissait sans un mot (audit du 2026-12-29).
+			$piece   = $_FILES['talk_attachment'] ?? [];
+			$rejet   = empty($piece['name']) ? NULL : $this->_piece_refusee($piece);
+			$fichier = NULL;
+
+			// Gardé AVANT le message : le contraire prévenait les autres membres d'un message aussitôt retiré.
+			if (!empty($piece['name']) && $rejet === NULL && !(($fichier = File::uploaded_file($piece, 'talks')) instanceof File))
+			{
+				$rejet = NeoFrag()->lang('Erreur de transfert');
+			}
+
+			if ($rejet !== NULL)
+			{
+				notify($this->lang('Pièce jointe rejetée : %s', $rejet), 'danger');
+			}
+
+			$fichier = $rejet === NULL ? $fichier : NULL;
+
+			if ($message === '' && $fichier)
 			{
 				$message = '[' . $this->lang('Pièce jointe') . ']';
 			}
@@ -269,39 +327,25 @@ class Index extends Controller_Module
 				$message_id = $this->_talks()->send_message($talk_id, $this->user->id, $message);
 			}
 
-			// Traitement upload si présent
-			if ($message_id && !empty($_FILES['talk_attachment']['name']) && empty($_FILES['talk_attachment']['error']))
+			// Sans message, ou refusé par la base, le fichier ne reste pas.
+			if ($fichier && (!$message_id || $this->_talks()->attach_file($message_id, $fichier->id, (int) filesize($fichier->path), Security::detect_real_mime($fichier->path) ?: 'application/octet-stream') === NULL))
 			{
-				$tmp_path = $_FILES['talk_attachment']['tmp_name'];
-				$validation = Security::validate_file(
-					$tmp_path,
-					$this->_talks()->get_allowed_mimes(),
-					$this->_talks()->get_max_size_bytes()
-				);
+				$fichier->delete();
 
-				// Le type lu dans le fichier, ET son extension : un script étiqueté « texte » passait (nf_piece_jointe_refusee()).
-				if ($validation === TRUE && nf_piece_jointe_refusee((string) $_FILES['talk_attachment']['name']))
+				if ($message_id)
 				{
-					$validation = (string) $this->lang('extension refusée');
-				}
-
-				if ($validation === TRUE)
-				{
-					$file = File::uploaded_file($_FILES['talk_attachment'], 'talks');
-					if ($file && !empty($file->id))
-					{
-						$mime = Security::detect_real_mime($file->path) ?: 'application/octet-stream';
-						$size = (int)filesize($file->path);
-						$this->_talks()->attach_file($message_id, $file->id, $size, $mime);
-					}
-				}
-				else
-				{
-					notify($this->lang('Pièce jointe rejetée : %s', $validation), 'danger');
+					notify($this->lang('Pièce jointe rejetée : %s', NeoFrag()->lang('Erreur de transfert')), 'danger');
 				}
 			}
 
-			redirect('talks/'.$talk_id.'/'.\url_title($title).'#bottom');
+			if ($message_id || $message === '')
+			{
+				redirect('talks/'.$talk_id.'/'.\url_title($title).'#bottom');
+			}
+
+			// Rien n'est parti : la page se rend avec le texte, à raccourcir ou à renvoyer. Il disparaissait sans un mot.
+			$brouillon = (string) ($_POST['talk_message'] ?? '');
+			notify($this->lang('Erreur lors de l\'envoi du message.').(mb_strlen($message) > 2000 ? ' '.$this->lang('Max 2000 caractères.') : ''), 'danger');
 		}
 
 		// Mark as read
@@ -342,6 +386,7 @@ class Index extends Controller_Module
 			'talk'            => $talk,
 			'talk_id'         => $talk_id,
 			'title'           => $title,
+			'brouillon'       => $brouillon,
 			'messages'        => $messages,
 			'attachments_map' => $attachments_map,
 			'supprimables'    => $supprimables,
@@ -583,11 +628,7 @@ class Index extends Controller_Module
 			$this->_talks()->add_participant((int)$staff_talk['talk_id'], (int)$this->user->id, 'admin');
 		}
 
-		try
-		{
-			$this->_talks()->send_message((int)$staff_talk['talk_id'], (int)$this->user->id, $message);
-		}
-		catch (\Throwable $e)
+		if (!$this->_talks()->send_message((int)$staff_talk['talk_id'], (int)$this->user->id, $message))
 		{
 			notify($this->lang('Erreur lors de l\'envoi du message.'), 'danger');
 		}

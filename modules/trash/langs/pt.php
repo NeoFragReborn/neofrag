@@ -16,4 +16,5 @@ return [
 	'605a8679' => 'Eliminar definitivamente a seleção? Ação irreversível.',
 	'124b47ce' => '%d elemento(s) restaurado(s).',
 	'58dca009' => '%d elemento(s) eliminado(s) definitivamente.',
+	'6f4cb42a' => '%d elemento(s) não mudaram: continuam no lixo.',
 ];

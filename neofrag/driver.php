@@ -36,6 +36,10 @@ abstract class Driver
 	abstract public function transaction();
 	abstract public function commit();
 	abstract public function rollback();
+	abstract public function savepoint($nom);
+	abstract public function valider_savepoint($nom);
+	abstract public function annuler_savepoint($nom);
+	abstract public function interblocage($request): bool;
 	abstract public function lock($tables);
 	abstract public function unlock($tables);
 	abstract public function tables();

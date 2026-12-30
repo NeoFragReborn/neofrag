@@ -133,6 +133,12 @@ abstract class Labelable extends Library
 		}
 	}
 
+	/** Refuse la saisie de ce champ après coup, avec sa raison. */
+	public function refuser(string|\Stringable $raison): void
+	{
+		$this->_errors[] = (string) $raison;
+	}
+
 	public function check($post, &$data = [])
 	{
 		if (is_a($post, 'closure'))

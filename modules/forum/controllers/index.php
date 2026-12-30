@@ -46,7 +46,7 @@ class Index extends Controller_Module
 		// Un forum existe dans toutes les langues : sous son nom traduit, sinon sous son nom par défaut (Forum::titre_forum()).
 		// Chaque langue est annoncée à l'adresse de SON nom (m33) — sur la vitrine, le français n'a pas de ligne de
 		// traduction : c'est le nom par défaut, et une page française renvoyée vers l'anglaise aurait menti.
-		$defaut      = (string) $this->db->select('title')->from('nf_forum')->where('forum_id', (int) $forum_id)->row();
+		$defaut      = (string) ($this->db->select('title')->from('nf_forum')->where('forum_id', (int) $forum_id)->row() ?: '');
 		$traductions = nf_textes_ecrits('nf_forum_lang', 'forum_id', (int) $forum_id);
 		$titres      = [];
 
@@ -289,11 +289,8 @@ class Index extends Controller_Module
 
 			if (empty($last_message_read) || $last_message_read < $last_message_date)
 			{
-				$this->db	->where('topic_id', $topic_id)
-							->where('user_id', $this->user->id)
-							->delete('nf_forum_topics_read');
-
-				$this->db->insert('nf_forum_topics_read', [
+				// En une requête : effacée puis réécrite, la marque se croisait avec celle d'une réponse envoyée au même instant.
+				$this->db->replace('nf_forum_topics_read', [
 					'user_id'  => $this->user->id,
 					'topic_id' => $topic_id,
 					'date'     => date('Y-m-d H:i:s', $last_message_date)
@@ -647,7 +644,11 @@ class Index extends Controller_Module
 			return;
 		}
 
-		$this->model()->attach_file($message_id, (int) $fichier->id, $piece['taille'], $piece['mime']);
+		if ($this->model()->attach_file($message_id, (int) $fichier->id, $piece['taille'], $piece['mime']) === NULL)
+		{
+			$fichier->delete();
+			notify($this->lang('Le fichier n’a pas pu être envoyé.'), 'danger');
+		}
 	}
 
 	/**
@@ -740,26 +741,9 @@ class Index extends Controller_Module
 
 		if ($this->form()->is_valid($post)
 			&& !($refus = $this->_modele_forum()->titre_trop_long($post['title'] ?? '') ? ['message' => $this->lang('Ce titre est trop long : raccourcis-le.')] : NULL)
-			&& !($refus = $this->moderation->lien_refuse((int) $this->user->id, $post['title'] ?? NULL, $post['message'])))
+			&& !($refus = $this->moderation->lien_refuse((int) $this->user->id, $post['title'] ?? NULL, $post['message']))
+			&& !($refus = $this->_modele_forum()->edit_message((int) $message_id, (int) $topic_id, (string) $post['message'], $is_topic ? (string) $post['title'] : NULL, (int) ($post['prefix'] ?? 0) ?: NULL) ? NULL : ['message' => $this->lang('Rien n\'a été publié : le site n\'a pas pu enregistrer ton message. Ton texte est gardé, réessaie.')]))
 		{
-			if ($is_topic && $title != $post['title'])
-			{
-				$this->db	->where('topic_id', $topic_id)
-							->update('nf_forum_topics', [
-								'title' => $post['title']
-							]);
-			}
-
-			if ($is_topic)
-			{
-				$this->_modele_forum()->set_prefix((int) $topic_id, (int) ($post['prefix'] ?? 0) ?: NULL);
-			}
-
-			$this->db	->where('message_id', $message_id)
-						->update('nf_forum_messages', [
-							'message' => $post['message']
-						]);
-
 			// Les mentions du texte modifié : seuls les membres NOUVELLEMENT cités sont rendus, donc notifiés (audit du 2026-11-02).
 			$mentioned_users = $this->model()->record_mentions($message_id, $this->user->id, $post['message']);
 
@@ -819,7 +803,6 @@ class Index extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$delete = TRUE;
 			$is_self_delete = $this->user() && (int)$this->db->select('user_id')->from('nf_forum_messages')->where('message_id', $message_id)->row() === (int)$this->user->id;
 			$reason = $is_self_delete ? 'self' : 'moderation';
 
@@ -836,52 +819,20 @@ class Index extends Controller_Module
 			// 2026-11-02).
 			if ($is_self_delete && $is_topic && !$this->access('forum', 'category_delete', $this->_modele_forum()->categorie_du_forum((int) $forum_id)['category_id'] ?? 0)
 				&& ($this->db->select('COUNT(*)')->from('nf_forum_messages')->where('topic_id', $topic_id)->where('user_id !=', (int) $this->user->id)->row()
-					|| in_array((string) $this->db->select('status')->from('nf_forum_topics')->where('topic_id', $topic_id)->row(), ['-2', '-1'], TRUE)))
+					|| in_array((string) ($this->db->select('status')->from('nf_forum_topics')->where('topic_id', $topic_id)->row() ?: ''), ['-2', '-1'], TRUE)))
 			{
 				notify($this->lang('Ce sujet a des réponses d’autres membres : seule la modération peut le supprimer.'), 'warning');
 				redirect('forum/topic/'.$topic_id.'/'.url_title($title));
 			}
 
-			if ($is_topic)
+			$delete = $is_topic
+				? ($this->_modele_forum()->delete_topic((int) $topic_id, (int) $forum_id) ?: NULL)
+				: $this->_modele_forum()->delete_reply((int) $message_id, (int) $topic_id, (int) $forum_id, $this->user() ? (int) $this->user->id : 0, $reason);
+
+			if ($delete === NULL)
 			{
-				$count_messages = $this->model()->count_messages($topic_id);
-
-				$this->db	->where('topic_id', $topic_id)
-							->delete('nf_forum_topics');
-
-				$this->db	->where('forum_id', $forum_id)
-							->update('nf_forum', 'count_topics = count_topics - 1');
-
-				$this->db	->where('forum_id', $forum_id)
-							->update('nf_forum', 'count_messages = count_messages - '.$count_messages);
-			}
-			else if ($this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', $topic_id)->order_by('message_id DESC')->row() == $message_id)
-			{
-				$this->db	->where('message_id', $message_id)
-							->delete('nf_forum_messages');
-
-				$this->db	->where('topic_id', $topic_id)
-							->update('nf_forum_topics', 'count_messages = count_messages - 1');
-
-				$this->db	->where('forum_id', $forum_id)
-							->update('nf_forum', 'count_messages = count_messages - 1');
-
-				if (($last_message_id = $this->db->select('message_id')->from('nf_forum_messages')->where('topic_id', $topic_id)->order_by('message_id DESC')->row()) &&
-					 $last_message_id != $this->db->select('message_id')->from('nf_forum_topics')->where('topic_id', $topic_id)->row())
-				{
-					$this->db	->where('topic_id', $topic_id)
-								->update('nf_forum_topics', [
-									'last_message_id' => $last_message_id
-								]);
-				}
-			}
-			else
-			{
-				// Soft-delete : message=NULL + audit trail dans deleted_at/by/reason
-				$this->db	->where('message_id', $message_id)
-							->update('nf_forum_messages', 'message = NULL, deleted_at = CURRENT_TIMESTAMP, deleted_by = '.(int)($this->user() ? $this->user->id : 0).', deleted_reason = "'.$this->db->escape_string($reason).'"');
-
-				$delete = FALSE;
+				notify($this->lang('Rien n’a été supprimé : la base de données a refusé l’écriture.'), 'danger');
+				redirect('forum/topic/'.$topic_id.'/'.url_title($title));
 			}
 
 			$this->events->fire('forum.post.deleted', [
@@ -893,16 +844,6 @@ class Index extends Controller_Module
 				'deleted_by'   => $this->user() ? $this->user->id : NULL,
 				'reason'       => $reason
 			]);
-
-			if ($delete)
-			{
-				$last_message_id = $this->model()->get_last_message_id($forum_id);
-
-				$this->db	->where('forum_id', $forum_id)
-							->update('nf_forum', [
-								'last_message_id' => $last_message_id
-							]);
-			}
 
 			if ($is_topic)
 			{

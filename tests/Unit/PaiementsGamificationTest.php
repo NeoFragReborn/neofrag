@@ -47,6 +47,23 @@ final class PaiementsGamificationTest extends TestCase
 		self::assertStringContainsString('->gamification()', (string) file_get_contents($racine.'/controllers/index.php'), 'le webhook');
 		self::assertStringContainsString('http_response_code(503)', (string) file_get_contents($racine.'/controllers/index.php'), 'Stripe représentera l\'événement');
 	}
+
+	/** Pendant que Stripe remplace un secret, il signe avec les deux : la bonne signature suffit, où qu'elle soit. */
+	public function test_la_signature_de_stripe(): void
+	{
+		$paiements = (new \ReflectionClass(\NF\Modules\Payments\Payments::class))->newInstanceWithoutConstructor();
+		$t         = time();
+		$bonne     = hash_hmac('sha256', $t.'.corps', 'whsec_essai');
+
+		self::assertTrue($paiements->verify_signature('corps', "t={$t},v1={$bonne}", 'whsec_essai'));
+		self::assertTrue($paiements->verify_signature('corps', "t={$t},v1={$bonne},v1=autre", 'whsec_essai'));
+		self::assertTrue($paiements->verify_signature('corps', "t={$t},v1=autre,v1={$bonne}", 'whsec_essai'));
+		self::assertFalse($paiements->verify_signature('corps', "t={$t},v1=autre", 'whsec_essai'));
+		self::assertFalse($paiements->verify_signature('corps', "t={$t}", 'whsec_essai'));
+		self::assertFalse($paiements->verify_signature('corps', "t={$t},v1={$bonne}", ''));
+		$vieux = $t - 3600;
+		self::assertFalse($paiements->verify_signature('corps', "t={$vieux},v1=".hash_hmac('sha256', $vieux.'.corps', 'whsec_essai'), 'whsec_essai'));
+	}
 }
 
 /** Le module Paiements, Stripe configuré, sur un site où Gamification manque. */

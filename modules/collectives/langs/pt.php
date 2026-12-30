@@ -60,4 +60,5 @@ return [
 	'14f90ca4' => 'Sair do coletivo',
 	'0ea3b8c9' => 'Não fazes parte de nenhum coletivo. Um coletivo cria-se na administração, e o seu chefe adiciona os seus membros.',
 	'1b0bb8fa' => '%d membro|%d membros',
+	'fe2c9eb3' => 'Nada foi guardado: a base de dados recusou a escrita.',
 ];

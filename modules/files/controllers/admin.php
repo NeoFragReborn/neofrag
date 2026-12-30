@@ -371,7 +371,7 @@ class Admin extends Controller_Module
 					continue;
 				}
 
-				if (($file = NeoFrag()->model2('file')->static_uploaded_file($_FILES['files'], $this->upload_dir($dir), NULL, $i)) && $file->id)
+				if (($file = NeoFrag()->model2('file')->static_uploaded_file($_FILES['files'], $this->upload_dir($dir), $i)) && $file->id)
 				{
 					$this	->ensure_access('files', 'read_file', $file->id, 'file')
 							->copy_access('read_directory', $this->directory_id($dir), 'read_file', $file->id);

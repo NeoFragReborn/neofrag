@@ -17,6 +17,11 @@ class Text
 		$this->_size = $size;
 	}
 
+	public function limite(): ?int
+	{
+		return $this->_size === NULL ? NULL : (int) $this->_size;
+	}
+
 	public function init($field): void
 	{
 		$field->default('');

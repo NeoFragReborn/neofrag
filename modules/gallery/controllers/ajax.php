@@ -32,10 +32,15 @@ class Ajax extends Controller_Module
 							return;
 						}
 
-						$this->model()->add_image(	$data['image']->id,
-													$gallery_id,
-													$data['title'],
-													$data['description']);
+						if (!$this->model()->add_image(	$data['image']->id,
+														$gallery_id,
+														$data['title'],
+														$data['description']))
+						{
+							$data['image']->delete();
+							$form->error($this->lang('L\'image n\'a pas pu être enregistrée. Réessaie dans un instant.'));
+							return;
+						}
 
 						notify($this->lang('Image postée dans l\'album avec succès !'));
 						refresh();

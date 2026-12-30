@@ -108,4 +108,6 @@ return [
 	'a06e1419' => 'Cette adresse e-mail n\'est pas valide.',
 	'edc6b420' => 'L\'e-mail de confirmation n\'a pas pu partir. Réessaie un peu plus tard.',
 	'ce6fdf8a' => 'Trop de demandes d\'inscription récentes. Réessaie dans %d minute(s).',
+	'99ae570d' => 'L’envoi n’a pas pu commencer : la campagne reste programmée et partira au prochain passage de la tâche planifiée.',
+	'7f94752d' => 'L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.',
 ];

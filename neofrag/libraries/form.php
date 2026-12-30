@@ -42,6 +42,9 @@ class Form extends Library
 	private $_buttons          = [];
 	private $_confirm_deletion = [];
 	private $_errors           = [];
+	/** @var list<int> Les fichiers reçus avec cet envoi, et ceux qu'ils remplacent : un refus rend les premiers et garde les seconds. */
+	private array $_recus     = [];
+	private array $_remplaces = [];
 	private $_rules            = [];
 	private $_values           = [];
 	private $_display_required = TRUE;
@@ -290,23 +293,33 @@ class Form extends Library
 				{
 					if (isset($options['type']) && $options['type'] == 'file')
 					{
-						if (!empty($post[$var]) && $post[$var] == 'delete' && !empty($options['value']))
+						// L'ancien fichier ne s'efface qu'une fois l'enregistrement abouti (File::effacer_remplaces()). `shared` :
+						// d'autres contenus le montrent, il reste ; c'est au modèle de l'effacer avec le dernier.
+						$ancien = empty($options['shared']) ? (int) ($options['value'] ?? 0) : 0;
+
+						if (!empty($post[$var]) && $post[$var] == 'delete')
 						{
-							NeoFrag()->model2('file', $options['value'])->delete();
+							\NF\NeoFrag\Models\File::remplacer($ancien);
+							$this->_remplaces[] = $ancien;
 							$options['value'] = $post[$var] = 0;
 						}
 
 						if (!empty($files['tmp_name'][$var]))
 						{
 							// La réception rend FALSE quand elle refuse (démonstration, extension interdite).
-							$fichier = NeoFrag()->model2('file')->static_uploaded_file($files, isset($options['upload']) ? $options['upload'] : NULL, isset($options['value']) ? $options['value'] : NULL, $var);
+							$fichier = NeoFrag()->model2('file')->static_uploaded_file($files, isset($options['upload']) ? $options['upload'] : NULL, $var);
 
 							if (!is_object($fichier) || !($post[$var] = $fichier->id))
 							{
 								$this->_errors[$var] = nf_demo() ? NeoFrag()->lang('Envoi de fichiers désactivé sur le site de démonstration.') : NeoFrag()->lang('Erreur de transfert');
 								return FALSE;
 							}
-							else if (isset($options['post_upload']) && is_callable($options['post_upload']))
+
+							$this->_recus[]     = (int) $fichier->id;
+							$this->_remplaces[] = $ancien;
+							\NF\NeoFrag\Models\File::remplacer($ancien);
+
+							if (isset($options['post_upload']) && is_callable($options['post_upload']))
 							{
 								call_user_func_array($options['post_upload'], [$post[$var]]);
 							}
@@ -511,7 +524,19 @@ class Form extends Library
 
 	private function _check_number(&$post, $var, $options)
 	{
-		if ($post[$var] !== '' && $post[$var] != (int)$post[$var])
+		// Un champ qui déclare un `step` reçoit des décimales, à la virgule ou au point : 12,50 € était « invalide ».
+		if (isset($options['step']) && is_string($post[$var]) && $post[$var] !== '')
+		{
+			$nombre = str_replace([',', ' ', "\u{a0}", '&nbsp;', "\u{202f}"], ['.', '', '', '', ''], $post[$var]);
+
+			if (!is_numeric($nombre))
+			{
+				return NeoFrag()->lang('Nombre invalide');
+			}
+
+			$post[$var] = (string) round((float) $nombre, 2);
+		}
+		else if ($post[$var] !== '' && $post[$var] != (int)$post[$var])
 		{
 			return NeoFrag()->lang('Nombre invalide');
 		}
@@ -559,8 +584,26 @@ class Form extends Library
 		return $this->_check_text($post, $var, $options);
 	}
 
+	/** Le formulaire se réaffiche : rien n'a été enregistré. Ce qu'il a reçu repart, ce qu'il remplaçait reste. */
+	private function _rendre_les_fichiers(): void
+	{
+		foreach ($this->_remplaces as $id)
+		{
+			\NF\NeoFrag\Models\File::remplacer($id, TRUE);
+		}
+
+		foreach ($this->_recus as $id)
+		{
+			NeoFrag()->model2('file', $id)->delete();
+		}
+
+		$this->_recus = $this->_remplaces = [];
+	}
+
 	public function display()
 	{
+		$this->_rendre_les_fichiers();
+
 		if ($this->_confirm_deletion)
 		{
 			list($title, $message) = $this->_confirm_deletion;
@@ -942,7 +985,7 @@ class Form extends Library
 			}
 		}
 
-		$input = '<input id="form_'.$this->token().'_'.$var.'" name="'.$this->token().'['.$var.']" type="'.$type.'"'.(!empty($value) ? $value : '').$class.($type == 'password' && isset($options['autocomplete']) && $options['autocomplete'] === FALSE ? ' autocomplete="off"' : '').(!empty($options['rules']) && in_array('disabled', $options['rules']) ? ' disabled="disabled"' : '').$placeholder.' />';
+		$input = '<input id="form_'.$this->token().'_'.$var.'" name="'.$this->token().'['.$var.']" type="'.$type.'"'.($type == 'number' && isset($options['step']) ? ' step="'.self::_attr($options['step']).'"' : '').(!empty($value) ? $value : '').$class.($type == 'password' && isset($options['autocomplete']) && $options['autocomplete'] === FALSE ? ' autocomplete="off"' : '').(!empty($options['rules']) && in_array('disabled', $options['rules']) ? ' disabled="disabled"' : '').$placeholder.' />';
 
 		if ($type == 'file')
 		{

@@ -60,4 +60,5 @@ return [
 	'14f90ca4' => 'Kollektiv verlassen',
 	'0ea3b8c9' => 'Du gehörst zu keinem Kollektiv. Ein Kollektiv wird in der Administration erstellt, und sein Leiter fügt seine Mitglieder hinzu.',
 	'1b0bb8fa' => '%d Mitglied|%d Mitglieder',
+	'fe2c9eb3' => 'Nichts wurde gespeichert: Die Datenbank hat den Schreibvorgang abgelehnt.',
 ];

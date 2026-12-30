@@ -212,6 +212,23 @@ final class HelpersStringTest extends TestCase
         $this->assertStringContainsString('<br', nf_contenu_editeur("ligne 1\nligne 2"));
     }
 
+    public function test_nf_texte_compact_keeps_what_protects_the_page(): void
+    {
+        $this->assertSame('l\'été — 5 €', nf_texte_compact("l'&eacute;t&eacute; &mdash; 5 &euro;"));
+        $this->assertSame('&lt;b&gt; &amp; &quot;é&quot;', nf_texte_compact('&lt;b&gt; &amp; &quot;&eacute;&quot;'));
+        // Écrit par quelqu'un qui parlait de l'entité elle-même : il doit la revoir telle quelle.
+        $this->assertSame('&amp;eacute;', nf_texte_compact('&amp;eacute;'));
+        $this->assertSame('<p title="a">é</p>', nf_texte_compact('<p title="a">&eacute;</p>'));
+    }
+
+    public function test_nf_ecritures_finds_a_name_however_it_was_stored(): void
+    {
+        $this->assertSame(['Zo&eacute;', 'Zoé'], nf_ecritures('Zoé'));
+        $this->assertSame(['Zo&eacute;', 'Zoé'], nf_ecritures('Zo&eacute;'));
+        $this->assertSame(['Ada'], nf_ecritures('Ada'));
+        $this->assertSame(['a &lt;b&gt;'], nf_ecritures('a <b>'), 'une balise ne revient jamais en clair');
+    }
+
     public function test_nf_texte_brut_decodes_for_plain_text_readers(): void
     {
         // L'objet d'un courriel, un message Discord : « é », jamais « &eacute; » ni « &#039; ».

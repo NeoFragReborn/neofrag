@@ -436,4 +436,5 @@ return [
 	'be667f32' => 'Ton navigateur passe par son service de push (Google, Mozilla, Apple ou Microsoft) ; le message lui est chiffré, il ne peut pas le lire.',
 	'71b90504' => 'Le service de push de ton navigateur ne reconnaît plus cet appareil : il est désabonné, réactive-le.',
 	'bc0d9a9d' => 'Un identifiant ne peut pas être une adresse email',
+	'bdb91963' => 'Ce texte est trop long : %d caractères au plus.',
 ];

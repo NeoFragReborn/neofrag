@@ -958,6 +958,12 @@ class Index extends Controller_Module
 			'origine'          => 'discord',
 		]);
 
+		// La base n'a pas pu l'écrire : ce n'est pas un refus, le bot peut la représenter.
+		if ($id === NULL)
+		{
+			$this->_erreur(503, 'unavailable', $this->lang('L’enregistrement a échoué : rien n’a changé, réessaie.'));
+		}
+
 		if (!$id)
 		{
 			$this->_erreur(403, 'refused', $this->lang('Le site refuse cette sanction (un membre de rang égal ou supérieur, ou soi-même).'));
@@ -995,7 +1001,10 @@ class Index extends Controller_Module
 			$this->_erreur(403, 'forbidden', $refus ?? $this->lang('Ce modérateur n’a pas relié son compte Discord au site.'));
 		}
 
-		$moderation->revoke($sanction_id, $auteur, (string) $this->lang('Levée sur Discord'));
+		if (!$moderation->revoke($sanction_id, $auteur, (string) $this->lang('Levée sur Discord')))
+		{
+			$this->_erreur(503, 'unavailable', $this->lang('L’enregistrement a échoué : rien n’a changé, réessaie.'));
+		}
 
 		return ['sanction_id' => $sanction_id, 'revoked' => TRUE];
 	}
@@ -1229,7 +1238,7 @@ class Index extends Controller_Module
 			$vip    = $this->module('gamification');
 			$permis = $this->access->can('forum.category_write', $categorie['category_id'], $user_id)
 				&& (!$categorie['vip_only']
-					|| (string) $this->db->select('admin')->from('nf_user')->where('id', $user_id)->row() === '1'
+					|| (string) ($this->db->select('admin')->from('nf_user')->where('id', $user_id)->row() ?: '') === '1'
 					|| ($vip instanceof \NF\Modules\Gamification\Gamification && $vip->is_vip($user_id))); // couplage: gamification — sans lui, module() rend NULL et personne n'est VIP
 		}
 		else

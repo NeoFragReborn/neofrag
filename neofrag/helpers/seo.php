@@ -1012,7 +1012,7 @@ function nf_noter_introuvable(): void
 	}
 	catch (\Throwable $e)
 	{
-		error_log('[pages introuvables] '.$e->getMessage());
+		error_log('[introuvables] '.$e->getMessage());
 	}
 }
 

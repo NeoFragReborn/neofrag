@@ -5,12 +5,16 @@ declare(strict_types=1);
  * @author: Michaël BILCOT <michael.bilcot@neofr.ag>
  */
 
+// La base refuse un texte plus long que sa colonne, mesuré comme il s'enregistre : « & » y compte cinq caractères.
+$au_plus = fn (int $maximum): \Closure => fn ($valeur) => mb_strlen((string) $valeur) <= $maximum ? TRUE : $this->lang('Ce texte est trop long : il faut le raccourcir.');
+
 $rules = [
 	'title' => [
 		'label'       => $this->lang('Intitulé de l\'offre'),
 		'value'       => $this->form()->value('title'),
 		'type'        => 'text',
 		'rules'       => 'required',
+		'check'       => $au_plus(100),
 		'description' => $this->lang('Écrit pour %s. Change la langue de l\'administration pour traduire cette offre ; les autres langues gardent leur texte.', $this->config->lang->info()->title)
 	],
 	'team_id' => [
@@ -28,13 +32,15 @@ $rules = [
 		'icon'        => 'fas fa-sitemap',
 		'description' => $this->lang('Exemple: Joueurs, Manager, etc...'),
 		'size'        => 'col-4',
-		'rules'       => 'required'
+		'rules'       => 'required',
+		'check'       => $au_plus(60)
 	],
 	'icon' => [
 		'label'       => $this->lang('Icône'),
 		'value'       => $this->form()->value('icon'),
 		'default'     => 'fas fa-bullhorn',
-		'type'        => 'iconpicker'
+		'type'        => 'iconpicker',
+		'check'       => $au_plus(60)
 	],
 	'size' => [
 		'label'       => $this->lang('Nombre de place'),

@@ -20,11 +20,32 @@ namespace NF\Modules\User;
 trait Effacement
 {
 	/**
+	 * Tout, ou rien : une coupure au milieu laissait un compte à moitié effacé, encore actif, son avatar déjà disparu du
+	 * disque (audit du 2026-12-29). Une transaction PAR membre — le ménage des comptes inactifs en efface jusqu'à cinquante.
+	 *
 	 * @param string|null $garder la session à déconnecter sans l'effacer — celle du membre qui efface son propre
 	 *                            compte : effacée, elle emportait le message « Ton compte a été supprimé », qui ne
 	 *                            s'affichait jamais. NULL : toutes les sessions du compte sont fermées.
+	 * @throws \NF\NeoFrag\Erreur_SQL la base a refusé une écriture : rien n'est effacé
 	 */
 	protected function _effacer_donnees(int $user_id, ?string $garder = NULL): void
+	{
+		$this->db->transaction();
+
+		try
+		{
+			$this->_effacer_les_lignes($user_id, $garder);
+			$this->db->commit();
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			throw $e;
+		}
+	}
+
+	private function _effacer_les_lignes(int $user_id, ?string $garder): void
 	{
 		// Les comptes externes liés : leur clé identifie la personne chez le service. Le bot Discord du site
 		// apprend la déliaison et retire les rôles du membre.
@@ -78,7 +99,8 @@ trait Effacement
 
 	/**
 	 * Un compte Discord lié ou délié : le bot Discord du site l'apprend par le fil de l'API, et donne ou retire
-	 * aussitôt les rôles du membre. Les autres comptes externes (GitHub, Google) ne concernent aucun bot.
+	 * aussitôt les rôles du membre. Les autres comptes externes (GitHub, Google) ne concernent aucun bot. Dans une
+	 * transaction, le fil se valide avec elle, et l'événement attend qu'elle le soit.
 	 *
 	 * couplage(api): facultatif — sans le module api, `Module::__load` rend NULL et rien n'est inscrit.
 	 */
@@ -92,7 +114,9 @@ trait Effacement
 		$evenement = 'user.discord.'.$quoi;
 		$charge    = ['user_id' => $user_id, 'discord_id' => $cle];
 
-		$this->events->fire($evenement, $charge);
+		$this->db->apres_validation(function () use ($evenement, $charge): void {
+			$this->events->fire($evenement, $charge);
+		});
 
 		if (($api = \NF\NeoFrag\Addons\Module::__load(\NeoFrag(), ['api'])) instanceof \NF\Modules\Api\Api)
 		{

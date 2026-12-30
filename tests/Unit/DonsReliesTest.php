@@ -142,4 +142,74 @@ final class DonsReliesTest extends TestCase
 		self::assertNull(Fournisseurs::paypal(['payment_status' => 'Pending', 'txn_id' => 'X']));
 		self::assertNull(Fournisseurs::paypal(['payment_status' => 'Completed']));
 	}
+
+	/** L'association rend l'argent, ou la banque le reprend : la commande le dit, la notification ne fait que le signaler. */
+	public function test_une_commande_helloasso_rendue(): void
+	{
+		$don = Fournisseurs::helloasso(['payments' => [['amount' => 2500, 'state' => 'Refunded']]] + self::HELLOASSO);
+
+		self::assertIsArray($don);
+		self::assertTrue($don['rendu']);
+
+		$mensualites = Fournisseurs::helloasso(['payments' => [['amount' => 500, 'state' => 'Refunded'], ['amount' => 2000, 'state' => 'Authorized']]] + self::HELLOASSO);
+		self::assertIsArray($mensualites);
+		self::assertFalse($mensualites['rendu'], 'une échéance rendue sur plusieurs n’annule pas la commande');
+
+		$rendu = ['eventType' => 'Payment', 'data' => ['id' => 1, 'state' => 'Refunded', 'order' => ['id' => 12578]]];
+		self::assertSame('12578', Fournisseurs::helloasso_numero($rendu), 'le numéro de la COMMANDE, pas du paiement');
+		self::assertTrue(Fournisseurs::helloasso_rendu($rendu));
+
+		// L'argent arrive après l'annonce de la commande : ce paiement-là la fait relire.
+		$recu = ['eventType' => 'Payment', 'data' => ['id' => 1, 'state' => 'Authorized', 'order' => ['id' => 12578]]];
+		self::assertSame('12578', Fournisseurs::helloasso_numero($recu));
+		self::assertFalse(Fournisseurs::helloasso_rendu($recu));
+		self::assertNull(Fournisseurs::helloasso_numero(['eventType' => 'Payment', 'data' => ['id' => 1, 'state' => 'Refused', 'order' => ['id' => 12578]]]));
+
+		$don = Fournisseurs::helloasso(['payments' => [['amount' => 500, 'state' => 'Contested'], ['amount' => 500, 'state' => 'Pending']]] + self::HELLOASSO);
+		self::assertTrue($don['rendu'] ?? NULL, 'la seule échéance reçue est repartie : rien n’est gardé, même si d’autres sont à venir');
+		self::assertNull(Fournisseurs::helloasso(['payments' => [['amount' => 500, 'state' => 'Pending']]] + self::HELLOASSO), 'rien de reçu, rien de rendu');
+	}
+
+	public function test_la_date_d_une_commande_helloasso(): void
+	{
+		$sans = Fournisseurs::helloasso(self::HELLOASSO);
+		$avec = Fournisseurs::helloasso(['date' => '2026-10-16T10:00:00+02:00'] + self::HELLOASSO);
+
+		self::assertSame(0, $sans['date'] ?? NULL, 'sans date, la commande ne passe pas');
+		self::assertSame(strtotime('2026-10-16T10:00:00+02:00'), $avec['date'] ?? NULL);
+	}
+
+	public function test_paypal_donne_ses_deux_adresses(): void
+	{
+		$don = Fournisseurs::paypal(['payment_status' => 'Completed', 'txn_id' => 'X1', 'mc_gross' => '5', 'mc_currency' => 'EUR', 'receiver_email' => 'Principale@Asso.example', 'business' => 'dons@asso.example']);
+		self::assertSame(['principale@asso.example', 'dons@asso.example'], $don['destinataires'] ?? NULL);
+
+		$don = Fournisseurs::paypal(['payment_status' => 'Completed', 'txn_id' => 'X1', 'mc_gross' => '5', 'mc_currency' => 'EUR']);
+		self::assertSame([], $don['destinataires'] ?? NULL, 'aucune adresse : jamais une chaîne vide, qu’une campagne sans adresse reconnaîtrait');
+	}
+
+	public function test_paypal_un_paiement_rendu(): void
+	{
+		self::assertSame(['origine' => 'X1', 'montant' => 5.0, 'rendu' => TRUE], Fournisseurs::paypal_rendu(['payment_status' => 'Refunded', 'txn_id' => 'R1', 'parent_txn_id' => 'X1', 'mc_gross' => '-5.00']));
+		self::assertFalse(Fournisseurs::paypal_rendu(['payment_status' => 'Canceled_Reversal', 'parent_txn_id' => 'X1'])['rendu'] ?? NULL);
+		self::assertNull(Fournisseurs::paypal_rendu(['payment_status' => 'Completed', 'txn_id' => 'X1']));
+		self::assertNull(Fournisseurs::paypal_rendu(['payment_status' => 'Refunded']));
+	}
+
+	public function test_paypal_dans_son_encodage(): void
+	{
+		$lu = Fournisseurs::en_utf8(['charset' => 'windows-1252', 'first_name' => "\xC9lodie", 'last_name' => 'déjà en UTF-8', 'custom' => ['un tableau']]);
+
+		self::assertSame('Élodie', $lu['first_name']);
+		self::assertSame('déjà en UTF-8', $lu['last_name']);
+		self::assertArrayNotHasKey('custom', $lu);
+		self::assertSame('Élodie', Fournisseurs::en_utf8(['charset' => 'inconnu-au-bataillon', 'first_name' => "\xC9lodie"])['first_name']);
+	}
+
+	public function test_un_champ_qui_n_est_pas_un_texte_ne_fait_pas_tomber_la_lecture(): void
+	{
+		self::assertFalse(Fournisseurs::kofi(['data' => ['x']], 'jeton-du-site'));
+		self::assertFalse(Fournisseurs::kofi(['data' => json_encode(['verification_token' => ['x']] + self::KOFI)], 'jeton-du-site'));
+		self::assertNull(Fournisseurs::paypal(['payment_status' => ['Completed'], 'txn_id' => ['X']]));
+	}
 }

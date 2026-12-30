@@ -1,8 +1,16 @@
+<?php
+/**
+ * @var array<string, mixed> $c une campagne, avec ce qu'elle a reçu (Donations::avec_total)
+ */
+?>
 <div class="widget-donation">
 	<div class="widget-donation-amount-row">
 		<div>
-			<div class="widget-donation-raised"><?php echo number_format($c['raised'], 0, ',', ' ') ?> <span class="widget-donation-currency"><?php echo nf_texte($c['currency']) ?></span></div>
-			<div class="widget-donation-goal"><?php echo $this->lang('sur %s', '<strong>'.number_format($c['goal_amount'], 0, ',', ' ').' '.nf_texte($c['currency']).'</strong>') ?></div>
+			<div class="widget-donation-raised"><?php echo nf_texte(\NF\Modules\Donations\Models\Donations::montant($c['raised'], '', TRUE)) ?><span class="widget-donation-currency"><?php echo nf_texte($c['currency']) ?></span></div>
+			<?php if ($c['autres'] !== ''): ?>
+			<div class="widget-donation-goal">+ <?php echo nf_texte($c['autres']) ?></div>
+			<?php endif ?>
+			<div class="widget-donation-goal"><?php echo $this->lang('sur %s', '<strong>'.nf_texte(\NF\Modules\Donations\Models\Donations::montant($c['goal_amount'], $c['currency'], TRUE)).'</strong>') ?></div>
 		</div>
 		<div class="widget-donation-pct"><?php echo (int)$c['percentage'] ?>%</div>
 	</div>
@@ -23,7 +31,7 @@
 		<i class="fas fa-trophy"></i>
 		<span class="widget-donation-top-label"><?php echo $this->lang('Top donateur') ?></span>
 		<strong><?php echo nf_texte($top_donor['donor_name']) ?></strong>
-		<span class="widget-donation-top-amount"><?php echo number_format($top_donor['total'], 2, ',', ' ') ?> <?php echo nf_texte($c['currency']) ?></span>
+		<span class="widget-donation-top-amount"><?php echo nf_texte(\NF\Modules\Donations\Models\Donations::montant($top_donor['total'], $c['currency'], TRUE)) ?></span>
 	</div>
 	<?php endif ?>
 
@@ -37,7 +45,7 @@
 			   comme la page d'une campagne (relecture du journal des versions, 2026-10-10). */ ?>
 			<span class="widget-donation-recent-avatar"><?php echo nf_texte(mb_strtoupper(mb_substr(nf_texte_brut($display), 0, 1))) ?></span>
 			<span class="widget-donation-recent-name"><?php echo nf_texte($display) ?></span>
-			<span class="widget-donation-recent-amount"><?php echo number_format($r['amount'], 0, ',', ' ') ?>&nbsp;<?php echo nf_texte($r['currency']) ?></span>
+			<span class="widget-donation-recent-amount"><?php echo nf_texte(\NF\Modules\Donations\Models\Donations::montant($r['amount'], $r['currency'], TRUE)) ?></span>
 		</div>
 		<?php endforeach ?>
 	</div>

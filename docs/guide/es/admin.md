@@ -176,8 +176,16 @@ cifradas y no se vuelven a mostrar.
 
 Una **afiliación** pagada en HelloAsso convierte en afiliado, durante la duración ajustada, al miembro del sitio que
 tiene la misma dirección (módulo Pagos). Los donantes de HelloAsso y de PayPal no aparecen en la página de la campaña —
-no lo consintieron —; los de Ko-fi y TipeeeStream que lo quisieron, sí. El total cuenta todas las donaciones. Para
+no lo consintieron —; los de Ko-fi y TipeeeStream que lo quisieron, sí. El total cuenta todas las donaciones
+hechas en la moneda de la campaña, y muestra al lado lo que ha llegado en otra. Para
 probar sin dinero real: las casillas *entorno de pruebas* de HelloAsso y de PayPal.
+
+Una donación **reembolsada** por completo en HelloAsso o PayPal deja de contar. Una donación eliminada aquí no vuelve,
+aunque el servicio la envíe de nuevo. Solo cuentan los pedidos de HelloAsso hechos desde que el servicio está vinculado.
+Una adhesión pagada con una dirección que no es de ningún miembro espera en *Monetización → Pagos*, tarjeta **«Pagos por
+revisar»**: la administración elige allí al miembro. La misma tarjeta muestra los pagos de Stripe reembolsados o
+disputados: el sitio no retira nada por sí solo. El botón para quitar los días quita lo que queda del período que cubría
+ese pago: un período ya transcurrido no quita nada, y los demás pagos del miembro no cambian.
 
 ## Ajustes esenciales
 

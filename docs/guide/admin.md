@@ -183,8 +183,16 @@ chiffrées et ne se relisent pas.
 
 Une **adhésion** payée sur HelloAsso rend adhérent, pour la durée réglée, le membre du site qui a la même adresse
 (module Paiements). Les donateurs d'HelloAsso et de PayPal ne paraissent pas sur la page de la campagne — ils n'y ont
-pas consenti — ; ceux de Ko-fi et de TipeeeStream qui l'ont voulu, si. Le total compte tous les dons. Pour essayer
+pas consenti — ; ceux de Ko-fi et de TipeeeStream qui l'ont voulu, si. Le total compte tous les dons
+faits dans la devise de la campagne, et dit à côté ce qui est arrivé dans une autre. Pour essayer
 sans argent réel : les cases *bac à sable* d'HelloAsso et de PayPal.
+
+Un don **remboursé** en entier chez HelloAsso ou PayPal ne compte plus. Un don supprimé ici ne revient pas, même si le
+service le renvoie. Seules comptent les commandes HelloAsso passées depuis que le service est relié. Une adhésion payée
+avec une adresse qui n'est celle d'aucun membre attend dans *Monétisation → Paiements*, carte **« Paiements à
+vérifier »** : l'administration y choisit le membre. La même carte montre les paiements Stripe remboursés ou contestés —
+le site ne reprend rien tout seul. Le bouton *Retirer les jours* ôte ce qui reste de la période que ce paiement couvrait :
+une période écoulée ne retire rien, et les autres paiements du membre ne bougent pas.
 
 ## Réglages essentiels
 

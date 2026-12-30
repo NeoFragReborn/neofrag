@@ -108,4 +108,6 @@ return [
 	'a06e1419' => 'This email address is not valid.',
 	'edc6b420' => 'The confirmation email could not be sent. Try again a little later.',
 	'ce6fdf8a' => 'Too many recent subscription requests. Try again in %d minute(s).',
+	'99ae570d' => 'Sending could not start: the campaign stays scheduled and will go out at the next scheduled task run.',
+	'7f94752d' => 'Saving failed. Check the length of your texts, then try again.',
 ];

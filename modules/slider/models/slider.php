@@ -104,10 +104,17 @@ class Slider extends Model
 			return FALSE;
 		}
 
+		$avant = (string) ($this->get_slide($id)['image_url'] ?? '');
+
 		if ($update)
 		{
 			$this->db	->where('id', (int)$id)
 						->update('nf_slider_slides', $update);
+		}
+
+		if (isset($update['image_url']) && $update['image_url'] !== $avant)
+		{
+			$this->_liberer($avant);
 		}
 
 		if ($texte)
@@ -120,9 +127,24 @@ class Slider extends Model
 
 	public function delete_slide($id)
 	{
+		$image = (string) ($this->get_slide($id)['image_url'] ?? '');
+
 		$this->db	->where('id', (int)$id)
 					->delete('nf_slider_slides');
+
+		$this->_liberer($image);
+
 		return TRUE;
+	}
+
+	/** L'image envoyée pour une vue part avec elle, si aucune autre ne la montre ; une adresse collée d'ailleurs reste. */
+	private function _liberer(string $image): void
+	{
+		if (str_starts_with($image, 'upload/slider/') && $this->db->from('nf_slider_slides')->where('image_url', $image)->empty()
+			&& ($id = (int) $this->db->select('id')->from('nf_file')->where('path', $image)->row()))
+		{
+			NeoFrag()->model2('file', $id)->delete();
+		}
 	}
 
 	public function toggle_slide($id)

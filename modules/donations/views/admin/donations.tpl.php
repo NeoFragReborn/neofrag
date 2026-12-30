@@ -39,7 +39,7 @@ $cid = $campaign['id'];
 					<?php endif ?>
 				</td>
 				<td class="text-end"><strong><?php echo number_format($d['amount'], 2, ',', ' ') ?> <?php echo nf_texte($d['currency']) ?></strong></td>
-				<td><?php echo $d['source'] === 'paypal' ? '<i class="fab fa-paypal"></i> PayPal' : '<i class="fas fa-keyboard"></i> '.$this->lang('Manuel') ?></td>
+				<td><?php echo match ($d['source']) { 'paypal' => icon('fab fa-paypal').' PayPal', 'kofi' => icon('fas fa-mug-hot').' Ko-fi', 'helloasso' => icon('fas fa-hand-holding-heart').' HelloAsso', 'tipeeestream' => icon('fas fa-video').' TipeeeStream', default => icon('fas fa-keyboard').' '.$this->lang('Manuel') } ?></td>
 				<?php $status_labels = ['pending' => $this->lang('En attente'), 'completed' => $this->lang('Validé'), 'refunded' => $this->lang('Remboursé')]; ?>
 				<td class="text-center"><span class="badge <?php echo badge_class($status_badges[$d['status']] ?? 'secondary') ?>"><?php echo $status_labels[$d['status']] ?? nf_texte($d['status']) ?></span></td>
 				<td class="text-center">

@@ -626,6 +626,12 @@ abstract class Model2 extends NeoFrag implements \NF\NeoFrag\Loadable
 		return $this;
 	}
 
+	/** Combien de caractères la base garde de ce champ, NULL si rien ne le limite. */
+	public function limite(string $champ): ?int
+	{
+		return ($field = $this->_schema($champ)) ? $field->limite() : NULL;
+	}
+
 	protected function _schema($name = NULL)
 	{
 		if (!isset(self::$__schemas[$this->__table]))

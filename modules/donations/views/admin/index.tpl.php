@@ -33,6 +33,9 @@
 				<td class="text-end">
 					<strong><?php echo number_format($c['raised'], 2, ',', ' ') ?> <?php echo nf_texte($c['currency']) ?></strong><br>
 					<small class="text-muted">/ <?php echo number_format($c['goal_amount'], 2, ',', ' ') ?></small>
+					<?php if ($c['autres'] !== ''): ?>
+					<br><small class="text-muted">+ <?php echo nf_texte($c['autres']) ?></small>
+					<?php endif ?>
 				</td>
 				<td style="min-width: 180px;">
 					<div class="donation-progress" style="height: 6px;">

@@ -483,6 +483,13 @@ class Access extends Core
 
 		$id = (int)$id;
 
+		// Zéro vaut « partout ». Un contenu dont la création a échoué n'a pas de numéro : ses droits de départ se posaient
+		// sur tous les contenus du même type (audit du 2026-12-29).
+		if ($type !== 'default' && $id <= 0)
+		{
+			return $this;
+		}
+
 		// Mapping entity historique → role name
 		$entity_to_role = [
 			'admins'   => 'super_admin',

@@ -104,6 +104,10 @@ class Index extends Controller_Module
 				notify($this->lang('Cet email a déjà demandé l\'inscription. Vérifie ta boîte mail pour le lien de confirmation.'));
 				break;
 
+			case 'erreur':
+				notify($this->lang('L\'e-mail de confirmation n\'a pas pu partir. Réessaie un peu plus tard.'), 'danger');
+				break;
+
 			default:
 				// Le lien est ABSOLU : il partait relatif (`/fr/newsletter/confirm/…`), qu'un client de
 				// messagerie résout contre son propre domaine — le bouton « Confirmer mon inscription »

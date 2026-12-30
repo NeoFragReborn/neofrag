@@ -66,8 +66,8 @@ class Games extends Model
 		$game_id = $this->db->insert('nf_games', [
 			'name'      => url_title($title),
 			'parent_id' => $parent_id ?: NULL,
-			'image_id'  => $image_id,
-			'icon_id'   => $icon_id
+			'image_id'  => $image_id ?: NULL,
+			'icon_id'   => $icon_id ?: NULL
 		]);
 
 		$this->db->insert('nf_games_lang', [
@@ -84,8 +84,8 @@ class Games extends Model
 		$this->db	->where('game_id', $game_id)
 					->update('nf_games', [
 						'parent_id' => $parent_id ?: NULL,
-						'image_id'  => $image_id,
-						'icon_id'   => $icon_id,
+						'image_id'  => $image_id ?: NULL,
+						'icon_id'   => $icon_id ?: NULL,
 						'name'      => url_title($title)
 					]);
 
@@ -96,34 +96,44 @@ class Games extends Model
 
 	public function delete_game($game_id)
 	{
-		$files = [];
-
-		foreach ($this->db->select('image_id', 'icon_id')->from('nf_games')->where('parent_id', $game_id)->get() as $game)
-		{
-			$files[] = $game['image_id'];
-			$files[] = $game['icon_id'];
-		}
-
-		$files = array_merge(
-			array_values($this->db->select('image_id', 'icon_id')->from('nf_games')->where('game_id', $game_id)->row()),
-			array_filter($files)
-		);
-
-		foreach ($files as $file)
-		{
-			NeoFrag()->model2('file', $file)->delete();
-		}
+		$jeux = array_map('intval', [$game_id, ...$this->db->select('game_id')->from('nf_games')->where('parent_id', $game_id)->get()]);
 
 		// couplage(teams): purge a la suppression d'un jeu — on retire les groupes de permission des
 		// equipes qui lui etaient rattachees. Sans le module `teams` installe, il n'y a tout
 		// simplement rien a purger : on saute. Ce sens du couplage etait declare DUR, ce qui formait
 		// un cycle avec `teams` (qui a besoin de `games` pour la donnee elle-meme) et rendait les
 		// deux modules impossibles a installer separement. Assoupli le 2026-09-15.
-		if ($this->db->table_exists('nf_teams'))
+		$parties = [];
+
+		if ($equipes = $this->db->table_exists('nf_teams'))
 		{
-			foreach ($this->db->select('team_id')->from('nf_teams')->where('game_id', $game_id)->get() as $team_id)
+			foreach ($this->db->select('team_id')->from('nf_teams')->where('game_id', $jeux)->get() as $team_id)
 			{
 				$this->groups->delete('teams', $team_id);
+				$parties[] = (int) $team_id;
+			}
+		}
+
+		// La base efface avec le jeu ses sous-jeux, ses cartes, ses équipes et ses palmarès : leurs images restaient sur le
+		// disque, sans rien pour les retrouver (audit du 2026-12-29).
+		// couplage(awards): sans le module, il n'y a pas de palmarès à vider — même garde que pour les équipes.
+		// Les palmarès d'une équipe qui part avec le jeu, aussi quand ils ont été remportés sur un autre.
+		$palmares = $this->db->table_exists('nf_awards');
+		$images   = array_merge(
+			[['nf_games', ['image_id', 'icon_id'], 'game_id', $jeux], ['nf_games_maps', ['image_id'], 'game_id', $jeux]],
+			$equipes ? [['nf_teams', ['image_id', 'icon_id'], 'game_id', $jeux]] : [],
+			$palmares ? [['nf_awards', ['image_id'], 'game_id', $jeux]] : [],
+			$palmares && $parties ? [['nf_awards', ['image_id'], 'team_id', $parties]] : []
+		);
+
+		foreach ($images as [$table, $colonnes, $cle, $valeurs])
+		{
+			foreach ($this->db->select(...$colonnes)->from($table)->where($cle, $valeurs)->get(FALSE) as $ligne)
+			{
+				foreach (array_filter($ligne) as $file_id)
+				{
+					NeoFrag()->model2('file', (int) $file_id)->delete();
+				}
 			}
 		}
 

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Comments\Models;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Model;
 
 class Comments extends Model
@@ -24,26 +25,48 @@ class Comments extends Model
 	}
 
 	/** Restaure un commentaire depuis la corbeille. */
-	public function restore_comment($comment_id)
+	/** FALSE quand la base refuse : la corbeille le dit, au lieu de compter l'élément comme restauré. */
+	public function restore_comment($comment_id): bool
 	{
-		$this->db	->where('id', (int)$comment_id)
-					->update('nf_comment', 'deleted_at = NULL, deleted_by = NULL');
+		return $this->db->where('id', (int)$comment_id)
+						->update('nf_comment', 'deleted_at = NULL, deleted_by = NULL') !== NULL;
 	}
 
 	/** Purge : suppression définitive d'un commentaire et de ses dépendances. */
-	public function purge_comment($comment_id)
+	public function purge_comment($comment_id): bool
 	{
 		$comment_id = (int)$comment_id;
 
-		// Promeut les réponses à la racine : évite que le ON DELETE CASCADE de
-		// parent_id n'emporte des réponses encore vivantes avec le commentaire purgé.
-		$this->db->where('parent_id', $comment_id)->update('nf_comment', 'parent_id = NULL');
+		$this->db->transaction();
 
-		$this->db	->where('content_type', 'comment')
-					->where('content_id', $comment_id)
-					->delete('nf_reactions');
+		try
+		{
+			// Promeut les réponses à la racine : évite que le ON DELETE CASCADE de
+			// parent_id n'emporte des réponses encore vivantes avec le commentaire purgé — d'où la transaction :
+			// refusée par la base, cette étape laissait quand même partir la suivante.
+			$this->db->where('parent_id', $comment_id)->update('nf_comment', 'parent_id = NULL');
 
-		$this->db->where('id', $comment_id)->delete('nf_comment');
+			$this->db	->where('content_type', 'comment')
+						->where('content_id', $comment_id)
+						->delete('nf_reactions');
+
+			$this->db->where('id', $comment_id)->delete('nf_comment');
+			$this->db->commit();
+
+			return TRUE;
+		}
+		catch (Erreur_SQL)
+		{
+			$this->db->rollback();
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			throw $e;
+		}
 	}
 
 	/**

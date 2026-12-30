@@ -228,19 +228,25 @@ class Admin extends Controller_Module
 
 			$campaign_id = $model->schedule($post['subject'], $post['content'], (int)$this->user->id, $is_future ? $when : NULL, $segment, $group_id);
 
-			if ($is_future)
+			if ($campaign_id)
 			{
-				notify($this->lang('Campagne programmée pour le %s.', timetostr($this->lang('d/m/Y H:i'), $when)));
-			}
-			else
-			{
-				$r = $model->send_now($campaign_id);
-				notify($r['failed'] > 0
-					? $this->lang('Campagne envoyée : %d réussi(s), %d échec(s).', $r['sent'], $r['failed'])
-					: $this->lang('Campagne envoyée à %d abonné(s).', $r['sent']));
+				if ($is_future)
+				{
+					notify($this->lang('Campagne programmée pour le %s.', timetostr($this->lang('d/m/Y H:i'), $when)));
+				}
+				else
+				{
+					$r = $model->send_now($campaign_id);
+					$r['reportee'] ? notify($this->lang('L’envoi n’a pas pu commencer : la campagne reste programmée et partira au prochain passage de la tâche planifiée.'), 'danger') : notify($r['failed'] > 0
+						? $this->lang('Campagne envoyée : %d réussi(s), %d échec(s).', $r['sent'], $r['failed'])
+						: $this->lang('Campagne envoyée à %d abonné(s).', $r['sent']));
+				}
+
+				redirect('admin/newsletter/campaigns');
 			}
 
-			redirect('admin/newsletter/campaigns');
+			// Refusée par la base : l'écran la disait programmée, ou envoyée à personne. Le texte reste dans le formulaire.
+			$this->form()->error($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'subject');
 		}
 
 		return $loader.$this->admin_card('fas fa-paper-plane', $this->lang('Nouvelle campagne'), $this->form()->display());
@@ -264,6 +270,12 @@ class Admin extends Controller_Module
 		/** @var \NF\Modules\Newsletter\Models\Newsletter $model */
 		$model = $this->model('newsletter');
 		$r     = $model->send_now($id);
+
+		if ($r['reportee'])
+		{
+			notify($this->lang('L’envoi n’a pas pu commencer : la campagne reste programmée et partira au prochain passage de la tâche planifiée.'), 'danger');
+			redirect('admin/newsletter/campaigns');
+		}
 
 		notify(($r['sent'] + $r['failed']) > 0
 			? $this->lang('Campagne envoyée : %d réussi(s), %d échec(s).', $r['sent'], $r['failed'])
@@ -330,11 +342,18 @@ class Admin extends Controller_Module
 		{
 			$data = ['name' => $post['name'], 'subject' => $post['subject'], 'content' => $post['content']];
 
-			if ($is_new) NeoFrag()->db->insert('nf_newsletter_templates', $data);
-			else         NeoFrag()->db->where('id', $t['id'])->update('nf_newsletter_templates', $data);
+			// Zéro ligne modifiée : enregistré sans rien changer. NULL : refusé par la base.
+			$ecrit = $is_new
+				? NeoFrag()->db->insert('nf_newsletter_templates', $data)
+				: NeoFrag()->db->where('id', $t['id'])->update('nf_newsletter_templates', $data);
 
-			notify($is_new ? $this->lang('Modèle créé.') : $this->lang('Modèle modifié.'));
-			redirect('admin/newsletter/templates');
+			if ($ecrit !== NULL)
+			{
+				notify($is_new ? $this->lang('Modèle créé.') : $this->lang('Modèle modifié.'));
+				redirect('admin/newsletter/templates');
+			}
+
+			$this->form()->error($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'name');
 		}
 
 		return $this->admin_back('admin/newsletter/templates', $this->lang('Modèles')).$this->admin_card($is_new ? 'fas fa-plus' : 'fas fa-edit', $is_new ? $this->lang('Nouveau modèle') : $this->lang('Éditer le modèle'), $this->form()->display());

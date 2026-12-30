@@ -109,4 +109,6 @@ return [
 	'93d0faf6' => 'Une date future programme la publication : l\'actualité reste masquée publiquement jusqu\'à cette date (si « Publiée » est cochée).',
 	'8fd9c7ef' => 'Enregistrer',
 	'ed1a0152' => 'Une actualité dans une catégorie que je suis',
+	'7f94752d' => 'L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.',
+	'ed54616d' => 'La suppression a échoué. Réessaie dans un instant.',
 ];

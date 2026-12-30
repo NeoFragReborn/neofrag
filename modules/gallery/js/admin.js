@@ -19,6 +19,8 @@ NF.ready(function(){
 		dictRemoveFile: '<?php echo addslashes($this->lang('Retirer')) ?>',
 		dictMaxFilesExceeded: '<?php echo addslashes($this->lang('Vous ne pouvez plus envoyer d\'autres fichiers.')) ?>',
 		addRemoveLinks: true,
+		/* La limite de l'hébergement : une image trop lourde le dit avant de partir. */
+		maxFilesize: <?php echo round(file_upload_max_size() / 1024 / 1024, 2) ?>,
 		autoProcessQueue: false,
 		parallelUploads: 20,
 		init: function() {
@@ -28,6 +30,11 @@ NF.ready(function(){
 
 			function hideAll(selector){ document.querySelectorAll(selector).forEach(function(el){ el.style.display = 'none'; }); }
 			function showAll(selector){ document.querySelectorAll(selector).forEach(function(el){ el.style.display = ''; }); }
+
+			/* Des fichiers attendent-ils encore de partir ? Un fichier refusé reste affiché, mais n'attend plus rien. */
+			function enAttente(){ return myDropzone.files.some(function(f){ return [Dropzone.ADDED, Dropzone.QUEUED, Dropzone.UPLOADING].indexOf(f.status) !== -1; }); }
+
+			var aMontrer = false;
 
 			if (submitButton){ submitButton.style.display = 'none'; submitButton.disabled = false; }
 			hideAll('.upload-infos');
@@ -51,20 +58,43 @@ NF.ready(function(){
 				hideAll('.label-dropzone');
 			});
 
-			/* Event: fichier traité, on le retire de la DropZone */
+			/* Event: fichier traité, on le retire de la DropZone. Un fichier refusé y reste, avec sa raison : retiré comme les
+			   autres, il manquait à l'album sans un mot. */
 			myDropzone.on('complete', function(file) {
-				myDropzone.removeFile(file);
+				if (file.status === Dropzone.SUCCESS) {
+					aMontrer = true;
+					myDropzone.removeFile(file);
+				}
+				else if (!enAttente() && submitButton) {
+					submitButton.style.display = 'none';
+				}
 				if (myDropzone.getQueuedFiles().length > 0 && myDropzone.getUploadingFiles().length > 0) {
 					myDropzone.processQueue();
 				}
 			});
 
+			/* Event: une erreur que le site n'a pas écrite pour la zone (page d'erreur, réponse du serveur web) : son code, pas
+			   la source de la page. */
+			myDropzone.on('error', function(file, message, xhr) {
+				if (!xhr || (xhr.getResponseHeader('content-type') || '').indexOf('text/plain') === 0) { return; }
+
+				file.previewElement.querySelectorAll('[data-dz-errormessage]').forEach(function(el){
+					el.textContent = myDropzone.options.dictResponseError.replace('{{statusCode}}', xhr.status);
+				});
+			});
+
 			/* Event: quand un fichier est supprimé */
 			myDropzone.on('removedfile', function() {
-				if (myDropzone.getQueuedFiles().length === 0 && myDropzone.getUploadingFiles().length === 0) {
+				if (!enAttente()) {
 					if (submitButton){ submitButton.style.display = 'none'; }
 					hideAll('.upload-infos');
-					showAll('.label-dropzone');
+
+					if (!myDropzone.files.length) {
+						showAll('.label-dropzone');
+
+						/* Le dernier fichier refusé retiré, l'album montre ceux qui sont passés. */
+						if (aMontrer) { location.reload(); }
+					}
 				}
 			});
 
@@ -72,7 +102,7 @@ NF.ready(function(){
 			myDropzone.on('queuecomplete', function() {
 				if (submitButton){ submitButton.style.display = 'none'; }
 				hideAll('.upload-infos');
-				location.reload();
+				if (!myDropzone.files.length) { location.reload(); }
 			});
 
 			myDropzone.on('totaluploadprogress', function(totalPercentage, totalBytesToBeSent, totalBytesSent) {

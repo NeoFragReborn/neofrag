@@ -11,6 +11,67 @@ Michaël BILCOT et Jérémy VALENTIN — projet open source sous licence LGPLv3.
 
 ---
 
+## [1.2.59] — 2026-12-30
+
+### Sécurité
+
+- **Paiements Stripe** : un paiement et ce qu'il donne s'enregistrent ensemble, ou pas du tout. Deux notifications arrivées
+  au même instant pouvaient créditer deux fois ; un crédit refusé par la base était perdu, Stripe ayant reçu « ok ».
+- **Un compte Stripe relié à deux sites** : chaque paiement créditait aussi le membre de même numéro sur l'autre site. Il
+  porte maintenant l'adresse du site qui l'a ouvert.
+- **HelloAsso** : le numéro d'une ancienne commande, renvoyé au site, offrait une nouvelle adhésion. Seules comptent les
+  commandes passées depuis que le service est relié.
+- **Notifications de dons** : leur nombre est limité par réseau quand elles n'apportent rien, comme les réponses inventées aux
+  captchas, les retours de connexion par un service et le relais d'images.
+- **Points** : une réaction ne paie qu'une fois, et jamais sur son propre contenu ; le bonus du jour ne se touche plus vingt
+  fois en ouvrant vingt pages à la fois ; un objet « un seul par membre » ne s'achète plus deux fois.
+
+### Ajouté
+
+- **Paiements à vérifier**, dans *Monétisation → Paiements* : un paiement qui ne correspond à aucun membre s'attribue en deux
+  clics ; un paiement remboursé ou contesté s'y signale, et ce qui reste des jours payés se retire d'un bouton, une seule
+  fois et sans toucher aux autres paiements du membre. Rien n'est repris tout seul. Une contestation gagnée rend
+  les jours retirés, sur votre accord. Pour recevoir ces avis, ajoutez dans Stripe les événements `charge.refunded`,
+  `charge.dispute.created` et `charge.dispute.closed` à votre webhook.
+
+### Corrigé
+
+- **Un enregistrement refusé par la base ne s'annonce plus réussi**, et ne laisse plus rien à moitié : actualités, blog, wiki,
+  sondages, forum, messagerie, candidatures, boutique, événements, galerie, corbeille, droits d'un groupe, double
+  authentification, suppression d'un compte. L'écran le dit, et garde la saisie.
+- **Stripe sans son secret de webhook** : le site encaissait et ne créditait rien. La vente reste fermée tant qu'il manque,
+  et l'administration le dit. Un lot vide, ou sous 0,50, ne s'enregistre plus.
+- **Adresse des notifications** (Stripe, Ko-fi, HelloAsso) : affichée sans langue, elle reste juste quand le site en change.
+  Elle répond aussi pendant une maintenance.
+- **Dons** : le total d'une campagne ne mélange plus les devises ; un don PayPal reçu sur l'adresse secondaire du compte
+  compte, et garde les accents du donateur ; un don remboursé ne compte plus, une commande HelloAsso encaissée plus tard compte ; un don supprimé ne revient pas ; un don
+  corrigé ne se compte plus deux fois ; les montants à centimes s'enregistrent ; le bouton PayPal du widget enregistre
+  ses dons comme celui de la page.
+- **Événements** : « Appliquer à toutes les occurrences » n'enregistrait plus rien tout en annonçant la série mise à jour ; supprimer
+  une séance effaçait l'image de toutes les autres.
+- **Retirer l'image** d'un palmarès supprimait le palmarès. D'un album, d'un événement, d'une équipe, d'un jeu ou d'un
+  partenaire, la modification entière était perdue, et l'écran la disait enregistrée.
+- **Une image remplacée** — avatar, logo, bannière, illustration — n'est effacée qu'une fois la nouvelle enregistrée ; un refus la
+  perdait. L'image envoyée pour une vue du diaporama était ignorée.
+- **Textes accentués** : un titre ou un nom français était refusé bien avant sa limite, chaque « é » comptant pour huit
+  caractères. Un profil trop long le dit sous le champ au lieu d'annoncer « Profil modifié ».
+- **Pièce jointe refusée** dans la messagerie : l'écran dit pourquoi, et n'envoie plus un message « [Pièce jointe] » vide.
+- **Supprimer une catégorie** de la galerie, des actualités ou du forum, une équipe, un jeu, un type d'événement, ou purger un
+  article, ne laisse plus de fichiers ni de commentaires orphelins.
+- **« Publier » plusieurs actualités ou articles d'un coup** les laissait en brouillon.
+- **Newsletter** : deux passages de la tâche planifiée au même moment n'envoient plus la lettre deux fois.
+- **Un service extérieur qui ne répond pas** (réseau social, serveur de noms, groupe Steam) ne retient plus la page.
+- **Fenêtre de confirmation d'une suppression** : la raison d'un refus s'y affiche ; le bouton semblait mort.
+- **Envoyer plusieurs images dans un album** : une image refusée disparaissait comme les autres, sans un mot. Elle reste affichée
+  avec sa raison, et un nom de fichier trop long se raccourcit.
+- **Pseudos accentués** : un membre inscrit par Discord sous un nom accentué ne pouvait pas se connecter par son pseudo, et un
+  collectif ne trouvait pas « Zoé ».
+- **Pièces jointes orphelines du forum** : l'image d'une catégorie en service y figurait, et s'effaçait avec les autres.
+- **Galerie** : aucune image de plus de 300 pixels de large ne passait, photos comprises. Une image tronquée ou trop lourde est refusée
+  en disant pourquoi, et une photo de téléphone ne s'affiche plus couchée.
+- **Mentions du forum** : taper « @ » dans l'éditeur propose les membres ; la liste ne s'ouvrait jamais. « @Zoé » désigne bien Zoé,
+  et un pseudo à espace s'écrit entre guillemets.
+
 ## [1.2.58] — 2026-12-29
 
 ### Sécurité

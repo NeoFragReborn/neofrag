@@ -29,6 +29,13 @@ final class MaintenanceTest extends TestCase
 			'le forum'                            => ['fr/forum', FALSE],
 			'une adresse qui en contient une'     => ['forum/user/logout', FALSE],
 			'une adresse qui commence par'        => ['ajax/user/login/x', FALSE],
+			'un paiement Stripe confirmé'         => ['payments/webhook', TRUE],
+			'avec la langue'                      => ['fr/payments/webhook', TRUE],
+			'un don HelloAsso'                    => ['donations/webhook/helloasso', TRUE],
+			'un service de dons inconnu'          => ['donations/webhook/autre', FALSE],
+			'la page des paiements'               => ['fr/payments', FALSE],
+			'une suite au webhook'                => ['payments/webhook/x', FALSE],
+			'payer'                               => ['ajax/payments/checkout/1', FALSE],
 			'l\'inscription'                      => ['ajax/user/register', FALSE],
 		];
 	}

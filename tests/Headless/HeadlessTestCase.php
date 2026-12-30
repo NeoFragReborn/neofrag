@@ -83,7 +83,9 @@ abstract class HeadlessTestCase extends TestCase
 
 	protected function tearDown(): void
 	{
-		if (self::$indisponible === null)
+		// Toutes : un essai arrêté entre un transaction() et son rollback() laissait la sienne ouverte, et ses données
+		// restaient visibles des essais suivants.
+		while (self::$indisponible === null && \NeoFrag()->db->transactions())
 		{
 			\NeoFrag()->db->rollback();
 		}

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\News\Models;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Model;
 
 class News extends Model
@@ -165,43 +166,84 @@ class News extends Model
 		}
 	}
 
+	/** Crée l'actualité et son texte, ensemble. Rend son numéro, ou FAUX si la base refuse (la cause est au journal). */
 	public function add_news($title, $category_id, $image_id, $introduction, $content, $tags, $published, $date = '')
 	{
-		$news_id = $this->db->insert('nf_news', [
-								'category_id' => $category_id,
-								'user_id'     => $this->user->id,
-								'image_id'    => $image_id,
-								'published'   => $published,
-								'date'        => $date ?: date('Y-m-d H:i:s')
-							]);
+		$this->db->transaction();
 
-		$this->db	->insert('nf_news_lang', [
-						'news_id'      => $news_id,
-						'lang'         => $this->config->lang->info()->name,
-						'title'        => $title,
-						'introduction' => $introduction,
-						'content'      => $content,
-						'tags'         => $this->_tags($tags)
-					]);
+		try
+		{
+			$news_id = $this->db->insert('nf_news', [
+									'category_id' => $category_id,
+									'user_id'     => $this->user->id,
+									'image_id'    => $image_id ?: NULL,
+									'published'   => $published,
+									'date'        => $date ?: date('Y-m-d H:i:s')
+								]);
 
-		return $news_id;
+			$this->db	->insert('nf_news_lang', [
+							'news_id'      => $news_id,
+							'lang'         => $this->config->lang->info()->name,
+							'title'        => $title,
+							'introduction' => $introduction,
+							'content'      => $content,
+							'tags'         => $this->_tags($tags)
+						]);
+
+			$this->db->commit();
+
+			return $news_id;
+		}
+		catch (Erreur_SQL)
+		{
+			$this->db->rollback();
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
 	}
 
+	/** Modifie l'actualité et son texte, ensemble. FAUX si la base refuse. */
 	public function edit_news($news_id, $category_id, $image_id, $published, $title, $introduction, $content, $tags, $lang, $date = '')
 	{
-		$this->db	->where('news_id', $news_id)
-					->update('nf_news', array_merge([
-						'category_id' => $category_id,
-						'image_id'    => $image_id,
-						'published'   => $published
-					], $date ? ['date' => $date] : []));
+		$this->db->transaction();
 
-		$this->db->ecrire_lang('nf_news_lang', ['news_id' => $news_id, 'lang' => $lang], [
-			'title'        => $title,
-			'introduction' => $introduction,
-			'content'      => $content,
-			'tags'         => $this->_tags($tags)
-		]);
+		try
+		{
+			$this->db	->where('news_id', $news_id)
+						->update('nf_news', array_merge([
+							'category_id' => $category_id,
+							// Une image retirée arrive à zéro : la base refusait la ligne, donc aussi le reste.
+							'image_id'    => $image_id ?: NULL,
+							'published'   => $published
+						], $date ? ['date' => $date] : []));
+
+			$this->db->ecrire_lang('nf_news_lang', ['news_id' => $news_id, 'lang' => $lang], [
+				'title'        => $title,
+				'introduction' => $introduction,
+				'content'      => $content,
+				'tags'         => $this->_tags($tags)
+			]);
+
+			$this->db->commit();
+
+			return TRUE;
+		}
+		catch (Erreur_SQL)
+		{
+			$this->db->rollback();
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
 	}
 
 	// Soft-delete : l'actualité part à la corbeille (restaurable), elle n'est pas effacée.
@@ -214,24 +256,45 @@ class News extends Model
 					]);
 	}
 
-	public function restore_news($news_id)
+	/** FALSE quand la base refuse : la corbeille le dit, au lieu de compter l'élément comme restauré. */
+	public function restore_news($news_id): bool
 	{
-		$this->db	->where('news_id', $news_id)
-					->update('nf_news', 'deleted_at = NULL, deleted_by = NULL');
+		return $this->db->where('news_id', $news_id)
+						->update('nf_news', 'deleted_at = NULL, deleted_by = NULL') !== NULL;
 	}
 
 	// Purge : vraie suppression définitive (image + commentaires + lignes).
-	public function purge_news($news_id)
+	public function purge_news($news_id): bool
 	{
-		NeoFrag()->model2('file', $this->db->select('image_id')->from('nf_news')->where('news_id', $news_id)->row())->delete();
+		$this->db->transaction();
 
-		if ($comments = $this->module('comments'))
+		try
 		{
-			$comments->delete('news', $news_id);
-		}
+			NeoFrag()->model2('file', $this->db->select('image_id')->from('nf_news')->where('news_id', $news_id)->row())->delete();
 
-		$this->db	->where('news_id', $news_id)
-					->delete('nf_news');
+			if ($comments = $this->module('comments'))
+			{
+				$comments->delete('news', $news_id);
+			}
+
+			$this->db	->where('news_id', $news_id)
+						->delete('nf_news');
+
+			$this->db->commit();
+
+			return TRUE;
+		}
+		catch (Erreur_SQL)
+		{
+			$this->db->rollback();
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
 	}
 
 	private function _tags($tags)

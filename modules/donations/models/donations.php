@@ -92,6 +92,25 @@ class Donations extends Model
 	public function delete_campaign($id)
 	{
 		$this->db->where('id', (int)$id)->delete('nf_donations_campaigns');
+
+		// Ses dons partent avec elle : reliée ensuite à une autre campagne, TipeeeStream y réimporterait les cinquante derniers.
+		if ((int) $this->config->nf_donations_tipeeestream_campaign === (int) $id)
+		{
+			$this->config('nf_donations_tipeeestream_since', time(), 'int');
+		}
+	}
+
+	/** Une adresse de campagne libre : le nom demandé, ou le même suivi d'un numéro. Prise, la campagne ne s'enregistrait pas. */
+	public function nom_libre(string $nom, int $id = 0): string
+	{
+		$essai = $nom = mb_substr($nom, 0, 100);
+
+		for ($n = 2; !$this->db->from('nf_donations_campaigns')->where('name', $essai)->where('id <>', $id)->empty(); $n++)
+		{
+			$essai = mb_substr($nom, 0, 100 - strlen('-'.$n)).'-'.$n;
+		}
+
+		return $essai;
 	}
 
 	/* ---------- DONATIONS ---------- */
@@ -102,36 +121,119 @@ class Donations extends Model
 						->where('campaign_id', (int)$campaign_id)
 						->order_by('created_at DESC');
 		if ($only_public) $q->where('is_public', TRUE);
-		if ($only_completed) $q->where('status', 'completed');
+		$q->where($only_completed ? 'status' : 'status <>', $only_completed ? 'completed' : 'deleted');
 		return $q->get();
 	}
 
 	public function get_donation($id)
 	{
-		return $this->db->from('nf_donations')->where('id', (int)$id)->row();
+		return $this->db->from('nf_donations')->where('id', (int)$id)->where('status <>', 'deleted')->row();
 	}
 
-	public function get_total($campaign_id)
+	/**
+	 * Ce qu'une campagne a reçu. `total` ne compte que SA devise : additionnés sans la regarder, 5 000 yens (30 €) valaient
+	 * 5 000 € et remplissaient la barre (audit du 2026-12-29). Le site n'a pas de taux de change : les autres devises se
+	 * disent à côté (`autres`). `count` compte tous les dons.
+	 *
+	 * @return array{total: float, count: int, autres: array<string, float>}
+	 */
+	public function get_total($campaign_id, ?string $devise = NULL): array
 	{
-		$row = $this->db	->select('SUM(amount) AS total', 'COUNT(*) AS count')
-							->from('nf_donations')
-							->where('campaign_id', (int)$campaign_id)
-							->where('status', 'completed')
-							->row();
-		return [
-			'total' => (float)($row['total'] ?? 0),
-			'count' => (int)($row['count'] ?? 0)
-		];
+		$devise = strtoupper($devise ?? (string) ($this->db->select('currency')->from('nf_donations_campaigns')->where('id', (int)$campaign_id)->row() ?: 'EUR'));
+		$total  = ['total' => 0.0, 'count' => 0, 'autres' => []];
+
+		foreach ((array) $this->db	->select('currency', 'SUM(amount) AS total', 'COUNT(*) AS count')
+									->from('nf_donations')
+									->where('campaign_id', (int)$campaign_id)
+									->where('status', 'completed')
+									->group_by('currency')
+									->get(FALSE) as $ligne)
+		{
+			$total['count'] += (int) $ligne['count'];
+
+			if (strtoupper((string) $ligne['currency']) === $devise)
+			{
+				$total['total'] += (float) $ligne['total'];
+			}
+			else
+			{
+				$total['autres'][strtoupper((string) $ligne['currency'])] = (float) $ligne['total'];
+			}
+		}
+
+		return $total;
+	}
+
+	/** Une campagne avec ce qu'elle a reçu : `raised`, `count`, `percentage`, et `autres`, les dons en d'autres devises, écrits. */
+	public function avec_total(array $c): array
+	{
+		$totaux = $this->get_total($c['id'], (string) $c['currency']);
+
+		$c['raised']     = $totaux['total'];
+		$c['count']      = $totaux['count'];
+		$c['percentage'] = $c['goal_amount'] > 0 ? min(100, round($c['raised'] / $c['goal_amount'] * 100, 1)) : 0;
+		$c['autres']     = implode(' + ', array_map(static fn (string $devise, float $somme): string => self::montant($somme, $devise), array_keys($totaux['autres']), $totaux['autres']));
+
+		return $c;
+	}
+
+	/** Un montant tel qu'on le lit. `$court` : sans centimes quand il n'y en a pas — le widget arrondissait 2,50 € à 3 €. */
+	public static function montant(float|string $somme, string $devise, bool $court = FALSE): string
+	{
+		$somme = round((float) $somme, 2);
+
+		return number_format($somme, $court && fmod($somme, 1.0) === 0.0 ? 0 : 2, ',', ' ').' '.$devise;
+	}
+
+	/**
+	 * L'adresse du bouton PayPal d'une campagne, ou NULL sans compte réglé. Une seule pour la page et le widget : celui-ci
+	 * en avait sa copie, sans l'adresse de notification, et ses dons encaissés ne s'enregistraient pas (2026-12-29).
+	 */
+	public function adresse_paypal(array $c): ?string
+	{
+		// Le bouton hébergé passe d'abord. Il ne porte pas de notification : elle se règle dans le compte PayPal.
+		if (!empty($c['paypal_button_id']))
+		{
+			return 'https://www.paypal.com/donate?hosted_button_id='.urlencode((string) $c['paypal_button_id']);
+		}
+
+		$email = $c['paypal_email'] ?: $this->config->nf_donations_paypal_email;
+
+		if (!$email)
+		{
+			return NULL;
+		}
+
+		// L'enregistrement automatique (m16) : PayPal prévient le site, en nommant la campagne (`custom`).
+		$automatique = $this->config->nf_donations_paypal_ipn ? ['custom' => (string) (int) $c['id'], 'notify_url' => self::adresse_webhook('paypal')] : [];
+
+		return 'https://www.paypal.com/donate?'.http_build_query([
+			'business'      => $email,
+			'item_name'     => $c['title'].' — '.$this->config->nf_name,
+			'currency_code' => $c['currency'] ?: 'EUR',
+			'no_recurring'  => '0',
+			'no_shipping'   => '1',
+			'cmd'           => '_donations'
+		] + $automatique);
+	}
+
+	/** L'adresse que le service appelle : SANS langue, elle reste juste quand le site en change ou en retire une. */
+	public static function adresse_webhook(string $service): string
+	{
+		return site_origin().\NeoFrag()->url->base.'donations/webhook/'.$service;
 	}
 
 	public function get_top_donors($campaign_id, $limit = 5)
 	{
+		$devise = (string) ($this->db->select('currency')->from('nf_donations_campaigns')->where('id', (int)$campaign_id)->row() ?: 'EUR');
+
 		return $this->db	->select('donor_name', 'SUM(amount) AS total', 'COUNT(*) AS count', 'MAX(created_at) AS last_at')
 							->from('nf_donations')
 							->where('campaign_id', (int)$campaign_id)
 							->where('status', 'completed')
 							->where('is_public', TRUE)
 							->where('is_anonymous', FALSE)
+							->where('currency', $devise)
 							->group_by('donor_name')
 							->order_by('total DESC')
 							->limit($limit)
@@ -148,9 +250,22 @@ class Donations extends Model
 		return (int)$this->db->insert('nf_donations', $data);
 	}
 
+	/**
+	 * Un don saisi à la main s'efface. Un don venu d'un service garde son seul identifiant : effacé, le service le
+	 * renvoyait et il revenait dans la barre. Rien n'y désigne plus le donateur.
+	 */
 	public function delete_donation($id)
 	{
-		$this->db->where('id', (int)$id)->delete('nf_donations');
+		$don = $this->db->select('source', 'external_id', 'paypal_txn_id')->from('nf_donations')->where('id', (int)$id)->row();
+
+		if ($don && ($don['external_id'] !== NULL || $don['paypal_txn_id'] !== NULL))
+		{
+			$this->db->where('id', (int)$id)->update('nf_donations', ['status' => 'deleted', 'donor_name' => '', 'message' => NULL, 'user_id' => NULL, 'amount' => 0, 'is_public' => 0]);
+		}
+		else
+		{
+			$this->db->where('id', (int)$id)->delete('nf_donations');
+		}
 	}
 
 	/* ------------------------------------------------- Les services reliés (m16, 2026-10-16) */
@@ -182,6 +297,24 @@ class Donations extends Model
 		return $valeur === '' ? '' : (string) $this->crypt->decrypt_secret($valeur);
 	}
 
+	/**
+	 * Un site déjà relié garde une semaine de recul : HelloAsso représente quelques jours une notification qui n'a pas
+	 * abouti, et une commande passée juste avant la mise à jour serait refusée. Déjà enregistrée, elle ne se compte pas
+	 * deux fois.
+	 */
+	const RECUL_HELLOASSO = 604800;
+
+	/** Depuis quand HelloAsso est relié. Sans date (une migration pas encore jouée), depuis une semaine. */
+	public function helloasso_depuis(): int
+	{
+		if (!($depuis = (int) $this->config->nf_donations_helloasso_since))
+		{
+			$this->config('nf_donations_helloasso_since', $depuis = time() - self::RECUL_HELLOASSO, 'int');
+		}
+
+		return $depuis;
+	}
+
 	/** La campagne qu'un service alimente, si elle existe encore. */
 	public function campagne_du_service(string $service): int
 	{
@@ -193,7 +326,9 @@ class Donations extends Model
 	/**
 	 * Enregistre un don venu d'un service, UNE fois : la clé unique (source, external_id) arrête une notification
 	 * reçue deux fois, même en même temps. Le donateur est relié à son compte si son adresse est celle d'un membre.
-	 * Rend VRAI si le don est nouveau.
+	 * Rend VRAI si le don est nouveau, FAUX s'il est déjà connu ou n'est pas à enregistrer.
+	 *
+	 * @throws \NF\NeoFrag\Erreur_SQL la base a refusé : que le service renvoie sa notification
 	 */
 	public function enregistrer_externe(string $source, int $campagne, array $don): bool
 	{
@@ -202,36 +337,102 @@ class Donations extends Model
 			return FALSE;
 		}
 
-		if (!$this->db->from('nf_donations')->where('source', $source)->where('external_id', $don['external_id'])->empty())
+		if ($this->deja_enregistre($source, $don['external_id']))
 		{
+			return FALSE;
+		}
+
+		// Au-delà de ce que la colonne garde : la base refuserait à chaque fois, et le service insisterait pour rien.
+		if ($don['amount'] >= 100000000)
+		{
+			nf_journaliser_erreur('donations', 'don '.$source.' '.$don['external_id'].' : montant hors limites, non enregistré');
+
 			return FALSE;
 		}
 
 		$membre = $don['email'] !== '' ? $this->db->select('id')->from('nf_user')->where('email', $don['email'])->where('deleted', '0')->row() : NULL;
 
+		$enregistre = $this->db->insert('nf_donations', [
+			'campaign_id'   => $campagne,
+			'user_id'       => $membre ? (int) $membre : NULL,
+			'donor_name'    => $don['donor_name'],
+			'amount'        => $don['amount'],
+			'currency'      => $don['currency'],
+			'message'       => $don['message'] !== '' ? $don['message'] : NULL,
+			'is_anonymous'  => 0,
+			'is_public'     => $don['is_public'] ? 1 : 0,
+			'source'        => $source,
+			'external_id'   => $don['external_id'],
+			'paypal_txn_id' => $source === 'paypal' ? mb_substr($don['external_id'], 0, 50) : NULL,
+			'status'        => 'completed',
+		]);
+
+		// Hors transaction, un refus rend NULL et ne lève rien : le don se disait enregistré, le service recevait « ok », et
+		// l'argent n'apparaissait jamais (audit du 2026-12-29). Enregistré entre-temps par la même notification, tout va bien.
+		if (!$enregistre && !$this->deja_enregistre($source, $don['external_id']))
+		{
+			throw new \NF\NeoFrag\Erreur_SQL('Le don '.$source.' '.$don['external_id'].' n\'a pas pu être enregistré.');
+		}
+
+		return (bool) $enregistre;
+	}
+
+	/** Ce paiement est-il déjà là, même supprimé depuis ? Un don PayPal d'avant m16 ne porte que son numéro de transaction. */
+	public function deja_enregistre(string $source, string $external_id): bool
+	{
+		return !$this->db->from('nf_donations')->where('source', $source)->where('external_id', $external_id)->empty()
+			|| ($source === 'paypal' && !$this->db->from('nf_donations')->where('paypal_txn_id', $external_id)->empty());
+	}
+
+	/**
+	 * Un don que l'association a rendu, ou que la banque a repris, ne compte plus ; `$rendu` FAUX : il compte de nouveau. Seul
+	 * un don déjà là change, et un remboursement PARTIEL se note au journal : le montant se corrige à la main.
+	 */
+	public function marquer_rendu(string $source, string $external_id, bool $rendu = TRUE, ?float $montant = NULL): void
+	{
+		// En transaction, une lecture ou une écriture refusée lève, et le service représente : hors d'elle, le refus se lisait
+		// « don inconnu », et le don rendu comptait encore.
+		$this->db->transaction();
+
 		try
 		{
-			$this->db->insert('nf_donations', [
-				'campaign_id'   => $campagne,
-				'user_id'       => $membre ? (int) $membre : NULL,
-				'donor_name'    => $don['donor_name'],
-				'amount'        => $don['amount'],
-				'currency'      => $don['currency'],
-				'message'       => $don['message'] !== '' ? $don['message'] : NULL,
-				'is_anonymous'  => 0,
-				'is_public'     => $don['is_public'] ? 1 : 0,
-				'source'        => $source,
-				'external_id'   => $don['external_id'],
-				'paypal_txn_id' => $source === 'paypal' ? $don['external_id'] : NULL,
-				'status'        => 'completed',
-			]);
+			$this->_marquer_rendu($source, $external_id, $rendu, $montant);
+			$this->db->commit();
 		}
 		catch (\Throwable $e)
 		{
-			return FALSE; // inséré entre-temps : la notification arrivait deux fois
+			$this->db->rollback();
+
+			throw $e;
+		}
+	}
+
+	private function _marquer_rendu(string $source, string $external_id, bool $rendu, ?float $montant): void
+	{
+		$don = $this->db->select('id', 'amount', 'status', 'provider_refund')->from('nf_donations')->where($source === 'paypal' ? 'paypal_txn_id' : 'external_id', $external_id)->where('source', $source)->for_update()->row();
+
+		if (!$don)
+		{
+			// PayPal prévient de tout ce que rend le compte, dons ou non : au cas où ce don n'aurait pas pu s'enregistrer.
+			nf_journaliser_erreur('donations', 'paiement '.$source.' '.$external_id.' '.($rendu ? 'remboursé' : 'finalement conservé').' : aucun don du site ne porte ce numéro');
+
+			return;
 		}
 
-		return TRUE;
+		// L'association l'a mis elle-même à « Remboursé » : ce n'est pas au service de le rétablir.
+		if ($don['status'] !== ($rendu ? 'completed' : 'refunded') || (!$rendu && !$don['provider_refund']))
+		{
+			return;
+		}
+
+		if ($rendu && $montant !== NULL && $montant < (float) $don['amount'] - 0.005)
+		{
+			nf_journaliser_erreur('donations', 'don '.$source.' '.$external_id.' remboursé en partie ('.$montant.') : son montant est à corriger dans l\'administration');
+
+			return;
+		}
+
+		$this->db->where('id', (int) $don['id'])->update('nf_donations', ['status' => $rendu ? 'refunded' : 'completed', 'provider_refund' => $rendu]);
 	}
 
 	/**
@@ -303,7 +504,15 @@ class Donations extends Model
 
 		foreach (\NF\Modules\Donations\Lib\Fournisseurs::tipeeestream($reponse['json'], (int) $this->config->nf_donations_tipeeestream_since) as $don)
 		{
-			$nouveaux += (int) $this->enregistrer_externe('tipeeestream', $campagne, $don);
+			// Un don refusé n'arrête ni les suivants, ni le reste de la tâche planifiée : le prochain passage le reprend.
+			try
+			{
+				$nouveaux += (int) $this->enregistrer_externe('tipeeestream', $campagne, $don);
+			}
+			catch (\NF\NeoFrag\Erreur_SQL $e)
+			{
+				nf_journaliser_erreur('donations', $e->getMessage());
+			}
 		}
 
 		return $nouveaux;

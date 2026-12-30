@@ -86,4 +86,5 @@ return [
 	'984677f9' => 'Unknown collective, or one without a space on Discord.',
 	'129d1159' => 'A Discord ID is made of digits.',
 	'722261fa' => 'The site could not save the message: nothing was published.',
+	'53e0cb4b' => 'Saving failed: nothing has changed, try again.',
 ];

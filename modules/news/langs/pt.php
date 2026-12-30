@@ -112,4 +112,6 @@ return [
 	'32795d48' => 'Rascunho',
 	'8fd9c7ef' => 'Guardar',
 	'ed1a0152' => 'Uma notícia numa categoria que sigo',
+	'7f94752d' => 'Não foi possível guardar. Verifica o comprimento dos textos e tenta de novo.',
+	'ed54616d' => 'Não foi possível eliminar. Tenta de novo daqui a pouco.',
 ];

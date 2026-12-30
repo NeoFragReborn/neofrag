@@ -29,9 +29,9 @@ class Fournisseurs
 	 */
 	public static function kofi(array $post, string $jeton): array|false|null
 	{
-		$data = json_decode((string) ($post['data'] ?? ''), TRUE);
+		$data = is_string($post['data'] ?? NULL) ? json_decode($post['data'], TRUE) : NULL;
 
-		if (!is_array($data) || $jeton === '' || !hash_equals($jeton, (string) ($data['verification_token'] ?? '')))
+		if (!is_array($data) || $jeton === '' || !is_string($data['verification_token'] ?? NULL) || !hash_equals($jeton, $data['verification_token']))
 		{
 			return FALSE;
 		}
@@ -47,16 +47,22 @@ class Fournisseurs
 	/**
 	 * HelloAsso : la notification ne dit que le numéro de la commande — elle n'est pas signée. Ce qui fait foi, c'est
 	 * la commande relue par l'API avec les identifiants de l'association (Modele::helloasso_commande()). Ceci lit
-	 * cette commande relue : un don, ou une adhésion, payés.
+	 * cette commande relue : un don, ou une adhésion, payés — ou rendus.
 	 *
 	 * @param array<string, mixed> $commande
-	 * @return array<string, mixed>|null avec `type` : `don` ou `adhesion`
+	 * @return array<string, mixed>|null avec `type` (`don` ou `adhesion`), `rendu` (tout a été remboursé ou contesté),
+	 *                                   `en_partie` (une échéance seulement), `conteste` et `date` (celle de la
+	 *                                   commande, 0 si elle manque)
 	 */
 	public static function helloasso(array $commande): ?array
 	{
 		$id    = (string) ($commande['id'] ?? '');
 		$type  = ['Donation' => 'don', 'Membership' => 'adhesion'][$commande['formType'] ?? ''] ?? NULL;
-		$payes = array_filter((array) ($commande['payments'] ?? []), static fn ($p): bool => is_array($p) && in_array($p['state'] ?? '', ['Authorized', 'Registered'], TRUE));
+		$dans  = static fn (array $etats): array => array_filter((array) ($commande['payments'] ?? []), static fn ($p): bool => is_array($p) && in_array($p['state'] ?? '', $etats, TRUE));
+		$payes = $dans(['Authorized', 'Registered']);
+		// Rendue : de l'argent est revenu, et l'association n'en garde rien. Une échéance encore à venir ne change rien ; payée,
+		// elle s'annonce comme un paiement reçu, et la commande compte de nouveau.
+		$rendu = !$payes && ($payes = $dans(self::HELLOASSO_RENDU));
 
 		if ($id === '' || $type === NULL || !$payes)
 		{
@@ -67,15 +73,35 @@ class Fournisseurs
 		$nom    = trim((string) ($payeur['firstName'] ?? '').' '.(string) ($payeur['lastName'] ?? ''));
 		$centimes = (int) ($commande['amount']['total'] ?? array_sum(array_map(static fn (array $p): int => (int) ($p['amount'] ?? 0), $payes)));
 
-		return ['type' => $type] + self::don($id, $nom, (string) ($payeur['email'] ?? ''), $centimes / 100, 'EUR', '', FALSE);
+		$quand = strtotime((string) ($commande['date'] ?? $commande['meta']['createdAt'] ?? ''));
+
+		return ['type' => $type, 'rendu' => $rendu, 'en_partie' => !$rendu && $dans(self::HELLOASSO_RENDU), 'conteste' => (bool) $dans(['Contested']), 'date' => $quand ?: 0] + self::don($id, $nom, (string) ($payeur['email'] ?? ''), $centimes / 100, 'EUR', '', FALSE);
 	}
 
-	/** Le numéro de commande qu'une notification HelloAsso annonce, s'il s'agit d'une commande. */
+	/** Les états d'un paiement HelloAsso que l'association a rendu, ou que la banque a repris. */
+	const HELLOASSO_RENDU = ['Refunded', 'Contested'];
+
+	/**
+	 * Le numéro de commande qu'une notification HelloAsso annonce : une commande, ou un de ses paiements — reçu (la commande
+	 * avait pu être annoncée avant que l'argent n'arrive), rendu ou contesté. Le numéro du paiement n'est pas celui de la
+	 * commande.
+	 */
 	public static function helloasso_numero(array $notification): ?string
 	{
-		$id = $notification['data']['id'] ?? NULL;
+		$data = is_array($notification['data'] ?? NULL) ? $notification['data'] : [];
+		$id   = match ($notification['eventType'] ?? '') {
+			'Order'   => $data['id'] ?? NULL,
+			'Payment' => in_array($data['state'] ?? '', ['Authorized', 'Registered', ...self::HELLOASSO_RENDU], TRUE) && is_array($data['order'] ?? NULL) ? ($data['order']['id'] ?? NULL) : NULL,
+			default   => NULL,
+		};
 
-		return ($notification['eventType'] ?? '') === 'Order' && (is_int($id) || (is_string($id) && ctype_digit($id))) ? (string) $id : NULL;
+		return is_int($id) || (is_string($id) && ctype_digit($id)) ? (string) $id : NULL;
+	}
+
+	/** La notification annonce-t-elle un paiement rendu ? Elle n'est pas signée : la commande relue tranchera. */
+	public static function helloasso_rendu(array $notification): bool
+	{
+		return ($notification['eventType'] ?? '') === 'Payment' && in_array($notification['data']['state'] ?? '', self::HELLOASSO_RENDU, TRUE);
 	}
 
 	/**
@@ -114,20 +140,62 @@ class Fournisseurs
 	 * PayPal (IPN) : une fois la notification CONFIRMÉE par PayPal (Modele::paypal_confirme()), un paiement terminé
 	 * vers l'adresse de la campagne. `custom` porte le numéro de la campagne, que le bouton du site y pose.
 	 *
+	 * PayPal donne DEUX adresses : la principale du compte (`receiver_email`) et celle qui a reçu l'argent (`business`). Une
+	 * campagne qui porte une adresse secondaire ne se reconnaissait pas, et le don encaissé n'apparaissait jamais.
+	 *
 	 * @param array<string, mixed> $post
-	 * @return array<string, mixed>|null avec `campagne` et `destinataire`
+	 * @return array<string, mixed>|null avec `campagne`, `destinataire` et `destinataires`
 	 */
 	public static function paypal(array $post): ?array
 	{
-		if (($post['payment_status'] ?? '') !== 'Completed' || ($id = (string) ($post['txn_id'] ?? '')) === '')
+		$post = self::en_utf8($post);
+
+		if (($post['payment_status'] ?? '') !== 'Completed' || ($id = $post['txn_id'] ?? '') === '')
 		{
 			return NULL;
 		}
 
+		$adresses = array_values(array_unique(array_filter(array_map(static fn (string $a): string => mb_strtolower(trim($a)), [$post['receiver_email'] ?? '', $post['business'] ?? '']), static fn (string $a): bool => $a !== '')));
+
 		$nom = trim((string) ($post['first_name'] ?? '').' '.(string) ($post['last_name'] ?? ''));
 
-		return ['campagne' => ctype_digit((string) ($post['custom'] ?? '')) ? (int) $post['custom'] : 0, 'destinataire' => mb_strtolower(trim((string) ($post['receiver_email'] ?? $post['business'] ?? '')))]
+		return ['campagne' => ctype_digit($post['custom'] ?? '') ? (int) $post['custom'] : 0, 'destinataire' => $adresses[0] ?? '', 'destinataires' => $adresses]
 			+ self::don($id, $nom, (string) ($post['payer_email'] ?? ''), $post['mc_gross'] ?? 0, (string) ($post['mc_currency'] ?? 'EUR'), (string) ($post['memo'] ?? ''), FALSE);
+	}
+
+	/**
+	 * PayPal : un paiement rendu (`Refunded`), repris par la banque (`Reversed`), ou finalement laissé
+	 * (`Canceled_Reversal`). Il porte le numéro du paiement d'origine.
+	 *
+	 * @param array<string, mixed> $post
+	 * @return array{origine: string, montant: float, rendu: bool}|null
+	 */
+	public static function paypal_rendu(array $post): ?array
+	{
+		$etat = $post['payment_status'] ?? '';
+		$id   = $post['parent_txn_id'] ?? '';
+
+		if (!in_array($etat, ['Refunded', 'Reversed', 'Canceled_Reversal'], TRUE) || !is_string($id) || $id === '')
+		{
+			return NULL;
+		}
+
+		return ['origine' => mb_substr($id, 0, 50), 'montant' => round(abs((float) (is_scalar($post['mc_gross'] ?? 0) ? $post['mc_gross'] ?? 0 : 0)), 2), 'rendu' => $etat !== 'Canceled_Reversal'];
+	}
+
+	/**
+	 * Les champs d'une notification PayPal en UTF-8. Le service annonce son encodage (`charset`), souvent windows-1252 : lu
+	 * tel quel, « Élodie François » s'enregistrait « ?lodie Fran?ois ». Un champ qui n'est pas un texte est écarté.
+	 *
+	 * @param array<string, mixed> $post
+	 * @return array<string, string>
+	 */
+	public static function en_utf8(array $post): array
+	{
+		$post     = array_filter($post, is_string(...));
+		$encodage = ['windows-1252' => 'Windows-1252', 'iso-8859-1' => 'Windows-1252', 'iso-8859-15' => 'ISO-8859-15', 'windows-1251' => 'Windows-1251', 'gb2312' => 'GB18030', 'big5' => 'BIG-5', 'shift_jis' => 'SJIS-win'][strtolower($post['charset'] ?? '')] ?? NULL;
+
+		return array_map(static fn (string $v): string => mb_check_encoding($v, 'UTF-8') ? $v : (string) mb_convert_encoding($v, 'UTF-8', $encodage ?? 'Windows-1252'), $post);
 	}
 
 	/** @return array<string, mixed> */

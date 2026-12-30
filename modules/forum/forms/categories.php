@@ -5,12 +5,16 @@ declare(strict_types=1);
  * @author: Michaël BILCOT <michael.bilcot@neofr.ag>
  */
 
+// La base refuse un titre plus long, mesuré comme il s'enregistre : « & » y compte cinq caractères.
+$titre_admis = fn ($titre) => mb_strlen((string) $titre) <= 100 ? TRUE : $this->lang('Ce titre est trop long : raccourcis-le.');
+
 $rules = [
 	'title' => [
 		'label'       => $this->lang('Titre'),
 		'value'       => $this->form()->value('title'),
 		'type'        => 'text',
 		'rules'       => 'required',
+		'check'       => $titre_admis,
 		'description' => $this->lang('Affiché dans toutes les langues qui n’ont pas leur traduction ci-dessous.')
 	],
 	'image' => [
@@ -48,6 +52,7 @@ foreach (is_iterable($this->config->langs ?? NULL) ? $this->config->langs : [] a
 	$rules['title_'.$code] = [
 		'label' => $this->lang('Titre — %s', $langue->info()->title),
 		'value' => $traduction['title'] ?? '',
-		'type'  => 'text'
+		'type'  => 'text',
+		'check' => $titre_admis
 	];
 }

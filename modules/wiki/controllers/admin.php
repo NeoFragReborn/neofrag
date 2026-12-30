@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace NF\Modules\Wiki\Controllers;
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Admin extends Controller_Module
@@ -88,11 +89,35 @@ class Admin extends Controller_Module
 		$this->check_csrf('admin/wiki');
 
 		// Aussi supprimer les pages enfants ? Pour l'instant non, on les libère (parent_id NULL)
-		NeoFrag()->db->where('parent_id', $p['id'])->update('nf_wiki_pages', ['parent_id' => NULL]);
-		NeoFrag()->db->where('page_id', $p['id'])->delete('nf_wiki_revisions');
-		NeoFrag()->db->where('id', $p['id'])->delete('nf_wiki_pages');
-		notify($this->lang('Page supprimée. Les pages enfants éventuelles ont été remontées à la racine.'));
+		$supprimee = FALSE;
+		NeoFrag()->db->transaction();
+
+		try
+		{
+			NeoFrag()->db->where('parent_id', $p['id'])->update('nf_wiki_pages', ['parent_id' => NULL]);
+			NeoFrag()->db->where('page_id', $p['id'])->delete('nf_wiki_revisions');
+			NeoFrag()->db->where('id', $p['id'])->delete('nf_wiki_pages');
+			NeoFrag()->db->commit();
+			$supprimee = TRUE;
+		}
+		catch (Erreur_SQL)
+		{
+			NeoFrag()->db->rollback();
+		}
+		catch (\Throwable $e)
+		{
+			NeoFrag()->db->rollback();
+			throw $e;
+		}
+
+		notify($supprimee ? $this->lang('Page supprimée. Les pages enfants éventuelles ont été remontées à la racine.') : $this->lang('La suppression a échoué. Réessaie dans un instant.'), $supprimee ? 'success' : 'danger');
 		redirect('admin/wiki');
+	}
+
+	/** L'adresse d'une page telle qu'elle s'enregistre : minuscules sans accent, chiffres et tirets. */
+	private static function adresse(string $saisie): string
+	{
+		return (string) preg_replace('/[^a-z0-9-]/', '', strtolower(str_replace([' ', '_'], '-', $saisie)));
 	}
 
 	protected function _form($p)
@@ -139,7 +164,21 @@ class Admin extends Controller_Module
 				'title'        => ['label' => $this->lang('Titre'), 'type' => 'text', 'value' => (string) ($ecrit['title'] ?? ''), 'rules' => 'required',
 				                   'description' => $this->lang('Écrit pour %s. Change la langue de l\'administration pour traduire cette page ; les autres langues gardent leur texte, et leur historique.', $this->config->lang->info()->title)],
 				'slug'         => ['label' => $this->lang('Slug (URL)'), 'type' => 'text', 'value' => $is_new ? '' : $p['slug'], 'rules' => 'required',
-				                    'description' => $this->lang('Identifiant URL unique. Ex : %s', '<code>installation</code>, <code>guide-debutant</code>')],
+				                    'description' => $this->lang('Identifiant URL unique. Ex : %s', '<code>installation</code>, <code>guide-debutant</code>'),
+				                    // Jugée NETTOYÉE, telle qu'elle s'enregistre : « Mon Guide » et « mon-guide » sont la même.
+				                    'check' => function($value) use ($p){
+				                        if (($slug = self::adresse((string) $value)) === '')
+				                        {
+				                            return $this->lang('Cette adresse ne garde aucun caractère : écris-la en lettres sans accent, chiffres et tirets.');
+				                        }
+
+				                        $prise = NeoFrag()->db->select('id')->from('nf_wiki_pages')->where('slug', $slug)->row();
+
+				                        if (is_scalar($prise) && (int) $prise !== (int) ($p['id'] ?? 0))
+				                        {
+				                            return $this->lang('Cette adresse est déjà prise par une autre page du wiki.');
+				                        }
+				                    }],
 				'parent_id'    => ['label' => $this->lang('Page parente'), 'type' => 'select', 'values' => $parents_array, 'value' => $is_new ? '' : ($p['parent_id'] ?? '')],
 				'sort_order'   => ['label' => $this->lang('Ordre de tri'), 'type' => 'text', 'value' => $is_new ? '0' : $p['sort_order']],
 				'content'      => ['label' => $this->lang('Contenu'), 'type' => 'editor', 'value' => (string) ($ecrit['content'] ?? ''), 'rules' => 'required'],
@@ -151,7 +190,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid($post))
 		{
-			$slug = preg_replace('/[^a-z0-9-]/', '', strtolower(str_replace([' ', '_'], '-', $post['slug'])));
+			$slug = self::adresse((string) $post['slug']);
 
 			$data = [
 				'slug'       => $slug,
@@ -161,45 +200,71 @@ class Admin extends Controller_Module
 				'published'  => in_array('1', $post['published'] ?? []) ? 1 : 0
 			];
 
-			if ($is_new)
-			{
-				$data['user_id'] = $this->user->id;
-				$page_id = (int) NeoFrag()->db->insert('nf_wiki_pages', $data);
-			}
-			else
-			{
-				$page_id = (int)$p['id'];
+			$enregistree = FALSE;
 
-				// Stocker l'ancienne version comme révision avant update — celle de CETTE langue, avec sa langue. Une
-				// première traduction n'a pas d'ancienne version : rien à archiver.
-				if ($ecrit !== NULL)
+			// La page, son texte et sa révision ensemble : un refus au milieu laissait une page vide, ou perdait
+			// l'ancienne version (audit du 2026-12-29).
+			NeoFrag()->db->transaction();
+
+			try
+			{
+				if ($is_new)
 				{
-					NeoFrag()->db->insert('nf_wiki_revisions', [
-						'page_id'  => $page_id,
-						'lang'     => $langue,
-						'content'  => (string) $ecrit['content'],
-						'title'    => (string) $ecrit['title'],
-						'user_id'  => $this->user->id,
-						'comment'  => $post['edit_comment'] ?? ''
-					]);
+					$data['user_id'] = $this->user->id;
+					$page_id = (int) NeoFrag()->db->insert('nf_wiki_pages', $data);
+				}
+				else
+				{
+					$page_id = (int)$p['id'];
+
+					// Stocker l'ancienne version comme révision avant update — celle de CETTE langue, avec sa langue. Une
+					// première traduction n'a pas d'ancienne version : rien à archiver.
+					if ($ecrit !== NULL)
+					{
+						NeoFrag()->db->insert('nf_wiki_revisions', [
+							'page_id'  => $page_id,
+							'lang'     => $langue,
+							'content'  => (string) $ecrit['content'],
+							'title'    => (string) $ecrit['title'],
+							'user_id'  => $this->user->id,
+							// Deux cents caractères, la largeur de la colonne : plus long, il ferait refuser toute la modification.
+							'comment'  => mb_substr((string) ($post['edit_comment'] ?? ''), 0, 200)
+						]);
+					}
+
+					$data['user_id'] = $this->user->id;
+					NeoFrag()->db->where('id', $page_id)->update('nf_wiki_pages', $data);
 				}
 
-				$data['user_id'] = $this->user->id;
-				NeoFrag()->db->where('id', $page_id)->update('nf_wiki_pages', $data);
+				// `ecrire_lang` CRÉE la ligne quand elle manque (leçon de m30).
+				NeoFrag()->db->ecrire_lang('nf_wiki_pages_lang', ['page_id' => $page_id, 'lang' => $langue],
+					['title' => $post['title'], 'content' => $post['content']]);
 
+				NeoFrag()->db->commit();
+				$enregistree = TRUE;
+			}
+			catch (Erreur_SQL)
+			{
+				NeoFrag()->db->rollback();
+				$this->form()->error($this->lang('L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.'), 'title');
+			}
+			catch (\Throwable $e)
+			{
+				NeoFrag()->db->rollback();
+				throw $e;
+			}
+
+			if ($enregistree)
+			{
 				// Une page qui change d'adresse laisse l'ancienne mener à la nouvelle.
-				if ($slug !== $p['slug'])
+				if (!$is_new && $slug !== $p['slug'])
 				{
 					nf_redirection_ajouter('wiki/'.$p['slug'], 'wiki/'.$slug);
 				}
+
+				notify($is_new ? $this->lang('Page créée.') : $this->lang('Page modifiée. Ancienne version archivée dans l\'historique.'));
+				redirect('admin/wiki');
 			}
-
-			// `ecrire_lang` CRÉE la ligne quand elle manque (leçon de m30).
-			NeoFrag()->db->ecrire_lang('nf_wiki_pages_lang', ['page_id' => $page_id, 'lang' => $langue],
-				['title' => $post['title'], 'content' => $post['content']]);
-
-			notify($is_new ? $this->lang('Page créée.') : $this->lang('Page modifiée. Ancienne version archivée dans l\'historique.'));
-			redirect('admin/wiki');
 		}
 
 		// Le titre et la description que la page donne aux moteurs, une fois la page créée.

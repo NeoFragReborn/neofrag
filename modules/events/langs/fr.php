@@ -164,4 +164,5 @@ return [
 	'cbf0a999' => 'Nombre d\'événements par page',
 	'f30ac578' => 'Écrit pour %s. Change la langue de l\'administration pour traduire ce rendez-vous ; les autres langues gardent leur texte.',
 	'4e5e9cce' => 'Écrit pour %s. Change la langue de l\'administration pour traduire ce type ; les autres langues gardent leur texte.',
+	'ed54616d' => 'La suppression a échoué. Réessaie dans un instant.',
 ];

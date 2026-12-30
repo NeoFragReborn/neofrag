@@ -60,4 +60,5 @@ return [
 	'14f90ca4' => 'Dejar el colectivo',
 	'0ea3b8c9' => 'No formas parte de ningún colectivo. Un colectivo se crea en la administración, y su jefe añade a sus miembros.',
 	'1b0bb8fa' => '%d miembro|%d miembros',
+	'fe2c9eb3' => 'No se ha guardado nada: la base de datos ha rechazado la escritura.',
 ];

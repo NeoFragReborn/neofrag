@@ -94,8 +94,8 @@ class Teams extends Model
 	{
 		$team_id = $this->db->insert('nf_teams', [
 								'game_id'  => $game_id,
-								'image_id' => $image_id,
-								'icon_id'  => $icon_id,
+								'image_id' => $image_id ?: NULL,
+								'icon_id'  => $icon_id ?: NULL,
 								'name'     => url_title($title)
 							]);
 
@@ -113,8 +113,8 @@ class Teams extends Model
 	{
 		$this->db	->where('team_id', $team_id)
 					->update('nf_teams', [
-						'image_id' => $image_id,
-						'icon_id'  => $icon_id,
+						'image_id' => $image_id ?: NULL,
+						'icon_id'  => $icon_id ?: NULL,
 						'game_id'  => $game_id,
 						'name'     => url_title($title)
 					]);
@@ -127,9 +127,18 @@ class Teams extends Model
 
 	public function delete_team($team_id)
 	{
-		foreach ($this->db->select('image_id', 'icon_id')->from('nf_teams')->where('team_id', $team_id)->row() as $file_id)
+		$fichiers = (array) $this->db->select('image_id', 'icon_id')->from('nf_teams')->where('team_id', $team_id)->row();
+
+		// La base efface les palmarès de l'équipe avec elle : leurs images restaient sur le disque (audit du 2026-12-29).
+		// couplage(awards): facultatif — sans le module, il n'y a pas de palmarès.
+		if ($this->db->table_exists('nf_awards'))
 		{
-			NeoFrag()->model2('file', $file_id)->delete();
+			array_push($fichiers, ...array_values($this->db->select('image_id')->from('nf_awards')->where('team_id', $team_id)->get()));
+		}
+
+		foreach (array_filter(array_values($fichiers)) as $file_id)
+		{
+			NeoFrag()->model2('file', (int) $file_id)->delete();
 		}
 
 		$this->groups->delete('teams', $team_id);

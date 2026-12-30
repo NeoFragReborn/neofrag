@@ -219,6 +219,30 @@ function utf8_htmlentities($string, $flags = ENT_COMPAT): string
 	return htmlentities((string)$string, $flags, 'UTF-8') /* codage: la fonction d’enregistrement elle-même */;
 }
 
+/**
+ * Le même texte, ses accents écrits tels quels : « é » plutôt que `&eacute;`, huit caractères pour un seul. Il s'affiche
+ * pareil, et tient dans une colonne de cent caractères quand il en fait cent. Ce qui protège la page (`&lt;`, `&gt;`,
+ * `&amp;`, `&quot;`, `&apos;`) reste codé : un texte riche ne change pas de sens.
+ */
+function nf_texte_compact(string $texte): string
+{
+	return (string) preg_replace_callback('/&(?!(?:lt|gt|amp|quot|apos);)[a-z][a-z0-9]*;/i', static fn (array $m): string => utf8_html_entity_decode($m[0]), $texte);
+}
+
+/**
+ * Les façons dont un même texte peut être rangé : codé par le formulaire (« Zo&eacute; »), ou ses accents tels quels (inscrit
+ * par un service extérieur, ou raccourci pour tenir dans sa colonne). Pour retrouver un pseudo, chercher les deux : un membre
+ * au nom accentué ne se trouvait qu'écrit comme il l'avait été (audit du 2026-12-29).
+ *
+ * @return list<string> la forme codée d'abord
+ */
+function nf_ecritures(string $texte): array
+{
+	$code = utf8_htmlentities(utf8_html_entity_decode($texte));
+
+	return array_values(array_unique([$code, nf_texte_compact($code)]));
+}
+
 function utf8_html_entity_decode($string, $flags = ENT_COMPAT): string
 {
 	return html_entity_decode((string)$string, $flags, 'UTF-8');

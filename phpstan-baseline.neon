@@ -381,13 +381,13 @@ parameters:
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:announce\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 1
 			path: modules/articles/controllers/admin.php
 
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 2
+			count: 1
 			path: modules/articles/controllers/admin.php
 
 		-
@@ -1033,102 +1033,6 @@ parameters:
 			path: modules/comments/views/new.tpl.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:delete_campaign\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:delete_donation\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_campaign\(\)\.$#'
-			identifier: method.notFound
-			count: 4
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_campaigns\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_donation\(\)\.$#'
-			identifier: method.notFound
-			count: 3
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_donations\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_total\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:save_campaign\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:save_donation\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:texte_dans\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
-			identifier: arguments.count
-			count: 16
-			path: modules/donations/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_active_campaigns\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_campaign\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_donations\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_total\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/donations/controllers/index.php
-
-		-
-			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
-			identifier: arguments.count
-			count: 5
-			path: modules/donations/controllers/index.php
-
-		-
 			message: '#^Variable \$campaign might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
@@ -1157,12 +1061,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: modules/donations/views/admin/index.tpl.php
-
-		-
-			message: '#^Variable \$c might not be defined\.$#'
-			identifier: variable.undefined
-			count: 13
-			path: modules/donations/views/campaign.tpl.php
 
 		-
 			message: '#^Variable \$donate_url might not be defined\.$#'
@@ -1885,18 +1783,6 @@ parameters:
 			path: modules/forum/controllers/admin.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:delete_category\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/admin.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:delete_forum\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/admin.php
-
-		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:delete_mentions\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -1945,12 +1831,6 @@ parameters:
 			path: modules/forum/controllers/admin.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:hard_delete_message\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/admin.php
-
-		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:mark_mentions_read\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -1969,12 +1849,6 @@ parameters:
 			path: modules/forum/controllers/admin.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:restore_message\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/admin.php
-
-		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:split_topic\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -1983,7 +1857,7 @@ parameters:
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 23
+			count: 19
 			path: modules/forum/controllers/admin.php
 
 		-
@@ -2053,21 +1927,9 @@ parameters:
 			path: modules/forum/controllers/ajax.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:count_messages\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/ajax.php
-
-		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_forums_tree\(\)\.$#'
 			identifier: method.notFound
 			count: 1
-			path: modules/forum/controllers/ajax.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_last_message_id\(\)\.$#'
-			identifier: method.notFound
-			count: 2
 			path: modules/forum/controllers/ajax.php
 
 		-
@@ -2079,7 +1941,7 @@ parameters:
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 5
+			count: 2
 			path: modules/forum/controllers/ajax.php
 
 		-
@@ -2203,12 +2065,6 @@ parameters:
 			path: modules/forum/controllers/index.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:count_messages\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/index.php
-
-		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_allowed_mimes\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -2222,12 +2078,6 @@ parameters:
 
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_categories_list\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: modules/forum/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_last_message_id\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: modules/forum/controllers/index.php
@@ -2283,7 +2133,7 @@ parameters:
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 17
+			count: 15
 			path: modules/forum/controllers/index.php
 
 		-
@@ -4711,46 +4561,10 @@ parameters:
 			path: modules/partners/views/index.tpl.php
 
 		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$pay_stripe_enabled\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/payments/controllers/admin.php
-
-		-
 			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$pay_stripe_public\.$#'
 			identifier: property.notFound
 			count: 1
 			path: modules/payments/controllers/admin.php
-
-		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$pay_stripe_secret\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/payments/controllers/admin.php
-
-		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$pay_stripe_webhook_secret\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/payments/controllers/admin.php
-
-		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$pay_stripe_webhook_secret\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/payments/controllers/index.php
-
-		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$pay_stripe_enabled\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/payments/payments.php
-
-		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Core\\Config\:\:\$pay_stripe_secret\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/payments/payments.php
 
 		-
 			message: '#^Call to an undefined method NF\\Modules\\Payments\\Payments\:\:db\(\)\.$#'
@@ -6129,7 +5943,7 @@ parameters:
 		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 2
+			count: 1
 			path: modules/trash/controllers/admin.php
 
 		-
@@ -6853,12 +6667,6 @@ parameters:
 			path: neofrag/driver.php
 
 		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Driver_Query\:\:\$sql\.$#'
-			identifier: property.notFound
-			count: 2
-			path: neofrag/driver.php
-
-		-
 			message: '#^Access to an undefined property NF\\NeoFrag\\Driver_Query\:\:\$time\.$#'
 			identifier: property.notFound
 			count: 1
@@ -6869,18 +6677,6 @@ parameters:
 			identifier: class.nameCase
 			count: 1
 			path: neofrag/driver.php
-
-		-
-			message: '#^Access to an undefined property \$this\(NF\\NeoFrag\\Driver_Query\)\:\:\$sql\.$#'
-			identifier: property.notFound
-			count: 10
-			path: neofrag/driver_query.php
-
-		-
-			message: '#^Access to an undefined property NF\\NeoFrag\\Driver_Query\:\:\$sql\.$#'
-			identifier: property.notFound
-			count: 1
-			path: neofrag/driver_query.php
 
 		-
 			message: '#^Call to an undefined method NF\\NeoFrag\\Driver_Query\:\:bind\(\)\.$#'
@@ -7915,39 +7711,9 @@ parameters:
 			path: widgets/donations/controllers/checker.php
 
 		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_active_campaigns\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: widgets/donations/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_campaign\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: widgets/donations/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_donations\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: widgets/donations/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_top_donors\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: widgets/donations/controllers/index.php
-
-		-
-			message: '#^Call to an undefined method NF\\NeoFrag\\Loadables\\Model\:\:get_total\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: widgets/donations/controllers/index.php
-
-		-
 			message: '#^Method NF\\NeoFrag\\NeoFrag\:\:model\(\) invoked with 0 parameters, at least 1 required\.$#'
 			identifier: arguments.count
-			count: 4
+			count: 1
 			path: widgets/donations/controllers/index.php
 
 		-
@@ -7985,12 +7751,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: widgets/donations/views/admin.tpl.php
-
-		-
-			message: '#^Variable \$c might not be defined\.$#'
-			identifier: variable.undefined
-			count: 11
-			path: widgets/donations/views/progress.tpl.php
 
 		-
 			message: '#^Variable \$campaign_url might not be defined\.$#'

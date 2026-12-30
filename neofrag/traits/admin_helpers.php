@@ -60,6 +60,38 @@ trait Admin_Helpers
 	}
 
 	/**
+	 * Fait ces écritures ensemble, ou aucune. FALSE quand la base en refuse une : l'écran le dit et garde la saisie, au lieu
+	 * d'annoncer une réussite (audit du 2026-12-29).
+	 */
+	protected function _ensemble(callable $ecritures): bool
+	{
+		$this->db->transaction();
+
+		try
+		{
+			$ecritures();
+			$this->db->commit();
+		}
+		catch (\NF\NeoFrag\Erreur_SQL)
+		{
+			$this->db->rollback();
+			// Les droits d'un contenu ajouté ont été relus en chemin.
+			$this->access->reload();
+			\notify(\NeoFrag()->lang('Rien n’a été enregistré : la base de données a refusé l’écriture.'), 'danger');
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			throw $e;
+		}
+
+		return TRUE;
+	}
+
+	/**
 	 * Une action qui modifie et que le JavaScript du site appelle en POST ne répond plus en GET (audit du 2026-10-09) :
 	 * un lien ou une redirection depuis un autre site la déclenchait chez un membre connecté — le cookie part avec une
 	 * navigation. Un POST venu d'un autre site, lui, est refusé avant toute route (nf_envoi_d_un_autre_site()).

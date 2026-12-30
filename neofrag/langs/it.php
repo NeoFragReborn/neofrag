@@ -693,4 +693,7 @@ return [
 	'1a2edad4' => 'Account inattivo cancellato',
 	'f0c06ee7' => 'Email di password dimenticata non inviata',
 	'7952f184' => 'Il sito è in manutenzione: riprovate più tardi.',
+	'fe2c9eb3' => 'Non è stato salvato nulla: il database ha rifiutato la scrittura.',
+	'b9ec8bb8' => 'Non è stato salvato tutto: il database ha rifiutato una scrittura. Controlla i dati inseriti, poi riprova.',
+	'bdb91963' => 'Questo testo è troppo lungo: al massimo %d caratteri.',
 ];

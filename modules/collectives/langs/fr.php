@@ -60,4 +60,5 @@ return [
 	'14f90ca4' => 'Quitter le collectif',
 	'0ea3b8c9' => 'Vous ne faites partie d’aucun collectif. Un collectif se crée dans l’administration, et son chef y ajoute ses membres.',
 	'1b0bb8fa' => '%d membre|%d membres',
+	'fe2c9eb3' => 'Rien n’a été enregistré : la base de données a refusé l’écriture.',
 ];

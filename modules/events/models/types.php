@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\Events\Models;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Model;
 
 class Types extends Model
@@ -107,8 +108,26 @@ class Types extends Model
 		$this->ecrire_titre((int) $type_id, (string) $title);
 	}
 
-	public function delete($type_id)
+	/**
+	 * À appeler dans une transaction. La base efface les événements avec leur type, mais ni leurs commentaires ni leurs images :
+	 * ils restaient, sans rien pour les retrouver (audit du 2026-12-29).
+	 *
+	 * @throws Erreur_SQL
+	 */
+	public function delete($type_id): void
 	{
+		$evenements = $this->model('events');
+
+		if (!$evenements instanceof Events)
+		{
+			throw new \RuntimeException('Le modèle des événements est introuvable.');
+		}
+
+		foreach ($this->db->select('event_id')->from('nf_events')->where('type_id', $type_id)->get() as $event_id)
+		{
+			$evenements->delete((int) $event_id) || throw new Erreur_SQL('L\'événement '.(int) $event_id.' n\'a pas pu être supprimé.');
+		}
+
 		$this->db	->where('type_id', $type_id)
 					->delete('nf_events_types');
 	}

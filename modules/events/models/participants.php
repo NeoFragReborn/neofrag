@@ -112,18 +112,19 @@ class Participants extends Model
 		// pilotées par l'inviteur (visible dans l'espace Messagerie de chaque invité).
 		if ($this->config->events_alert_mp && ($users = array_diff($users, [$this->user->id])) && $this->user())
 		{
-			try
+			if ($talks = $this->module('talks'))
 			{
-				if ($talks = $this->module('talks'))
-				{
-					$inviter_id = (int)$this->user->id;
-					// Un message de la messagerie est du TEXTE : écrites en HTML, ses balises s'affichaient telles quelles, et le lien
-					// ne menait nulle part (2026-12-29).
-					$content    = nf_texte_depuis_html('<p>'.$this->lang('Message automatique.').'</p><p>'
-						.$this->lang('Vous êtes invité à participer à l\'événement <b>%s</b>.', nf_texte($title)).'</p><p>'
-						.$this->lang('Pour indiquer votre disponibilité, <a href="%s">cliquez ici</a>.', nf_texte(absolute_url('events/'.$event_id.'/'.url_title($title)))).'</p>');
+				$inviter_id = (int)$this->user->id;
+				// Un message de la messagerie est du TEXTE : écrites en HTML, ses balises s'affichaient telles quelles, et le lien
+				// ne menait nulle part (2026-12-29).
+				$content    = nf_texte_depuis_html('<p>'.$this->lang('Message automatique.').'</p><p>'
+					.$this->lang('Vous êtes invité à participer à l\'événement <b>%s</b>.', nf_texte($title)).'</p><p>'
+					.$this->lang('Pour indiquer votre disponibilité, <a href="%s">cliquez ici</a>.', nf_texte(absolute_url('events/'.$event_id.'/'.url_title($title)))).'</p>');
 
-					foreach ($users as $user_id)
+				foreach ($users as $user_id)
+				{
+					// Invité par invité : un message refusé ne prive pas les suivants du leur, et le journal dit lequel.
+					try
 					{
 						$talk_id = $talks->model()->create_conversation(
 							$inviter_id,
@@ -132,14 +133,18 @@ class Participants extends Model
 							'',
 							[(int)$user_id]
 						);
-						if ($talk_id)
+
+						if (!$talk_id || !$talks->model()->send_message($talk_id, $inviter_id, $content))
 						{
-							$talks->model()->send_message($talk_id, $inviter_id, $content);
+							nf_journaliser_erreur('events', 'invitation non envoyée par la messagerie au membre '.(int)$user_id);
 						}
+					}
+					catch (\Throwable $e)
+					{
+						nf_journaliser_erreur('events', 'invitation non envoyée par la messagerie au membre '.(int)$user_id.' : '.$e->getMessage(), $e->getFile().':'.$e->getLine());
 					}
 				}
 			}
-			catch (\Throwable $e) {}
 		}
 	}
 }

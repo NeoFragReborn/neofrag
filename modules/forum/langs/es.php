@@ -320,4 +320,11 @@ return [
 	'496e4f81' => 'Estás publicando demasiado rápido en el foro. Vuelve a intentarlo dentro de %d minuto(s).',
 	'cdebc8c0' => 'Este título es demasiado largo: acórtalo.',
 	'3a611ada' => 'No se ha publicado nada: el sitio no ha podido guardar tu mensaje. Tu texto se conserva, vuelve a intentarlo.',
+	'4eef0c03' => '%d adjunto(s) no se han podido eliminar.',
+	'88100a5a' => '%d mensaje(s) restaurado(s)',
+	'99b5aa49' => '%d mensaje(s) eliminado(s) definitivamente',
+	'6869768f' => '%d mensaje(s) no han cambiado: ya no están en la papelera, abren un tema o la base de datos ha rechazado la escritura.',
+	'fe2c9eb3' => 'No se ha guardado nada: la base de datos ha rechazado la escritura.',
+	'9435be6c' => 'No se ha eliminado nada: la base de datos ha rechazado la escritura.',
+	'd6c758a8' => 'Este texto es demasiado largo: hay que acortarlo.',
 ];

@@ -35,4 +35,5 @@ return [
 	'e16ce76b' => 'Kommentar',
 	'472a9d35' => 'Ein Kommentar zu etwas, das ich veröffentlicht habe oder dem ich folge',
 	'219c2d4e' => 'Dieser Kommentar wurde gemeldet: Er kann nicht gelöscht werden, bevor die Moderation ihn geprüft hat.',
+	'6addb62a' => 'Dein Kommentar konnte nicht gespeichert werden: Versuche es erneut.',
 ];

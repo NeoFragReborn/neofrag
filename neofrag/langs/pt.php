@@ -693,4 +693,7 @@ return [
 	'1a2edad4' => 'Conta inativa apagada',
 	'f0c06ee7' => 'Email de palavra-passe esquecida não enviado',
 	'7952f184' => 'O site está em manutenção: tente mais tarde.',
+	'fe2c9eb3' => 'Nada foi guardado: a base de dados recusou a escrita.',
+	'b9ec8bb8' => 'Nem tudo foi guardado: a base de dados recusou uma escrita. Verifica o que escreveste e tenta de novo.',
+	'bdb91963' => 'Este texto é demasiado longo: %d caracteres no máximo.',
 ];

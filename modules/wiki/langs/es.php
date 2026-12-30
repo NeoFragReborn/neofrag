@@ -79,4 +79,8 @@ return [
 	'd298327d' => 'Gestionar las páginas del wiki',
 	'032adbed' => 'Leer la página',
 	'91913cac' => 'Escrito para %s. Cambia el idioma de la administración para traducir esta página; los demás idiomas conservan su texto, y su historial.',
+	'ed54616d' => 'No se ha podido eliminar. Vuelve a intentarlo en un momento.',
+	'4c8b0bc9' => 'De esta dirección no queda ningún carácter: escríbela con letras sin acento, cifras y guiones.',
+	'ef9cbb30' => 'Otra página del wiki ya usa esta dirección.',
+	'7f94752d' => 'No se ha podido guardar. Comprueba la longitud de los textos y vuelve a intentarlo.',
 ];

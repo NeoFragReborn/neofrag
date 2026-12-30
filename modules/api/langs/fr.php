@@ -86,4 +86,5 @@ return [
 	'984677f9' => 'Collectif inconnu, ou sans espace sur Discord.',
 	'129d1159' => 'Un identifiant Discord est fait de chiffres.',
 	'722261fa' => 'Le site n’a pas pu enregistrer le message : rien n’est publié.',
+	'53e0cb4b' => 'L’enregistrement a échoué : rien n’a changé, réessaie.',
 ];

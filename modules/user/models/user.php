@@ -151,13 +151,17 @@ class User extends Model2
 
 		$token = $this->module('user')->model2('token')->set('user', $this)->set('type', $type);
 
-		do
+		// Cinq tirages, pour le cas d'un identifiant déjà pris : une base qui refuse la ligne la refusera toujours, et la
+		// boucle sans fin occupait un processus jusqu'au délai de PHP (même cause que Session::_renew_id()).
+		for ($essai = 0; $essai < 5; $essai++)
 		{
-			$token->set('id', unique_id());
+			if ($token->set('id', unique_id())->create())
+			{
+				return $token->id;
+			}
 		}
-		while (!$token->create());
 
-		return $token->id;
+		throw new \RuntimeException('Le lien envoyé par e-mail n\'a pas pu être enregistré.');
 	}
 
 	public function password($password)

@@ -114,14 +114,16 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus')
 				->add_back('admin/teams');
 
-		if ($this->form()->is_valid($post))
-		{
+		$team_id = NULL;
+
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post, &$team_id): void {
 			$team_id = $this->model()->add_team(	$post['title'],
 													$post['game'],
 													$post['image'],
 													$post['icon'],
 													$post['description']);
-
+		}))
+		{
 			notify($this->lang('Équipe ajouté avec succès'));
 
 			redirect('admin/teams/'.$team_id.'/'.url_title($post['title']));
@@ -174,27 +176,25 @@ class Admin extends Controller_Module
 							])
 							->save();
 
-		if ($form_team->is_valid($post))
-		{
+		if ($form_team->is_valid($post) && $this->_ensemble(function() use ($post, $team_id): void {
 			$this->model()->edit_team(	$team_id,
 										$post['title'],
 										$post['game'],
 										$post['image'],
 										$post['icon'],
 										$post['description']);
-
+		}))
+		{
 			notify($this->lang('Équipe éditée avec succès'));
 
 			redirect_back('admin/teams');
 		}
-		else if ($form_users->is_valid($post))
+		else if ($form_users->is_valid($post) && $this->_ensemble(fn () => $this->db->insert('nf_teams_users', [
+			'team_id' => $team_id,
+			'user_id' => $post['user_id'],
+			'role_id' => $post['role_id']
+		])))
 		{
-			$this->db->insert('nf_teams_users', [
-				'team_id' => $team_id,
-				'user_id' => $post['user_id'],
-				'role_id' => $post['role_id']
-			]);
-
 			refresh();
 		}
 		else if ($erreurs = $form_users->get_errors())
@@ -257,7 +257,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_team($team_id);
+			$this->_ensemble(fn () => $this->model()->delete_team($team_id));
 
 			return 'OK';
 		}
@@ -273,10 +273,10 @@ class Admin extends Controller_Module
 				->add_back('admin/teams')
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post): void {
 			$this->model('roles')->add_role($post['title']);
-
+		}))
+		{
 			notify($this->lang('Rôle ajouté avec succès'));
 
 			redirect_back('admin/teams');
@@ -302,10 +302,10 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back('admin/teams');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post, $role_id): void {
 			$this->model('roles')->edit_role($role_id, $post['title']);
-
+		}))
+		{
 			notify($this->lang('Rôle édité avec succès'));
 
 			redirect_back('admin/teams');

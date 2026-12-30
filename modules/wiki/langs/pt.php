@@ -79,4 +79,8 @@ return [
 	'd298327d' => 'Gerir as páginas do wiki',
 	'032adbed' => 'Ler a página',
 	'91913cac' => 'Escrito para %s. Muda a língua da administração para traduzir esta página; as outras línguas mantêm o seu texto, e o seu histórico.',
+	'ed54616d' => 'Não foi possível eliminar. Tenta de novo daqui a pouco.',
+	'4c8b0bc9' => 'Deste endereço não sobra nenhum carácter: escreve-o com letras sem acento, algarismos e hífenes.',
+	'ef9cbb30' => 'Este endereço já é usado por outra página do wiki.',
+	'7f94752d' => 'Não foi possível guardar. Verifica o comprimento dos textos e tenta de novo.',
 ];

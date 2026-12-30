@@ -198,20 +198,11 @@ class Gamification extends Module
 			   + $content  * $this->cfg(self::KARMA_WEIGHTS['content'][0],   self::KARMA_WEIGHTS['content'][1])
 			   + $months   * $this->cfg(self::KARMA_WEIGHTS['seniority'][0], self::KARMA_WEIGHTS['seniority'][1]);
 
-		$data = [
-			'score'              => $score,
-			'reactions_received' => $received,
-			'content_count'      => $content
-		];
-
-		if ($this->db->from('nf_karma')->where('user_id', $user_id)->empty())
-		{
-			$this->db->insert('nf_karma', ['user_id' => $user_id] + $data);
-		}
-		else
-		{
-			$this->db->where('user_id', $user_id)->update('nf_karma', $data);
-		}
+		// En une requête, comme add_points() : la ligne était cherchée puis créée, et deux calculs simultanés la créaient
+		// tous les deux. La date est écrite même quand rien ne change, sinon un karma stable de plus de 24 h se
+		// recalculait à chaque affichage. Que des entiers dans la requête.
+		$this->db->execute('INSERT INTO nf_karma (user_id, score, reactions_received, content_count) VALUES ('.$user_id.', '.$score.', '.$received.', '.$content.')'
+			.' ON DUPLICATE KEY UPDATE score = '.$score.', reactions_received = '.$received.', content_count = '.$content.', updated_at = CURRENT_TIMESTAMP');
 
 		return $score;
 	}
@@ -271,7 +262,13 @@ class Gamification extends Module
 		return $user_id ? (int)$this->db->select('total')->from('nf_user_points')->where('user_id', $user_id)->row() : 0;
 	}
 
-	/** Crédit/débit brut. @return int nouveau solde */
+	/**
+	 * Crédit/débit brut. @return int nouveau solde
+	 *
+	 * À appeler dans une transaction : le solde et son journal s'écrivent ensemble, ou pas du tout — une écriture refusée
+	 * y lève Erreur_SQL, que l'appelant rattrape par un rollback(). Rien d'autre que ces deux écritures : aucun
+	 * événement, aucune notification à défaire.
+	 */
 	public function add_points($user_id, $amount, $type, $reason = '')
 	{
 		$user_id = (int)$user_id;
@@ -302,10 +299,18 @@ class Gamification extends Module
 		return $this->get_points($user_id);
 	}
 
-	/** Gain de points pour une action du barème, plafonné par jour (anti-farm). @return int crédité */
-	public function earn($user_id, $action, $reason = '')
+	/**
+	 * Gain de points pour une action du barème, plafonné par jour (anti-farm). @return int crédité
+	 *
+	 * $une_fois : ce motif ne paie qu'une fois dans la vie du membre — une réaction retirée puis remise. Jamais par
+	 * défaut : la connexion quotidienne porte toujours le même motif, et un message de forum n'en porte aucun.
+	 *
+	 * Ne lève rien : un bonus se perd, la page qui le donne (n'importe laquelle, par daily_presence()) s'affiche.
+	 */
+	public function earn($user_id, $action, $reason = '', bool $une_fois = FALSE)
 	{
 		$user_id = (int)$user_id;
+		$reason  = mb_substr((string)$reason, 0, 255);
 
 		if (!$user_id || !isset(self::POINT_RULES[$action]))
 		{
@@ -323,6 +328,48 @@ class Gamification extends Module
 
 		$cap = $this->cfg($cap_key, $def_cap);
 
+		// Lu d'abord sans verrou : la plupart des appels s'arrêtent ici, et ne font attendre personne.
+		if (!$this->_gain_possible($user_id, $action, $amount, $cap, $une_fois ? $reason : NULL))
+		{
+			return 0;
+		}
+
+		$this->db->transaction();
+
+		try
+		{
+			// Le membre d'abord, puis relire : vingt pages ouvertes à la fois lisaient toutes « rien gagné aujourd'hui »,
+			// et créditaient vingt fois (audit du 2026-12-29). `nf_user` avant `nf_user_points`, comme la boutique :
+			// l'ordre inverse ferait des interblocages.
+			$membre = $this->db->select('id')->from('nf_user')->where('id', $user_id)->for_update()->row();
+			$credit = $membre ? $this->_gain_possible($user_id, $action, $amount, $cap, $une_fois ? $reason : NULL) : 0;
+
+			if ($credit)
+			{
+				$this->add_points($user_id, $credit, $action, $reason);
+			}
+
+			$this->db->commit();
+
+			return $credit;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			nf_journaliser_erreur('gamification', 'points « '.$action.' » non crédités au membre '.$user_id.' : '.$e->getMessage());
+
+			return 0;
+		}
+	}
+
+	/** Ce que l'action rapporte encore au membre : zéro au plafond du jour, ou si ce motif ($unique) l'a déjà payé. */
+	private function _gain_possible(int $user_id, string $action, int $amount, int $cap, ?string $unique): int
+	{
+		if ($unique !== NULL && !$this->db->from('nf_points_log')->where('user_id', $user_id)->where('type', $action)->where('reason', $unique)->empty())
+		{
+			return 0;
+		}
+
 		if ($cap > 0)
 		{
 			$today = (int)$this->db	->select('COALESCE(SUM(amount), 0)')
@@ -334,16 +381,9 @@ class Gamification extends Module
 									->row();
 
 			$amount = min($amount, $cap - $today);
-
-			if ($amount <= 0)
-			{
-				return 0;
-			}
 		}
 
-		$this->add_points($user_id, $amount, $action, $reason);
-
-		return $amount;
+		return max(0, $amount);
 	}
 
 	/**
@@ -394,7 +434,10 @@ class Gamification extends Module
 
 	/* -------------------------------------------------------------------- VIP */
 
-	/** Octroie/prolonge le statut VIP de N jours (cumule si déjà VIP non expiré). */
+	/**
+	 * Octroie/prolonge le statut VIP de N jours (cumule si déjà VIP non expiré). Une seule écriture, sans autre effet ;
+	 * refusée dans une transaction, elle lève Erreur_SQL (cf. add_points()).
+	 */
 	public function grant_vip($user_id, $days, $source = '')
 	{
 		$user_id = (int)$user_id;

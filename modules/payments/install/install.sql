@@ -21,15 +21,26 @@ CREATE TABLE IF NOT EXISTS `nf_payment_packs` (
 CREATE TABLE IF NOT EXISTS `nf_payments` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `event_id` varchar(255) NOT NULL DEFAULT '',
+  `source` varchar(20) NOT NULL DEFAULT 'stripe',
   `session_id` varchar(255) NOT NULL DEFAULT '',
+  `payment_intent` varchar(255) DEFAULT NULL,
   `user_id` int(11) unsigned DEFAULT NULL,
   `kind` varchar(10) NOT NULL DEFAULT '',
   `units` int(11) NOT NULL DEFAULT 0,
+  `amount_cents` int(11) DEFAULT NULL,
+  `currency` varchar(3) DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'completed',
+  `reason` varchar(20) DEFAULT NULL,
+  `treated_at` datetime DEFAULT NULL,
+  `withdrawn_at` datetime DEFAULT NULL,
+  `covers_from` datetime DEFAULT NULL,
+  `covers_until` datetime DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_event` (`event_id`),
   KEY `idx_user` (`user_id`),
+  KEY `idx_intent` (`payment_intent`),
+  KEY `idx_status` (`status`,`treated_at`),
   CONSTRAINT `fk_payment_user` FOREIGN KEY (`user_id`) REFERENCES `nf_user` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -126,16 +126,29 @@ class Fields extends Model
 		$nom   = $this->nom_disponible($label);
 		$ordre = $this->dernier_ordre();
 
-		$field_id = (int) $this->db->insert('nf_user_fields', [
-			'name'        => $nom,
-			'type'        => in_array($type, self::TYPES, TRUE) ? $type : 'text',
-			'options'     => in_array($type, self::TYPES_A_OPTIONS, TRUE) ? implode("\n", self::options_en_tableau($options)) : NULL,
-			'required'    => $required ? 1 : 0,
-			'public'      => $public ? 1 : 0,
-			'sort_order'  => $ordre + 1,
-		]);
+		// Le champ et son libellé ensemble : seul, le premier se montrait sans nom dans le profil de chacun.
+		$this->db->transaction();
 
-		$this->ecrire_texte($field_id, $label, $description);
+		try
+		{
+			$field_id = (int) $this->db->insert('nf_user_fields', [
+				'name'        => $nom,
+				'type'        => in_array($type, self::TYPES, TRUE) ? $type : 'text',
+				'options'     => in_array($type, self::TYPES_A_OPTIONS, TRUE) ? implode("\n", self::options_en_tableau($options)) : NULL,
+				'required'    => $required ? 1 : 0,
+				'public'      => $public ? 1 : 0,
+				'sort_order'  => $ordre + 1,
+			]);
+
+			$this->ecrire_texte($field_id, $label, $description);
+			$this->db->commit();
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+
+			throw $e;
+		}
 
 		return $field_id;
 	}
@@ -239,30 +252,47 @@ class Fields extends Model
 	 * que le membre n'a jamais fournies.
 	 *
 	 * @param array<string, mixed> $saisies indexées par nom technique
+	 * @throws \NF\NeoFrag\Erreur_SQL la base a refusé une écriture : rien ne change
 	 */
 	public function set_values($user_id, array $saisies): void
 	{
-		foreach ($this->get_fields() as $champ)
+		$champs = $this->get_fields();
+
+		// L'ancienne valeur s'efface avant que la nouvelle s'écrive : ensemble, sinon un refus de la base perdait les deux.
+		$this->db->transaction();
+
+		try
 		{
-			if (!array_key_exists($champ['name'], $saisies))
+			foreach ($champs as $champ)
 			{
-				continue;
+				if (!array_key_exists($champ['name'], $saisies))
+				{
+					continue;
+				}
+
+				$valeur = trim((string) $saisies[$champ['name']]);
+
+				$this->db	->where('field_id', (int) $champ['field_id'])
+							->where('user_id', (int) $user_id)
+							->delete('nf_user_fields_values');
+
+				if ($valeur !== '')
+				{
+					$this->db->insert('nf_user_fields_values', [
+						'field_id' => (int) $champ['field_id'],
+						'user_id'  => (int) $user_id,
+						'value'    => $valeur,
+					]);
+				}
 			}
 
-			$valeur = trim((string) $saisies[$champ['name']]);
+			$this->db->commit();
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
 
-			$this->db	->where('field_id', (int) $champ['field_id'])
-						->where('user_id', (int) $user_id)
-						->delete('nf_user_fields_values');
-
-			if ($valeur !== '')
-			{
-				$this->db->insert('nf_user_fields_values', [
-					'field_id' => (int) $champ['field_id'],
-					'user_id'  => (int) $user_id,
-					'value'    => $valeur,
-				]);
-			}
+			throw $e;
 		}
 	}
 }

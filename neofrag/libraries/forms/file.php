@@ -17,6 +17,9 @@ class File extends Labelable
 	protected $_precheck;
 	protected $_temp;
 
+	/** @var ?int Le fichier reçu avec cet envoi : il repart si un autre champ est refusé. */
+	protected ?int $_recu = NULL;
+
 	public function __invoke($name, $upload_dir = '')
 	{
 		$this->_template[] = function(&$input){
@@ -66,7 +69,7 @@ class File extends Labelable
 					}
 					else if (!$this->_errors)
 					{
-						$data[$this->_name] = NeoFrag()->model2('file')->static_uploaded_file($_FILES[$this->_name], $upload_dir, $this->_value ? $this->_value->id : NULL);
+						$data[$this->_name] = NeoFrag()->model2('file')->static_uploaded_file($_FILES[$this->_name], $upload_dir);
 
 						// La réception rend FALSE quand elle refuse (démonstration, extension interdite) : un
 						// appel de méthode dessus faisait tomber la page (erreur 500), l'avatar d'un visiteur
@@ -82,6 +85,11 @@ class File extends Labelable
 							{
 								call_user_func_array($this->_uploaded, [$data[$this->_name]]);
 							}
+
+							// L'ancien ne part qu'une fois l'enregistrement abouti : remplacé dès la réception, l'avatar d'avant était
+							// perdu quand la base refusait le nouveau (audit du 2026-12-29).
+							$this->_recu = (int) $data[$this->_name]->id;
+							\NF\NeoFrag\Models\File::remplacer((int) ($this->_value->id ?? 0));
 						}
 						else
 						{
@@ -103,6 +111,17 @@ class File extends Labelable
 		}
 
 		return parent::value($file, $erase);
+	}
+
+	/** Un autre champ est refusé : rien ne s'enregistre, le fichier reçu repart et l'ancien reste. */
+	public function abandonner(): void
+	{
+		if ($this->_recu)
+		{
+			\NF\NeoFrag\Models\File::remplacer((int) ($this->_value->id ?? 0), TRUE);
+			NeoFrag()->model2('file', $this->_recu)->delete();
+			$this->_recu = NULL;
+		}
 	}
 
 	public function mime($mime)

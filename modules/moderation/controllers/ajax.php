@@ -88,6 +88,13 @@ class Ajax extends Controller_Module
 			$snapshot
 		);
 
+		// Refusé par la base : le message d'erreur ordinaire de la fenêtre, et non « limite atteinte ».
+		if ($report_id === NULL)
+		{
+			echo json_encode(['ok' => FALSE, 'error' => 'save_failed']);
+			exit;
+		}
+
 		if ($report_id === 0)
 		{
 			echo json_encode(['ok' => FALSE, 'error' => 'rate_limit_or_dup']);
@@ -108,7 +115,7 @@ class Ajax extends Controller_Module
 
 		// Un doublon (le même membre, le même contenu, moins de 24 h) est enregistré comme tel : on le lui dit, plutôt que
 		// « un modérateur va l'examiner » (audit du 2026-10-09).
-		$doublon = (string) $this->db->select('status')->from('nf_reports')->where('id', (int) $report_id)->row() === 'duplicate';
+		$doublon = (string) ($this->db->select('status')->from('nf_reports')->where('id', (int) $report_id)->row() ?: '') === 'duplicate';
 
 		echo json_encode(['ok' => TRUE, 'report_id' => $report_id, 'duplicate' => $doublon]);
 		exit;
@@ -131,11 +138,11 @@ class Ajax extends Controller_Module
 			case 'comment':
 				return \NF\NeoFrag\Addons\Module::content_visible_of('comment', $target_id);
 			case 'guestbook':
-				return (string) $this->db->select('status')->from('nf_guestbook')->where('id', $target_id)->row() === 'approved';
+				return (string) ($this->db->select('status')->from('nf_guestbook')->where('id', $target_id)->row() ?: '') === 'approved';
 			case 'gallery_image':
 				return \NF\NeoFrag\Addons\Module::content_visible_of('gallery', $target_id);
 			case 'classified':
-				return $this->module('classifieds') && (string) $this->db->select('status')->from('nf_classifieds')->where('id', $target_id)->row() === 'published'; // couplage: classifieds — signaler une annonce ; refusé sans le module (_contenu_signalable)
+				return $this->module('classifieds') && (string) ($this->db->select('status')->from('nf_classifieds')->where('id', $target_id)->row() ?: '') === 'published'; // couplage: classifieds — signaler une annonce ; refusé sans le module (_contenu_signalable)
 			case 'bug_ticket':
 				if (!$this->module('bugtracker')) return FALSE;
 				$auteur = $this->db->select('user_id')->from('nf_bug_tickets')->where('id', $target_id)->row(FALSE); // couplage: bugtracker — signaler un ticket ; refusé sans le module (_contenu_signalable)

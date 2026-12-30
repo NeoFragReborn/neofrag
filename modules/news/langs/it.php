@@ -112,4 +112,6 @@ return [
 	'32795d48' => 'Bozza',
 	'8fd9c7ef' => 'Salva',
 	'ed1a0152' => 'Una notizia in una categoria che seguo',
+	'7f94752d' => 'Salvataggio non riuscito. Controlla la lunghezza dei testi, poi riprova.',
+	'ed54616d' => 'Eliminazione non riuscita. Riprova tra un attimo.',
 ];

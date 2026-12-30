@@ -167,4 +167,5 @@ return [
 	'cbf0a999' => 'Número de eventos por página',
 	'f30ac578' => 'Escrito para %s. Muda a língua da administração para traduzir este encontro; as outras línguas mantêm o seu texto.',
 	'4e5e9cce' => 'Escrito para %s. Muda a língua da administração para traduzir este tipo; as outras línguas mantêm o seu texto.',
+	'ed54616d' => 'Não foi possível eliminar. Tenta de novo daqui a pouco.',
 ];

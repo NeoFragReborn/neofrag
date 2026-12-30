@@ -118,10 +118,10 @@ class Admin extends Controller_Module
 		{
 			$image_url = trim((string)($post['image_url'] ?? ''));
 
-			// Si fichier uploadé, son objet File est dans $post['image']. On extrait le path.
-			if (!empty($post['image']) && is_object($post['image']) && !empty($post['image']->id))
+			// Le formulaire rend le NUMÉRO du fichier reçu : attendu comme un objet, l'image envoyée était ignorée.
+			if (!empty($post['image']))
 			{
-				$image_url = (string)$post['image']->path;
+				$image_url = (string) NeoFrag()->model2('file', (int) $post['image'])->path;
 			}
 
 			if ($image_url === '')
@@ -148,18 +148,11 @@ class Admin extends Controller_Module
 							->body($form->display());
 			}
 
-			if ($id)
+			if ($this->_ensemble(fn () => $id ? $this->model()->update_slide($id, $data) : $this->model()->add_slide($data)))
 			{
-				$this->model()->update_slide($id, $data);
-				notify($this->lang('Slide modifiée'));
+				notify($id ? $this->lang('Slide modifiée') : $this->lang('Slide ajoutée'));
+				redirect('admin/slider');
 			}
-			else
-			{
-				$this->model()->add_slide($data);
-				notify($this->lang('Slide ajoutée'));
-			}
-
-			redirect('admin/slider');
 		}
 
 		return $this->admin_card('fas fa-image', $id ? $this->lang('Modifier la slide') : $this->lang('Nouvelle slide'), $form->display());
@@ -176,8 +169,11 @@ class Admin extends Controller_Module
 			return;
 		}
 
-		$this->model()->delete_slide((int)$id);
-		notify($this->lang('Slide supprimée'));
+		if ($this->_ensemble(fn () => $this->model()->delete_slide((int)$id)))
+		{
+			notify($this->lang('Slide supprimée'));
+		}
+
 		redirect('admin/slider');
 	}
 

@@ -176,6 +176,13 @@ class Captcha extends Library
 		$reponse = $post[$fournisseur->champ()] ?? '';
 
 		return $fournisseur->verifier(is_string($reponse) ? $reponse : '', Rate_Limit::client_ip(), function(string $url, array $champs): ?array {
+			// Une réponse inventée coûte un appel au service : soixante par dix minutes et par réseau, puis un refus sans appel.
+			// Un robot en déclenchait autant qu'il voulait, les limites des formulaires ne comptant que les captchas justes.
+			if ($this->rate_limit->hit('captcha:ip:'.Rate_Limit::bloc_ip(), 61, 600, 600)['locked'])
+			{
+				return NULL;
+			}
+
 			$resultat = $this->network($url)->post(http_build_query($champs));
 
 			return is_object($resultat) || is_array($resultat) ? json_decode((string) json_encode($resultat), TRUE) : NULL;

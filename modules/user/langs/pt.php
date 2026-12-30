@@ -440,4 +440,5 @@ return [
 	'be667f32' => 'O teu navegador passa pelo seu serviço de push (Google, Mozilla, Apple ou Microsoft); a mensagem vai cifrada, o serviço não a consegue ler.',
 	'71b90504' => 'O serviço de push do teu navegador já não reconhece este dispositivo: foi cancelado, volta a ativá-lo.',
 	'bc0d9a9d' => 'Um nome de utilizador não pode ser um endereço de email',
+	'bdb91963' => 'Este texto é demasiado longo: %d caracteres no máximo.',
 ];

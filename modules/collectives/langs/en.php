@@ -60,4 +60,5 @@ return [
 	'14f90ca4' => 'Leave the collective',
 	'0ea3b8c9' => 'You are not in any collective. A collective is created in the admin, and its leader adds its members.',
 	'1b0bb8fa' => '%d member|%d members',
+	'fe2c9eb3' => 'Nothing was saved: the database refused the write.',
 ];

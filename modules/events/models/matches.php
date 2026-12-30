@@ -109,7 +109,7 @@ class Matches extends Model
 	public function add_opponent($title, $image_id, $country, $website)
 	{
 		return $this->db->insert('nf_events_matches_opponents', [
-			'image_id' => $image_id,
+			'image_id' => $image_id ?: NULL,
 			'title'    => $title,
 			'country'  => $country,
 			'website'  => $website
@@ -120,7 +120,7 @@ class Matches extends Model
 	{
 		$this->db	->where('opponent_id', $opponent_id)
 					->update('nf_events_matches_opponents', [
-						'image_id' => $image_id,
+						'image_id' => $image_id ?: NULL,
 						'title'    => $title,
 						'country'  => $country,
 						'website'  => $website
@@ -129,6 +129,8 @@ class Matches extends Model
 
 	public function delete_opponent($opponent_id)
 	{
+		NeoFrag()->model2('file', $this->db->select('image_id')->from('nf_events_matches_opponents')->where('opponent_id', $opponent_id)->row())->delete();
+
 		$this->db	->where('opponent_id', $opponent_id)
 					->delete('nf_events_matches_opponents');
 	}

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\User\Controllers;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Controllers\Module as Controller_Module;
 
 class Admin extends Controller_Module
@@ -323,18 +324,33 @@ class Admin extends Controller_Module
 		{
 			/** @var \NF\Modules\User\Models\Fields $fields */
 			$fields = $this->model('fields');
-			$fields->add_field(
-				$post['label'],
-				$post['type'],
-				$post['options'],
-				in_array('on', (array) $post['required']),
-				in_array('on', (array) $post['public']),
-				(string) $post['description']
-			);
 
-			notify($this->lang('Champ ajouté'));
+			try
+			{
+				$fields->add_field(
+					$post['label'],
+					$post['type'],
+					$post['options'],
+					in_array('on', (array) $post['required']),
+					in_array('on', (array) $post['public']),
+					(string) $post['description']
+				);
 
-			redirect('admin/user/fields');
+				$ajoute = TRUE;
+			}
+			catch (Erreur_SQL $e)
+			{
+				$ajoute = FALSE;
+			}
+
+			if ($ajoute)
+			{
+				notify($this->lang('Champ ajouté'));
+
+				redirect('admin/user/fields');
+			}
+
+			$this->form()->error($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'));
 		}
 
 		return $this->panel()
@@ -365,20 +381,19 @@ class Admin extends Controller_Module
 				// champ de profil plantait à chaque ouverture (trouvé par check-liens, 2026-09-22).
 				->add_submit($this->lang('Enregistrer'));
 
-		if ($this->form()->is_valid($post))
-		{
-			/** @var \NF\Modules\User\Models\Fields $fields */
-			$fields = $this->model('fields');
-			$fields->edit_field(
-				$field_id,
-				$post['label'],
-				$post['type'],
-				$post['options'],
-				in_array('on', (array) $post['required']),
-				in_array('on', (array) $post['public']),
-				(string) $post['description']
-			);
+		/** @var \NF\Modules\User\Models\Fields $fields */
+		$fields = $this->model('fields');
 
+		if ($this->form()->is_valid($post) && $this->_ensemble(fn () => $fields->edit_field(
+			$field_id,
+			$post['label'],
+			$post['type'],
+			$post['options'],
+			in_array('on', (array) $post['required']),
+			in_array('on', (array) $post['public']),
+			(string) $post['description']
+		)))
+		{
 			notify($this->lang('Champ modifié'));
 
 			redirect('admin/user/fields');
@@ -442,17 +457,31 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid($post))
 		{
-			$this->model('groups')->add_group(
-				$post['title'],
-				$post['color'],
-				$post['icon'],
-				in_array('on', $post['hidden']),
-				$this->config->lang->info()->name
-			);
+			try
+			{
+				$this->model('groups')->add_group(
+					$post['title'],
+					$post['color'],
+					$post['icon'],
+					in_array('on', $post['hidden']),
+					$this->config->lang->info()->name
+				);
 
-			notify($this->lang('Groupe ajouté'));
+				$ajoute = TRUE;
+			}
+			catch (Erreur_SQL $e)
+			{
+				$ajoute = FALSE;
+			}
 
-			redirect_back('admin/user');
+			if ($ajoute)
+			{
+				notify($this->lang('Groupe ajouté'));
+
+				redirect_back('admin/user');
+			}
+
+			$this->form()->error($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'));
 		}
 
 		return $this->panel()
@@ -476,8 +505,7 @@ class Admin extends Controller_Module
 				->add_back('admin/user')
 				->add_submit($this->lang('Enregistrer'));
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($group_id, $auto, $post, $name): void {
 			if ($group_id)
 			{
 				$this->model('groups')->edit_group(
@@ -499,7 +527,8 @@ class Admin extends Controller_Module
 					'auto'  => TRUE
 				]);
 			}
-
+		}))
+		{
 			notify($this->lang('Groupe modifié'));
 
 			redirect_back('admin/user');
@@ -628,14 +657,34 @@ class Admin extends Controller_Module
 		{
 			$user_id = (int)$user['id'];
 
-			$this->db	->where('id', $user_id)
-						->update('nf_user', [
-							'totp_secret'  => NULL,
-							'totp_enabled' => 0
-						]);
+			$this->db->transaction();
 
-			$this->db	->where('user_id', $user_id)
-						->delete('nf_user_totp_recovery');
+			try
+			{
+				$this->db	->where('id', $user_id)
+							->update('nf_user', [
+								'totp_secret'  => NULL,
+								'totp_enabled' => 0
+							]);
+
+				$this->db	->where('user_id', $user_id)
+							->delete('nf_user_totp_recovery');
+
+				$this->db->commit();
+			}
+			catch (Erreur_SQL $e)
+			{
+				$this->db->rollback();
+				notify($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'), 'danger');
+
+				return 'OK';
+			}
+			catch (\Throwable $e)
+			{
+				$this->db->rollback();
+
+				throw $e;
+			}
 
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('totp.admin_reset', [
 				'target_type' => 'user',
@@ -663,7 +712,16 @@ class Admin extends Controller_Module
 
 			// Le même effacement que celui que le membre demande lui-même (Effacement) : jusqu'au 2026-10-08,
 			// l'administrateur ne faisait que fermer le compte, et tout le reste demeurait.
-			$this->_effacer_donnees($user_id);
+			try
+			{
+				$this->_effacer_donnees($user_id);
+			}
+			catch (Erreur_SQL $e)
+			{
+				notify($this->lang('Cela n’a pas fonctionné. Réessaie dans un instant.'), 'danger');
+
+				return 'OK';
+			}
 
 			(new \NF\NeoFrag\Libraries\Audit_Log($this))->log('user.admin_deleted', [
 				'target_type' => 'user',
@@ -706,7 +764,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid($post))
 		{
-			if (!NeoFrag()->db->from('nf_user')->where('username', $post['username'])->where('deleted', FALSE)->where('id <>', $uid)->empty())
+			if (\NF\Modules\User\User::membre_par_pseudo((string) $post['username'], $uid))
 			{
 				$this->form()->error($this->lang('Identifiant déjà pris'));
 			}

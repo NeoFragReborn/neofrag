@@ -32,4 +32,5 @@ return [
 	'e16ce76b' => 'Commentaire',
 	'472a9d35' => 'Un commentaire sur ce que j’ai publié ou ce que je suis',
 	'219c2d4e' => 'Ce commentaire est signalé : il ne peut pas être supprimé tant que la modération ne l’a pas examiné.',
+	'6addb62a' => 'Ton commentaire n’a pas pu être enregistré : réessaie.',
 ];

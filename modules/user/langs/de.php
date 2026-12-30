@@ -440,4 +440,5 @@ return [
 	'be667f32' => 'Dein Browser nutzt seinen Push-Dienst (Google, Mozilla, Apple oder Microsoft); die Nachricht ist verschlüsselt, der Dienst kann sie nicht lesen.',
 	'71b90504' => 'Der Push-Dienst deines Browsers erkennt dieses Gerät nicht mehr: Es wurde abgemeldet, aktiviere es erneut.',
 	'bc0d9a9d' => 'Ein Benutzername darf keine E-Mail-Adresse sein',
+	'bdb91963' => 'Dieser Text ist zu lang: höchstens %d Zeichen.',
 ];

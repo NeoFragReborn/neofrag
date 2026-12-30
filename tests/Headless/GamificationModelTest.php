@@ -73,6 +73,61 @@ final class GamificationModelTest extends HeadlessTestCase
 		$this->assertSame(50, $g->get_points($uid), 'Le solde est plafonné au cap journalier (50).');
 	}
 
+	/** Une réaction retirée puis remise repayait à chaque fois ; le bonus de connexion, lui, garde toujours le même motif. */
+	public function test_un_motif_ne_paie_qu_une_fois_quand_on_le_demande(): void
+	{
+		$uid = $this->createUser('unefois');
+		$g   = $this->gamification();
+
+		$this->assertSame(2, $g->earn($uid, 'reaction_received', 'nf_comment:12:7', TRUE));
+		$this->assertSame(0, $g->earn($uid, 'reaction_received', 'nf_comment:12:7', TRUE), 'la même réaction, remise');
+		$this->assertSame(2, $g->earn($uid, 'reaction_received', 'nf_comment:12:8', TRUE), 'la réaction d\'un autre membre');
+		$this->assertSame(4, $g->get_points($uid));
+
+		$this->assertSame(20, $g->earn($uid, 'news', 'même motif'));
+		$this->assertSame(20, $g->earn($uid, 'news', 'même motif'), 'sans le demander, un motif répété paie toujours');
+	}
+
+	/** Le paiement crédite dans sa propre transaction : une annulation reprend tout, crédit, journal et VIP. */
+	public function test_un_credit_s_annule_avec_la_transaction_de_l_appelant(): void
+	{
+		$uid = $this->createUser('annule');
+		$g   = $this->gamification();
+
+		$this->db()->transaction();
+		$this->db()->select('id')->from('nf_user')->where('id', $uid)->for_update()->row();
+		$this->assertSame(30, $g->add_points($uid, 30, 'stripe', 'Recharge'));
+		$g->grant_vip($uid, 10, 'stripe');
+		$this->assertTrue($g->is_vip($uid));
+		$this->db()->rollback();
+
+		$this->assertSame(0, $g->get_points($uid));
+		$this->assertFalse($g->is_vip($uid));
+		$this->assertSame(0, (int) $this->db()->from('nf_points_log')->where('user_id', $uid)->count());
+	}
+
+	public function test_un_credit_refuse_leve_et_un_bonus_refuse_se_tait(): void
+	{
+		$g      = $this->gamification();
+		$absent = 4000000000;
+
+		$this->assertSame(0, $g->earn($absent, 'news'), 'un bonus pour un membre disparu : rien, sans erreur');
+
+		$this->db()->transaction();
+
+		try
+		{
+			@$g->add_points($absent, 10, 'stripe');
+			$this->fail('créditer un membre disparu doit lever');
+		}
+		catch (\NF\NeoFrag\Erreur_SQL)
+		{
+			$this->db()->rollback();
+		}
+
+		$this->assertSame(0, $g->get_points($absent));
+	}
+
 	public function test_earn_unknown_action_credits_nothing(): void
 	{
 		$uid = $this->createUser('noop');

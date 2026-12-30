@@ -66,8 +66,7 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Ajouter'), 'fas fa-plus')
 				->add_back('admin/partners');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($post): void {
 			$this->model()->add_partner($post['title'],
 										$post['logo_light'],
 										$post['logo_dark'],
@@ -76,7 +75,8 @@ class Admin extends Controller_Module
 										$post['facebook'],
 										$post['twitter'],
 										$post['code']);
-
+		}))
+		{
 			notify($this->lang('Partenaire ajouté avec succès'));
 
 			redirect('admin/partners');
@@ -102,8 +102,7 @@ class Admin extends Controller_Module
 				->add_submit($this->lang('Enregistrer'))
 				->add_back('admin/partners');
 
-		if ($this->form()->is_valid($post))
-		{
+		if ($this->form()->is_valid($post) && $this->_ensemble(function() use ($partner_id, $post): void {
 			$this->model()->edit_partner(	$partner_id,
 											$post['title'],
 											$post['logo_light'],
@@ -113,7 +112,8 @@ class Admin extends Controller_Module
 											$post['facebook'],
 											$post['twitter'],
 											$post['code']);
-
+		}))
+		{
 			notify($this->lang('Partenaire modifié avec succès'));
 
 			redirect_back('admin/partners');
@@ -131,7 +131,7 @@ class Admin extends Controller_Module
 
 		if ($this->form()->is_valid())
 		{
-			$this->model()->delete_partner($partner_id);
+			$this->_ensemble(fn () => $this->model()->delete_partner($partner_id));
 
 			return 'OK';
 		}

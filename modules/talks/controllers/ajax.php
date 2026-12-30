@@ -39,9 +39,9 @@ class Ajax extends Controller_Module
 			// bouton n'y menait : le droit « Supprimer un message » n'avait aucun effet (2026-12-29).
 			$modele = $this->model('talks');
 
-			if ($modele instanceof \NF\Modules\Talks\Models\Talks)
+			if (!$modele instanceof \NF\Modules\Talks\Models\Talks || !$modele->supprimer_message((int) $message_id, (int) $this->user->id))
 			{
-				$modele->supprimer_message((int) $message_id, (int) $this->user->id);
+				return '<div class="alert alert-danger mb-0">'.$this->lang('Rien n’a été supprimé : la base de données a refusé l’écriture.').'</div>';
 			}
 
 			return 'OK';

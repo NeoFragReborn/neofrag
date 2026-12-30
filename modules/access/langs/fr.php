@@ -143,4 +143,5 @@ return [
 	'79263869' => 'Utilisateur non authentifié (anonyme).',
 	'90130d8a' => 'Rôle migré depuis le groupe nf_groups id 1.',
 	'41b16ae1' => 'Rôle migré depuis le groupe nf_groups id 2. Hérite de moderation_junior.',
+	'7f94752d' => 'L’enregistrement a échoué. Vérifie la longueur des textes, puis réessaie.',
 ];

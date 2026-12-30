@@ -589,20 +589,14 @@ class Forum extends Module
 		static $resolved = [];
 
 		return preg_replace_callback(
-			'/(^|[\s\(\[\>])@(?:"([^"]+)"|([a-zA-Z0-9_\-]+))/u',
+			'/(^|[\s\(\[\>])@(?:"([^"]+)"|([\p{L}\p{N}_\-]+))/u',
 			function($match) use (&$resolved) {
 				$prefix = $match[1];
 				$username = !empty($match[2]) ? $match[2] : $match[3];
 
 				if (!array_key_exists($username, $resolved))
 				{
-					$user = $this->db	->select('id')
-										->from('nf_user')
-										->where('username', $username)
-										->where('deleted', '0')
-										->row();
-
-					$resolved[$username] = $user ?: NULL;
+					$resolved[$username] = \NF\Modules\User\User::membre_par_pseudo((string) $username) ?: NULL;
 				}
 
 				if (!$resolved[$username])

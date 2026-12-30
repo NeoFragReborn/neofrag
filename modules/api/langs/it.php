@@ -86,4 +86,5 @@ return [
 	'984677f9' => 'Collettivo sconosciuto, o senza spazio su Discord.',
 	'129d1159' => 'Un ID Discord è fatto di cifre.',
 	'722261fa' => 'Il sito non ha potuto salvare il messaggio: non è stato pubblicato nulla.',
+	'53e0cb4b' => 'Il salvataggio non è riuscito: non è cambiato nulla, riprova.',
 ];

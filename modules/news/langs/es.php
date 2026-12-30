@@ -112,4 +112,6 @@ return [
 	'32795d48' => 'Borrador',
 	'8fd9c7ef' => 'Guardar',
 	'ed1a0152' => 'Una noticia en una categoría que sigo',
+	'7f94752d' => 'No se ha podido guardar. Comprueba la longitud de los textos y vuelve a intentarlo.',
+	'ed54616d' => 'No se ha podido eliminar. Vuelve a intentarlo en un momento.',
 ];

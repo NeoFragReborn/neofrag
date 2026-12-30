@@ -165,7 +165,12 @@ class Comments extends Module
 										}
 									}
 
-									$comment->create();
+									// Refusé par la base, il n'existe pas : ni points, ni webhook, ni notification, et le texte reste à renvoyer.
+									if (!$comment->create())
+									{
+										$form->error($this->lang('Ton commentaire n’a pas pu être enregistré : réessaie.'));
+										return;
+									}
 
 									// Sous shadow ban : le commentaire existe pour son auteur, rien ne l'annonce (audit du 2026-10-09).
 									if ($this->moderation->est_masque((int) $this->user->id))

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace NF\Modules\News\Models;
 
+use NF\NeoFrag\Erreur_SQL;
 use NF\NeoFrag\Loadables\Model;
 
 class Categories extends Model
@@ -60,50 +61,119 @@ class Categories extends Model
 		return $list;
 	}
 
+	/** Crée la catégorie et son titre, ensemble. Rend son numéro, ou FAUX si la base refuse. */
 	public function add_category($title, $image, $icon)
 	{
-		$category_id = $this->db->insert('nf_news_categories', [
-			'name'        => url_title($title),
-			'image_id'    => $image,
-			'icon_id'     => $icon
-		]);
+		$this->db->transaction();
 
-		$this->db->insert('nf_news_categories_lang', [
-			'category_id' => $category_id,
-			'lang'        => $this->config->lang->info()->name,
-			'title'       => $title
-		]);
+		try
+		{
+			$category_id = $this->db->insert('nf_news_categories', [
+				'name'        => url_title($title),
+				'image_id'    => $image ?: NULL,
+				'icon_id'     => $icon ?: NULL
+			]);
 
-		return $category_id;
+			$this->db->insert('nf_news_categories_lang', [
+				'category_id' => $category_id,
+				'lang'        => $this->config->lang->info()->name,
+				'title'       => $title
+			]);
+
+			$this->db->commit();
+
+			return $category_id;
+		}
+		catch (Erreur_SQL)
+		{
+			$this->db->rollback();
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
 	}
 
+	/** Modifie la catégorie et son titre, ensemble. FAUX si la base refuse. */
 	public function edit_category($category_id, $title, $image_id, $icon_id)
 	{
-		$this->db	->where('category_id', $category_id)
-					->update('nf_news_categories', [
-						'image_id' => $image_id,
-						'icon_id'  => $icon_id,
-						'name'     => url_title($title)
-					]);
+		$this->db->transaction();
 
-		$this->db->ecrire_lang('nf_news_categories_lang',
-			['category_id' => $category_id, 'lang' => $this->config->lang->info()->name],
-			['title' => $title]);
+		try
+		{
+			$this->db	->where('category_id', $category_id)
+						->update('nf_news_categories', [
+							// Une image retirée arrive à zéro : la base refusait la ligne, donc aussi le nouveau titre.
+							'image_id' => $image_id ?: NULL,
+							'icon_id'  => $icon_id ?: NULL,
+							'name'     => url_title($title)
+						]);
+
+			$this->db->ecrire_lang('nf_news_categories_lang',
+				['category_id' => $category_id, 'lang' => $this->config->lang->info()->name],
+				['title' => $title]);
+
+			$this->db->commit();
+
+			return TRUE;
+		}
+		catch (Erreur_SQL)
+		{
+			$this->db->rollback();
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
 	}
 
-	public function delete_category($category_id)
+	public function delete_category($category_id): bool
 	{
-		$files = array_merge(
-			array_values($this->db->select('image_id', 'icon_id')->from('nf_news_categories')->where('category_id', $category_id)->row()),
-			$this->db->select('image_id')->from('nf_news')->where('category_id', $category_id)->get()
-		);
+		$this->db->transaction();
 
-		foreach ($files as $file)
+		try
 		{
-			NeoFrag()->model2('file', $file)->delete();
-		}
+			foreach ((array) $this->db->select('image_id', 'icon_id')->from('nf_news_categories')->where('category_id', $category_id)->row() as $file_id)
+			{
+				NeoFrag()->model2('file', $file_id)->delete();
+			}
 
-		$this->db	->where('category_id', $category_id)
-					->delete('nf_news_categories');
+			$actualites = $this->model('news');
+
+			if (!$actualites instanceof News)
+			{
+				throw new \RuntimeException('Le modèle des actualités est introuvable.');
+			}
+
+			// Chaque actualité part avec son image ET ses commentaires : la base n'efface que sa ligne.
+			foreach ($this->db->select('news_id')->from('nf_news')->where('category_id', $category_id)->get() as $news_id)
+			{
+				$actualites->purge_news($news_id) || throw new Erreur_SQL('L\'actualité '.(int) $news_id.' n\'a pas pu être supprimée.');
+			}
+
+			$this->db	->where('category_id', $category_id)
+						->delete('nf_news_categories');
+
+			$this->db->commit();
+
+			return TRUE;
+		}
+		catch (Erreur_SQL)
+		{
+			$this->db->rollback();
+
+			return FALSE;
+		}
+		catch (\Throwable $e)
+		{
+			$this->db->rollback();
+			throw $e;
+		}
 	}
 }
